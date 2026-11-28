@@ -60,8 +60,8 @@ int print_string(char* s)
         }
     } while (val != 0);
 
-    putchar(13); // \r (Carriage Return, ASCII 13 / 0x0D)
-    putchar(10); // \n (Line Feed / Newline, ASCII 10 / 0x0A)
+    //putchar(13); // \r (Carriage Return, ASCII 13 / 0x0D)
+    //putchar(10); // \n (Line Feed / Newline, ASCII 10 / 0x0A)
 
     return len;
 }
@@ -120,8 +120,8 @@ void print_unsigned_char_numeric_decimal(unsigned char data) {
          putchar(vv);
     }
 
-    putchar(13); // \r (Carriage Return, ASCII 13 / 0x0D)
-    putchar(10); // \n (Line Feed / Newline, ASCII 10 / 0x0A)
+    //putchar(13); // \r (Carriage Return, ASCII 13 / 0x0D)
+    //putchar(10); // \n (Line Feed / Newline, ASCII 10 / 0x0A)
 }
 
 void print_unsigned_char_numeric_hexadecimal(unsigned char data) {
@@ -160,6 +160,9 @@ void print_unsigned_char_numeric_hexadecimal(unsigned char data) {
         }
     }
 
+    // print all characters even if they are zero
+    text_len = 2;
+
     // in reverse order, walk through the buffer
     int i = 0;
     for (i = text_len; i > 0; i--) {
@@ -189,8 +192,32 @@ void print_unsigned_char_numeric_hexadecimal(unsigned char data) {
         putchar(vv);
     }
 
-    putchar(13); // \r (Carriage Return, ASCII 13 / 0x0D)
-    putchar(10); // \n (Line Feed / Newline, ASCII 10 / 0x0A)
+    //putchar(13); // \r (Carriage Return, ASCII 13 / 0x0D)
+    //putchar(10); // \n (Line Feed / Newline, ASCII 10 / 0x0A)
+}
+
+void print_cpu_state(unsigned char A, unsigned char F,
+    int PC) {
+
+    print_string("AF: ");
+    print_unsigned_char_numeric_hexadecimal(A);
+    print_unsigned_char_numeric_hexadecimal(F);
+    putchar(13);
+    putchar(10);
+
+    print_string("PC: ");
+    unsigned char pc_hi;
+    unsigned char pc_lo;
+    pc_hi = (PC >> 8) & 0xFF;
+    pc_lo = (PC >> 0) & 0xFF;
+    print_unsigned_char_numeric_hexadecimal(pc_hi);
+    print_unsigned_char_numeric_hexadecimal(pc_lo);
+    putchar(13);
+    putchar(10);
+
+    print_string("--------------------------------");
+    putchar(13);
+    putchar(10);
 }
 
 int CreateFileA(char* lpFileName,
@@ -252,9 +279,6 @@ int main() {
         }
     */
 
-    /**/
-    int pc = 0x0100;
-
     unsigned char op_code = 0;
     int temp_addr = 0;
     int temp_compute = 0;
@@ -263,20 +287,50 @@ int main() {
     int a_idx = 0;
     int b_idx = 0;
 
-    // accumulator A, 8-bit register
-    char A = 0; // initially uninitialized, but here it is set to zero
+    // 16-bit	Hi	Lo	Name/Function
+    // AF	    A	-	Accumulator & Flags
+    // BC	    B	C	BC
+    // DE	    D	E	DE
+    // HL	    H	L	HL
+    // SP	    -	-	Stack Pointer
+    // PC	    -	-	Program Counter/Pointer
 
-    // stack pointer register, 16-bit register
-    short SP = 0; // initially uninitialized, but here it is set to zero
+    int z_flag = 1; // zero flag, initially true
+    int n_flag = 0; // subtract flag, initially false. 1 if a subtraction is performed
+    int h_flag = 1; // half-carry, initially true
+    int c_flag = 1; // carry, initially true
 
-    int z_flag = 1; // initially true
+    // Accumulator A, 8-bit register
+    unsigned char A = 0x01; // initially uninitialized, but here it is set to zero
+    // Flags F, 8-bit register
+    //unsigned char F = 0xB0;
+    unsigned char F = ((z_flag << 3) | (n_flag << 2) | (h_flag << 1) | (c_flag << 0)) << 4;
+    //
+    char B = 0x00;
+    char C = 0x13;
+    //
+    char D = 0x00;
+    char E = 0xD8;
+    //
+    int HL = 0x014D;
+    // Stack Pointer register, 16-bit register
+    int SP = 0xFFFE; // initially uninitialized, but here it is set to zero
+    // Program Counter
+    int PC = 0x0100;
+
+
 
     for (i = 0; i < 20; i++) {
 
-        op_code = buffer[pc];
+        // DEBUG
+        print_cpu_state(A, F, PC);
 
-        //print_unsigned_char_numeric_decimal(op_code);
+        op_code = buffer[PC];
+
+        // DEBUG
         print_unsigned_char_numeric_hexadecimal(op_code);
+        putchar(13);
+        putchar(10);
 
         // https://meganesu.github.io/generate-gb-opcodes/
         switch (op_code) {
@@ -284,27 +338,54 @@ int main() {
             case 0x00:
                 //print_string("[NOP]");
 
-                pc = pc + 1;
+                PC = PC + 1;
                 break;
 
             case 0x20:
                 //print_string("[JR]");
 
-                // JR NZ, s8
+                // page 123, 2 Bytes, 3 machine cycles (cc=true), 2 machine cycles (cc=false)
 
-                a_idx = pc + 1;
+                // JR NZ, s8
+                // JR cc, e: Relative jump (conditional)
+
+                a_idx = PC + 1;
+
+                // DEBUG
+                //int x = 664;
+
                 char jump_offset = buffer[a_idx];
 
-                pc = pc + 2;
+                PC = PC + 2;
                 if (z_flag == 0) {
-                    pc = pc + jump_offset;
+                    print_string("jump"); putchar(13); putchar(10);
+                    PC = PC + jump_offset;
                 }
 
                 //if (z_flag == 0) {
-                //    pc = pc + jump_offset;
+                //    PC = PC + jump_offset;
                 //} else {
-                //    pc = pc + 2;
+                //    PC = PC + 2;
                 //}
+                break;
+
+            case 0x21:
+                // page 41, 3 Bytes, 3 Cycle
+                // Encoding: opcode + LSB(nn) + MSB(nn)
+                // LD rr, nn: Load 16-bit register / register pair rr with immediate nn
+                // rr is HL for the specific instruction 0x21
+                //
+                // Dieser Befehl laedt einen direkten 16-Bit-Wert (Immediate)
+                // in das 16-Bit-Registerpaar HL
+
+                a_idx = PC + 1;
+                b_idx = PC + 2;
+                temp_compute = 0;
+                temp_compute = (buffer[b_idx] << 8) + buffer[a_idx];
+
+                HL = temp_compute;
+
+                PC = PC + 3;
                 break;
 
             case 0x31: // 49dec
@@ -317,8 +398,8 @@ int main() {
                 // Load to the 16-bit register rr, the immediate 16-bit data nn.
                 // Here, the register
 
-                a_idx = pc + 1;
-                b_idx = pc + 2;
+                a_idx = PC + 1;
+                b_idx = PC + 2;
                 temp_addr = 0;
                 temp_addr = (buffer[b_idx] << 8) + buffer[a_idx];
 
@@ -326,7 +407,7 @@ int main() {
 
                 // TODO: load temp into stack pointer register SP
 
-                pc = pc + 3;
+                PC = PC + 3;
                 break;
 
             case 0xAF:
@@ -341,7 +422,7 @@ int main() {
                 // XOR A            Sets A to $00.
                 A = 0;
 
-                pc = pc + 1;
+                PC = PC + 1;
                 break;
 
             case 0xC3: // 195dec
@@ -349,8 +430,8 @@ int main() {
 
                 temp_addr = 0;
 
-                //temp = (buffer[pc+2] << 8) + buffer[pc+1];
-                //pc = temp;
+                //temp = (buffer[PC+2] << 8) + buffer[PC+1];
+                //PC = temp;
 
                 //if (temp == 0x0150) {
                 //    print_string("Korrekt");
@@ -358,8 +439,8 @@ int main() {
                 //    print_string("Inkorrekt");
                 //}
 
-                a_idx = pc + 1;
-                b_idx = pc + 2;
+                a_idx = PC + 1;
+                b_idx = PC + 2;
                 temp_addr = 0;
                 temp_addr = (buffer[b_idx] << 8) + buffer[a_idx];
 
@@ -369,7 +450,7 @@ int main() {
                 //    print_string("Inkorrekt");
                 //}
 
-                pc = temp_addr;
+                PC = temp_addr;
                 break;
 
             case 0xE0:
@@ -386,14 +467,14 @@ int main() {
                 // 4. write the 8-bit accumulator to the address
 
                 // load and construct address
-                a_idx = pc + 1;
+                a_idx = PC + 1;
                 temp_addr = 0;
                 temp_addr = (0xFF << 8) + buffer[a_idx];
 
                 // store
                 buffer[temp_addr] = A;
 
-                pc = pc + 2;
+                PC = PC + 2;
                 break;
 
             case 0xF0:
@@ -406,7 +487,7 @@ int main() {
                 // loads a byte from said address and transfers the byte into the 8-bit register A (Accumulator)
                 //
 
-                a_idx = pc + 1;
+                a_idx = PC + 1;
                 temp_addr = 0;
                 temp_addr = (0xFF << 8) + buffer[a_idx];
 
@@ -422,7 +503,7 @@ int main() {
                 //    //print_unsigned_char_numeric_decimal(A);
                 //}
 
-                pc = pc + 2;
+                PC = PC + 2;
                 break;
 
             case 0xF3: // 243dec
@@ -431,7 +512,7 @@ int main() {
                 // TODO: what does this mean "Halt system clock"
                 // what is the emulator supposed to do here?
 
-                pc = pc + 1;
+                PC = PC + 1;
                 break;
 
             case 0xFE: // 254dec
@@ -442,23 +523,44 @@ int main() {
                 // Subtracts from the 8-bit A register, the immediate data n,
                 // and updates flags based on the result.
                 //
-                // This instruction is basically identical to SUB n, but does not update the A register.
+                // This instruction is basically identical to SUB n,
+                // but does not update the A register.
 
-                a_idx = pc + 1;
+                a_idx = PC + 1;
                 temp_addr = 0;
                 temp_compute = buffer[a_idx];
 
                 temp_compute = A - temp_compute;
 
-                pc = pc + 2;
+                // Update the F register (flags)
+                // lower nibble is always 0
+                // upper nibble contains the four flags
+                //
+                //int z_flag = 1; // zero flag, initially true
+                //int n_flag = 0; // subtract flag, initially false
+                //int h_flag = 1; // half-carry, initially true
+                //int c_flag = 1; // carry, initially true
+                z_flag = temp_compute == 0;
+                n_flag = 1; // cp performs a subtraction
+                h_flag = 0;
+                c_flag = 1;
+
+                F = ((z_flag << 3) | (n_flag << 2) | (h_flag << 1) | (c_flag << 0)) << 4;
+
+                PC = PC + 2;
                 break;
 
             default:
                 print_string("Unknown");
+                putchar(13);
+                putchar(10);
                 break;
         }
     }
 
     print_string("end");
+    putchar(13);
+    putchar(10);
+
     return 0;
 }

@@ -92,6 +92,13 @@ impl AstAstAssemblyType {
                 AstAstAssemblyType::UnsignedQuadword // qword, 64 bit
             }
 
+            //DataType::DataTypeDouble => {
+            //    AstAstAssemblyType::Doubleword // qword, 64 bit
+            //}
+            //DataType::DataTypeUnsignedDouble => {
+            //    AstAstAssemblyType::UnsignedDoubleword // qword, 64 bit
+            //}
+
             DataType::DataTypeStruct(struct_decl) => {
                 // TODO: is this correct???
                 AstAstAssemblyType::Unknown
@@ -446,6 +453,8 @@ pub enum AsmAstReg {
     EAX,
     RAX,
 
+    BL,
+    BH,
     BX, // -> BX
     EBX,
     RBX,
@@ -487,6 +496,10 @@ pub fn retrieve_base_register(asm_ast_reg: &AsmAstReg) -> AsmAstReg
 
         AsmAstReg::AL | AsmAstReg::AH | AsmAstReg::AX | AsmAstReg::EAX | AsmAstReg::RAX => {
             AsmAstReg::RAX
+        }
+
+        AsmAstReg::BL | AsmAstReg::BH | AsmAstReg::BX | AsmAstReg::EBX | AsmAstReg::RBX => {
+            AsmAstReg::RBX
         }
 
         _ => {
@@ -828,6 +841,8 @@ impl fmt::Display for AsmAstReg {
             AsmAstReg::EAX => write!(f, "eax"),
             AsmAstReg::RAX => write!(f, "rax"),
 
+            AsmAstReg::BL => write!(f, "Bl"),
+            AsmAstReg::BH => write!(f, "bh"),
             AsmAstReg::BX => write!(f, "bx"),
             AsmAstReg::EBX => write!(f, "ebx"),
             AsmAstReg::RBX => write!(f, "rbx"),
@@ -928,14 +943,14 @@ pub enum AsmAstBinaryOperator {
     GreaterThan,
     GreaterThanOrEqual,
 
-    And,
-    Or,
+    And, // binary AND '&'
+    Or, // binary OR '|'
     Xor,
     LeftShift,
     RightShift,
 
-    LogicalAnd,
-    LogicalOr,
+    LogicalAnd, // logical AND '&&'
+    LogicalOr, // logical OR '||'
 
     AddAssignment,
     SubAssignment,
@@ -1010,7 +1025,7 @@ impl fmt::Display for AsmAstBinaryOperator {
             }
 
             AsmAstBinaryOperator::RightShift => {
-                write!(f, "LeftShift").expect("Write failed!");
+                write!(f, "RightShift").expect("Write failed!");
             }
 
             AsmAstBinaryOperator::LogicalAnd => {

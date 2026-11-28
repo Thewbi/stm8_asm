@@ -791,10 +791,37 @@ impl AsmAstFixupVisitor {
 
                 match asm_ast_instruction.binary_operator {
 
-                    AsmAstBinaryOperator::LogicalAnd => {
-                        // just forward, do not make any changes
-                        // new_body.push(Box::new(asm_ast_instruction));
+                    AsmAstBinaryOperator::LogicalAnd => { // '&&'
+                        if self.replace_pseudo {
+                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::R10);
+                        } else {
+                            new_body.push(Box::new(asm_ast_instruction));
+                        }
+                    }
+                    AsmAstBinaryOperator::LogicalOr => { // '||'
+                        if self.replace_pseudo {
+                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::R10);
+                        } else {
+                            new_body.push(Box::new(asm_ast_instruction));
+                        }
+                    }
 
+                    AsmAstBinaryOperator::And => { // binary AND '&'
+                        // just forward, do not make any changes
+                        //new_body.push(Box::new(asm_ast_instruction));
+
+                        // move data so that no mem/mem parameters occur
+                        if self.replace_pseudo {
+                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::R10);
+                        } else {
+                            new_body.push(Box::new(asm_ast_instruction));
+                        }
+                    }
+                    AsmAstBinaryOperator::Or => { // binary OR '|'
+                        // just forward, do not make any changes
+                        //new_body.push(Box::new(asm_ast_instruction));
+
+                        // move data so that no mem/mem parameters occur
                         if self.replace_pseudo {
                             self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::R10);
                         } else {

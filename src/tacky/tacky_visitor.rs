@@ -2841,11 +2841,18 @@ impl TackyVisitor {
                 // destination
                 binary_instruction.dst = ValueElement::Variable(dst_name.to_string());
 
+                // temp
+
                 // LHS - src 2
                 if let Some(lhs_id) = ast_node.lhs {
+
+                    // create temporary variable
+                    // TODO: is this variable really required?
                     let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
+                    println!("[TackyVisitor] LHS temp-var name: '{}'", temp_var_name);
                     self.declare_temporary_variable(&temp_var_name, DataType::DataTypeInt);
 
+                    // store LHS into temporary variable
                     let mut br_cnt = 0;
                     let ( lhs_value_element, data_type)
                         = self.visit(lhs_id, node_map, &temp_var_name, &mut br_cnt, &continue_label, &final_end_label);
@@ -2860,9 +2867,14 @@ impl TackyVisitor {
 
                 // RHS - src
                 if let Some(rhs_id) = ast_node.rhs {
+
+                    // create temporary variable
+                    // TODO: is this variable really required?
                     let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
+                    println!("[TackyVisitor] RHS temp-var name: '{}'", temp_var_name);
                     self.declare_temporary_variable(&temp_var_name, DataType::DataTypeInt);
 
+                    // store RHS into temporary variable
                     let mut br_cnt = 0;
                     let ( rhs_value_element, data_type)
                         = self.visit(rhs_id, node_map, &temp_var_name, &mut br_cnt, &continue_label, &final_end_label);
@@ -2959,7 +2971,17 @@ impl TackyVisitor {
                 }
 
                 // copy data type from type-checked ast node into the TACKY instruction
-                binary_instruction.data_type = ast_node.get_analyzed_data_type().clone();
+                //binary_instruction.data_type = ast_node.get_analyzed_data_type().clone();
+
+                // retrieve the full definition of the structure including fields
+                //let ts = self.type_system.borrow_mut();
+                //let dest_data_type = ts.get(dst_name).unwrap().clone();
+
+                let st = self.symbol_table.borrow_mut();
+                let symbol_table_entry = st.get(&dst_name).unwrap();
+
+                // use data type of destination
+                binary_instruction.data_type = symbol_table_entry.data_type;
 
                 // DEBUG
                 if self.debug {
@@ -3166,8 +3188,6 @@ impl TackyVisitor {
                             let mut copy_instruction: Instruction = Instruction::new();
                             copy_instruction.instruction_type = InstructionType::Copy;
                             copy_instruction.dst = ValueElement::Variable(dst_name.clone());
-
-                            // copy_instruction.src = ValueElement::Constant(String::from("999"));
 
                             let rhs_value_element_data_type
                                 = self.visit(rhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);

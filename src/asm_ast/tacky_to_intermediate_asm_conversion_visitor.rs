@@ -191,6 +191,174 @@ impl TackyToIntermediateAsmConversionVisitor {
         panic!();
     }
 
+    fn left_right_shift(&self,
+        asm_ast_function: &mut AsmAstFunction,
+        tacky_instruction: &Instruction)
+    {
+        // Strategy:
+        // 1. Perform the right shift using the data type of the operand
+        // which is shifted around. E.g. if a short is shifted, store the
+        // intermediate result after shifting back into a short variable/register/mem
+        // 2. move the intermediate result into the destination which might truncate
+        // the value
+        //
+        // Motivation / Why / Reason:
+        // imagine:
+        // ```
+        // short PC = 0x1234;
+        // unsigned char pc_hi;
+        // pc_hi = (PC >> 8);
+        // ```
+        // The value to shift (PC) is 16-bit.
+        // A) If PC is converted to 8-bit before shifting, we get 0x34 >> 8 == 0x00.
+        // B) IF PC is not converted before shifting, we get 0x1234 >> 8 == 0x12.
+        //
+        // The option B) yields the correct result. This means apply the shift
+        // in the original data type and only convert during assignment later.
+
+        //todo!();
+
+        println!("{:?}", tacky_instruction);
+
+        // retrieve data type
+        //
+        //
+        let intermediate_data_type;
+        match &tacky_instruction.src_2 {
+            ValueElement::Variable(varname) => {
+                let st = self.symbol_table.borrow_mut();
+                let symbol_table_entry = st.get(varname).unwrap();
+                intermediate_data_type = symbol_table_entry.data_type;
+            }
+            ValueElement::Constant(constant_value) => {
+                let const_val = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                intermediate_data_type = DataType::DataTypeLong; // is this ok?
+            }
+            _ => {
+                todo!();
+            }
+        }
+        println!("intermediate_data_type: {:?}", intermediate_data_type);
+
+        // create temp variable
+        //
+        //
+        let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
+
+        // create symbol table entry for temporary variable
+        let mut symbol_table_entry = SymbolTableEntry::new();
+        symbol_table_entry.name = temp_var_name.clone();
+        symbol_table_entry.initial_name = temp_var_name.clone();
+        symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
+        symbol_table_entry.data_type = intermediate_data_type.clone();
+        symbol_table_entry.is_array = false;
+        symbol_table_entry.array_element_count = 0;
+
+        assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
+        self.symbol_table.borrow_mut().insert(temp_var_name.clone(), symbol_table_entry);
+
+        // move into temp variable
+        //
+        //
+        let mut mov: AsmAstInstruction = AsmAstInstruction::new();
+        mov.instruction_type = AsmAstInstructionType::Mov;
+        mov.assembly_type = AstAstAssemblyType::from_data_type(&intermediate_data_type);
+        // mov.comment = String::from("    ; RightShift 1");
+        match &tacky_instruction.src_2 {
+            ValueElement::Constant(constant_value) => {
+                mov.src = AsmAstOperand {
+                    operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON"))
+                };
+            }
+            ValueElement::Variable(variable_name) => {
+                mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
+            }
+            _ => {
+                panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_instruction.src_2).as_str());
+            }
+        }
+        mov.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(temp_var_name.clone()) };
+        assert_ne!(mov.assembly_type, AstAstAssemblyType::Unknown);
+        asm_ast_function.body.push(Box::new(mov));
+
+        // perform shift inside temp variable
+        //
+        //
+
+        let mut binary: AsmAstInstruction = AsmAstInstruction::new();
+        binary.instruction_type = AsmAstInstructionType::Binary;
+        binary.assembly_type = AstAstAssemblyType::from_data_type(&intermediate_data_type);
+        // binary.comment = String::from("    ; RightShift 2");
+        match &tacky_instruction.binary_operator {
+            BinaryOperator::LeftShift => {
+                binary.binary_operator = AsmAstBinaryOperator::LeftShift;
+            }
+            BinaryOperator::RightShift => {
+                binary.binary_operator = AsmAstBinaryOperator::RightShift;
+            }
+            _ => {
+                todo!();
+            }
+        }
+        match &tacky_instruction.src {
+            ValueElement::Constant(constant_value) => {
+                binary.src_2 = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
+            }
+            ValueElement::Variable(variable_name) => {
+                binary.src_2 = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
+            }
+            _ => {
+                panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_instruction.src_2).as_str());
+            }
+        }
+        // second operand is used in the binary operation
+        match &tacky_instruction.src_2 {
+            ValueElement::Constant(constant_value) => {
+                binary.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
+            }
+            ValueElement::Variable(variable_name) => {
+                binary.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
+            }
+            _ => {
+                panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_instruction.src_2).as_str());
+            }
+        }
+        // dst is dst
+        binary.dst
+            = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(temp_var_name.clone()) };
+        // DEBUG
+        if self.debug {
+            println!("binary: {:?}", binary);
+        }
+        // ASSERT - needs type
+        assert_ne!(binary.assembly_type, AstAstAssemblyType::Unknown);
+        asm_ast_function.body.push(Box::new(binary));
+
+        // move intermediate variable into dest variable
+        //
+        //
+        let mut mov: AsmAstInstruction = AsmAstInstruction::new();
+        mov.instruction_type = AsmAstInstructionType::Mov;
+        mov.assembly_type = AstAstAssemblyType::from_data_type(&intermediate_data_type);
+        // mov.comment = String::from("    ; RightShift 3");
+        mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(temp_var_name.clone()) };
+        match &tacky_instruction.dst {
+            ValueElement::Constant(constant_value) => {
+                mov.dst = AsmAstOperand {
+                    operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON"))
+                };
+            }
+            ValueElement::Variable(variable_name) => {
+                mov.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
+            }
+            _ => {
+                panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_instruction.src_2).as_str());
+            }
+        }
+        assert_ne!(mov.assembly_type, AstAstAssemblyType::Unknown);
+        asm_ast_function.body.push(Box::new(mov));
+    }
+
     //
     // Impl functions
     //
@@ -656,9 +824,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         // mov_index will move the index into rax to satisfy the instruction above
         //
 
+        let index_data_type: AstAstAssemblyType;
+
         let mut mov_index: AsmAstInstruction = AsmAstInstruction::new();
         mov_index.instruction_type = AsmAstInstructionType::Mov;
-        let index_data_type: AstAstAssemblyType;
         mov_index.comment = String::from("    ; [visit_tacky_subscript_src() - Subscript 1] Mov Index/Offset into RAX");
         // the index into the array is stored in tacky_instruction_subscript.index.
         // move this index into EAX
@@ -861,9 +1030,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         match &tacky_instruction_subscript.dst {
             ValueElement::Variable(var_name) => {
                 mov_2.src = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::EAX) };
-                // mov_2.src = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::RAX) };
-
-                //mov_2.src = AsmAstOperand { operand_type: AsmAstOperandType::DerefReg(AsmAstReg::RAX) };
             }
             ValueElement::Constant(constant_value) => {
                 mov_2.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
@@ -2813,20 +2979,27 @@ impl TackyToIntermediateAsmConversionVisitor {
                 // println!("{:?}", tacky_node_return.data_type);
                 // println!("{:?}", tacky_node_return);
 
-                mov.assembly_type = AstAstAssemblyType::Doubleword;
                 mov.comment = String::from("    ; Generated by the Return keyword in TackyToIntermediateAsmConversionVisitor");
+
                 match &tacky_node_return.src {
                     ValueElement::Constant(constant_value) => {
                         let parsed_value = i32::from_str_radix(&constant_value, 10).expect("REASON");
                         mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(parsed_value) };
+                        mov.assembly_type = AstAstAssemblyType::Doubleword;
                     }
                     ValueElement::Variable(variable_name) => {
                         mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
+
+                        let st = self.symbol_table.borrow_mut();
+                        let symbol_table_entry = st.get(variable_name).unwrap();
+
+                        mov.assembly_type = AstAstAssemblyType::from_data_type(&symbol_table_entry.data_type);
                     }
                     ValueElement::None => {
                         // do nothing
                     }
                 }
+
                 mov.dst = AsmAstOperand{ operand_type: AsmAstOperandType::Reg(AsmAstReg::EAX) };
 
                 assert_ne!(mov.assembly_type, AstAstAssemblyType::Unknown);
@@ -3138,6 +3311,12 @@ impl TackyToIntermediateAsmConversionVisitor {
                 self.visit_tacky_binary_relational(asm_ast_function,
                     tacky_instruction, &AstNodeOperatorType::GreaterThanOrEqual);
             }
+            BinaryOperator::LeftShift => {
+                self.left_right_shift(asm_ast_function, tacky_instruction);
+            }
+            BinaryOperator::RightShift => {
+                self.left_right_shift(asm_ast_function, tacky_instruction);
+            }
             _ => {
                 self.visit_tacky_binary_standard(asm_ast_function, tacky_instruction);
             }
@@ -3145,7 +3324,8 @@ impl TackyToIntermediateAsmConversionVisitor {
     }
 
     pub fn visit_tacky_binary_assignment(
-        &mut self, asm_ast_function: &mut AsmAstFunction,
+        &mut self,
+        asm_ast_function: &mut AsmAstFunction,
         tacky_node_binary: &Instruction,
         operator_type_param: &AstNodeOperatorType)
     {
@@ -3306,7 +3486,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         mov.instruction_type = AsmAstInstructionType::Mov;
         mov.assembly_type = AstAstAssemblyType::Doubleword;
         mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(0) };
-
         match &tacky_node_binary.dst {
             ValueElement::Constant(constant_value) => {
                 mov.dst = AsmAstOperand {
@@ -3320,11 +3499,8 @@ impl TackyToIntermediateAsmConversionVisitor {
                 panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_binary.dst).as_str());
             }
         }
-
         mov.comment = String::from("    ; binary_relational (3) - initialize temporary with zero");
-
         assert_ne!(mov.assembly_type, AstAstAssemblyType::Unknown);
-
         asm_ast_function.body.push(Box::new(mov));
 
         //
@@ -3705,9 +3881,6 @@ impl TackyToIntermediateAsmConversionVisitor {
 
                 asm_ast_function.body.push(Box::new(mov));
 
-
-
-
                 // mul.dst = AsmAstOperand{ operand_type: AsmAstOperandType::Reg(AsmAstReg::BX) };
                 mul.src = AsmAstOperand{ operand_type: AsmAstOperandType::Reg(AsmAstReg::BX) };
             }
@@ -3878,6 +4051,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                 binary.binary_operator = AsmAstBinaryOperator::GreaterThanOrEqual;
             }
             BinaryOperator::And => {
+                // '&' - binary AND operation
                 binary.binary_operator = AsmAstBinaryOperator::And;
             }
             BinaryOperator::Or => {
@@ -3887,15 +4061,19 @@ impl TackyToIntermediateAsmConversionVisitor {
                 binary.binary_operator = AsmAstBinaryOperator::Xor;
             }
             BinaryOperator::LeftShift => {
-                binary.binary_operator = AsmAstBinaryOperator::LeftShift;
+                //binary.binary_operator = AsmAstBinaryOperator::LeftShift;
+                todo!();
             }
             BinaryOperator::RightShift => {
-                binary.binary_operator = AsmAstBinaryOperator::RightShift;
+                //binary.binary_operator = AsmAstBinaryOperator::RightShift;
+                todo!();
             }
             BinaryOperator::LogicalAnd => {
+                // '&&' - logical AND operation
                 binary.binary_operator = AsmAstBinaryOperator::LogicalAnd;
             }
             BinaryOperator::LogicalOr => {
+                // '||' - logical OR operation
                 binary.binary_operator = AsmAstBinaryOperator::LogicalOr;
             }
             _ => {
@@ -3907,11 +4085,12 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             1 => {
 
-                // case 1 - (both srces are not destination) move operand src into dst
+                // case 1 - (both sources are not the same as the destination)
+                // move operand src into dst
 
                 let mut mov: AsmAstInstruction = AsmAstInstruction::new();
                 mov.instruction_type = AsmAstInstructionType::Mov;
-                mov.assembly_type = AstAstAssemblyType::Doubleword;
+                mov.assembly_type = AstAstAssemblyType::from_data_type(&tacky_node_binary.data_type);
                 mov.comment = String::from("\t; case 1 - (both srces are not destination) move operand src into dst");
 
                 match &tacky_node_binary.src_2 {

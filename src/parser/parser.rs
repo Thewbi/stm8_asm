@@ -3365,7 +3365,7 @@ impl Parser<String> {
                                             // print transition from old node id to new node id into string buffer. e.g. 0 -> 1 [label="Symbol(h)"];
                                             string_buffer.push_str(format!("  {:?} -> {:?}\n", debug_node_id, old_debug_node.id).as_str());
 
-                                            // AMPERSAND
+                                            // BAR
                                             // create new node id
                                             // create new node with node id and label
                                             let minus_node_id = DEBUG_NODE_COUNTER.fetch_add(1, Ordering::SeqCst);
@@ -9190,7 +9190,11 @@ impl Parser<String> {
 
                                                 } else {
 
-                                                    panic!("I forgot, what this case was meant for! I do not know of an example that triggers this part!");
+                                                    println!("second_ast_node: {:?}", second_ast_node);
+                                                    println!("second_ast_node.node_type: {:?}", second_ast_node.node_type);
+
+                                                    println!("I forgot, what this case was meant for!
+                                                        I do not know of an example that triggers this part!");
 
                                                     /*
                                                     let third_ast_node = self.ast_stack_pop().unwrap();

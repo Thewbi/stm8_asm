@@ -1151,8 +1151,24 @@ impl AsmAstMasmEmitterVisitor {
                 let mut instruction: String = String::new();
 
                 match asm_ast_instruction.binary_operator {
-                    AsmAstBinaryOperator::LogicalAnd => {
+                    AsmAstBinaryOperator::LogicalAnd => { // logical AND: '&&'
                         instruction = String::from("and");
+                        self.string_buffer.push_str(format!("    {} ", instruction).as_str());
+                        self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str(", ");
+                        self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str("\n");
+                    }
+                    AsmAstBinaryOperator::And => { // bitwise AND: '&'
+                        instruction = String::from("and");
+                        self.string_buffer.push_str(format!("    {} ", instruction).as_str());
+                        self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str(", ");
+                        self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str("\n");
+                    }
+                    AsmAstBinaryOperator::Or => {
+                        instruction = String::from("or");
                         self.string_buffer.push_str(format!("    {} ", instruction).as_str());
                         self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
                         self.string_buffer.push_str(", ");
@@ -1176,7 +1192,8 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str("\n");
                     }
                     AsmAstBinaryOperator::LeftShift => {
-                        instruction = String::from("shl");
+                        //instruction = String::from("shl"); // logic, shifts in zero
+                        instruction = String::from("sal"); // arithmetic, shifts in zero
                         self.string_buffer.push_str(format!("    {} ", instruction).as_str());
                         self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
                         self.string_buffer.push_str(", ");
@@ -1186,7 +1203,8 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str("\n");
                     }
                     AsmAstBinaryOperator::RightShift => {
-                        instruction = String::from("shr");
+                        //instruction = String::from("shr"); // logic, shifts in zero
+                        instruction = String::from("sar"); // arithmetic, shifts in the sign bit
                         self.string_buffer.push_str(format!("    {} ", instruction).as_str());
                         self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
                         self.string_buffer.push_str(", ");
@@ -1196,7 +1214,6 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str("\n");
                     }
                     _ => {
-                        //todo!("Handle: '{}'", asm_ast_instruction.binary_operator);
                         todo!("Handle: '{:?}'", asm_ast_instruction);
                     }
                 }
