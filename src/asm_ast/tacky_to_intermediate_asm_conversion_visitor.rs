@@ -792,8 +792,11 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
         }
 
-        let offset_register_dword = AsmAstReg::EAX;
-        let offset_register_qword = AsmAstReg::RAX;
+        //let offset_register_dword = AsmAstReg::EAX;
+        //let offset_register_qword = AsmAstReg::RAX;
+
+        let offset_register_dword = AsmAstReg::R10D;
+        let offset_register_qword = AsmAstReg::R10;
 
         //
         // clear rax -- xor rax, rax
@@ -807,8 +810,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         assert_ne!(xor.assembly_type, AstAstAssemblyType::Unknown);
         asm_ast_function.body.push(Box::new(xor));
 
-        //
-        // Subscript 1 -- move the array indexer into eax
+        // Subscript 1 -- move the array indexer into offset_register_XXX
         // 0. mov
         //
         // if the variable is subscripted using a index variable (such as i for for loops)
@@ -959,7 +961,6 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             /* START START START */
 
-            //
             // emits:
             // mov eax, dword ptr [rbp-408+rax*4]
             //
@@ -1001,13 +1002,19 @@ impl TackyToIntermediateAsmConversionVisitor {
                     if self.debug {
                         println!("{:?}", var_name);
                     }
-                    mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::EAX) };
+                    let destination_register = AsmAstReg::EAX;
+                    //let destination_register = AsmAstReg::R10;
+                    //let destination_register = offset_register_qword;
+                    mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(destination_register) };
                 }
                 _ => {
                     panic!("Need variable! Got {:?}", &tacky_instruction_subscript.src);
                 }
             }
-            mov_1.offset = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::RAX) };
+            // offset register
+            //set offset_register = AsmAstReg::RAX;
+            let offset_register = offset_register_qword;
+            mov_1.offset = AsmAstOperand { operand_type: AsmAstOperandType::Reg(offset_register) };
             assert_ne!(mov_1.assembly_type, AstAstAssemblyType::Unknown);
             asm_ast_function.body.push(Box::new(mov_1));
 

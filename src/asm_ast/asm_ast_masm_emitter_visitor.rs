@@ -1181,6 +1181,7 @@ impl AsmAstMasmEmitterVisitor {
                         self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
                         self.string_buffer.push_str(", ");
                         self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                        // self.string_buffer.push_str("    ; abccba");
                         self.string_buffer.push_str("\n");
                     }
                     AsmAstBinaryOperator::Subtract => {

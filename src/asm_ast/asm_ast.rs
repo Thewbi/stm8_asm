@@ -479,7 +479,12 @@ pub enum AsmAstReg {
 
     R8,
     R9,
+
+    R10B,
+    R10W,
+    R10D,
     R10,
+
     R11,
     R12,
     R13,
@@ -500,6 +505,10 @@ pub fn retrieve_base_register(asm_ast_reg: &AsmAstReg) -> AsmAstReg
 
         AsmAstReg::BL | AsmAstReg::BH | AsmAstReg::BX | AsmAstReg::EBX | AsmAstReg::RBX => {
             AsmAstReg::RBX
+        }
+
+        AsmAstReg::R10B | AsmAstReg::R10W | AsmAstReg::R10D | AsmAstReg::R10 => {
+            AsmAstReg::R10
         }
 
         _ => {
@@ -768,7 +777,7 @@ impl AsmAstReg {
                 }
             }
 
-            AsmAstReg::R10 => {
+            AsmAstReg::R10B | AsmAstReg::R10W | AsmAstReg::R10D | AsmAstReg::R10 => {
                 string_buffer.push_str("r10");
 
                 // append suffix for data type
@@ -871,6 +880,9 @@ impl fmt::Display for AsmAstReg {
             AsmAstReg::R9 => write!(f, "r9"),
             // AsmAstReg::R9 => write!(f, "r9d"),
 
+            AsmAstReg::R10B=> write!(f, "r10b"),
+            AsmAstReg::R10W=> write!(f, "r10w"),
+            AsmAstReg::R10D => write!(f, "r10d"),
             AsmAstReg::R10 => write!(f, "r10"),
             AsmAstReg::R11 => write!(f, "r11"),
             AsmAstReg::R12 => write!(f, "r12"),

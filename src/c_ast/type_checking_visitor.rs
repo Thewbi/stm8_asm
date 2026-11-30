@@ -1226,9 +1226,9 @@ impl TypeCheckingVisitor {
             let analyzed_type = self.visit(left_node_id, node_map, expected_return_data_type);
 
             // DEBUG
-            if self.debug {
+            // if self.debug {
                 println!("[TCV] LHS: analyzed_type: {:?}", analyzed_type);
-            }
+            // }
 
             let mut left_node = node_map.get(&left_node_id).unwrap().clone();
             let left_node_symbol_name = left_node.string_val.clone();
@@ -1278,9 +1278,9 @@ impl TypeCheckingVisitor {
             let analyzed_type = self.visit(right_node_id.clone(), node_map, expected_return_data_type);
 
             // DEBUG
-            if self.debug {
+            // if self.debug {
                 println!("[TCV] RHS: analyzed_type: {:?}", analyzed_type);
-            }
+            // }
 
             let mut right_node = node_map.get(&right_node_id).unwrap().clone();
             let right_node_symbol_name = right_node.string_val.clone();
@@ -1316,10 +1316,10 @@ impl TypeCheckingVisitor {
         }
 
         // DEBUG
-        if self.debug {
+        // if self.debug {
             println!("Node_ID: {}, LHS-Type: {}", left_node_id_retrieved, lhs_type);
             println!("Node_ID: {}, RHS-Type: {}", right_node_id_retrieved, rhs_type);
-        }
+        // }
 
         let common_data_type;
 

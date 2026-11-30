@@ -375,8 +375,18 @@ impl AsmAstFixupVisitor {
     fn untangle_mem_mem(&mut self,
         asm_ast_instruction: &mut AsmAstInstruction,
         new_body: &mut Vec::<Box<AsmAstInstruction>>,
-        intermediate_register: AsmAstReg)
+        intermediate_register: AsmAstReg,
+        // data_type: &DataType
+    )
     {
+        // if asm_ast_instruction.data_type == DataType::DataTypeUnknown {
+        //     println!("test");
+        // }
+
+        // ASSERT: need data type!
+        //assert_ne!(asm_ast_instruction.data_type, DataType::DataTypeUnknown);
+        assert_ne!(asm_ast_instruction.assembly_type, AstAstAssemblyType::Unknown);
+
         let mut fix: bool = false;
 
         let mut new_asm_ast_instruction = asm_ast_instruction.clone();
@@ -394,6 +404,7 @@ impl AsmAstFixupVisitor {
             let mut mov_1 = new_asm_ast_instruction.clone();
             mov_1.comment.push_str(" ; [AsmAstFixUpVisitor::untangle_mem_mem] - clone 2");
             mov_1.instruction_type = AsmAstInstructionType::Mov;
+            // mov_1.assembly_type = AstAstAssemblyType::from_data_type(&asm_ast_instruction.data_type);
             mov_1.src = new_asm_ast_instruction.src_2.clone();
             mov_1.dst = AsmAstOperand {
                 operand_type: AsmAstOperandType::Reg(intermediate_register.clone()) };
@@ -793,14 +804,16 @@ impl AsmAstFixupVisitor {
 
                     AsmAstBinaryOperator::LogicalAnd => { // '&&'
                         if self.replace_pseudo {
-                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::R10);
+                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body,
+                                AsmAstReg::R10);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
                     }
                     AsmAstBinaryOperator::LogicalOr => { // '||'
                         if self.replace_pseudo {
-                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::R10);
+                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body,
+                                AsmAstReg::R10);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
@@ -812,7 +825,8 @@ impl AsmAstFixupVisitor {
 
                         // move data so that no mem/mem parameters occur
                         if self.replace_pseudo {
-                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::R10);
+                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body,
+                                AsmAstReg::R10);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
@@ -823,7 +837,8 @@ impl AsmAstFixupVisitor {
 
                         // move data so that no mem/mem parameters occur
                         if self.replace_pseudo {
-                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::R10);
+                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body,
+                                AsmAstReg::R10);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
@@ -831,7 +846,8 @@ impl AsmAstFixupVisitor {
 
                     AsmAstBinaryOperator::Add | AsmAstBinaryOperator::Subtract => {
                         if self.replace_pseudo {
-                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::R10);
+                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body,
+                                AsmAstReg::R10);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
@@ -846,7 +862,8 @@ impl AsmAstFixupVisitor {
                             // if the shift amount is not an immediate value,
                             // shift left is only able to use the CL register!
                             // None of the other registers are allowed!
-                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body, AsmAstReg::CX);
+                            self.untangle_mem_mem(&mut asm_ast_instruction, new_body,
+                                AsmAstReg::CX);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
