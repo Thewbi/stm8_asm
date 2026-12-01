@@ -199,10 +199,10 @@ impl<'a> Lexer<'a> {
                 // create a Token / Terminal
                 let token_name = self.dfa.states[&self.current_state_id].token_name.clone();
 
-                // DEBUG
-                if self.lexer_token_debug {
-                    println!("token_name: '{}'", &token_name);
-                }
+                //// DEBUG
+                //if self.lexer_token_debug {
+                //    println!("token_name: '{}'", &token_name);
+                //}
 
                 // // ERROR
                 // if token_name.len() <= 0 {

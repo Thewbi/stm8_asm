@@ -142,7 +142,6 @@ impl AsmAstMasmEmitterVisitor {
                     if *stack_val == -112 {
                         println!("test");
                     }
-                    // 111aaa 111 aaa
                     format!("qword ptr [{}+{}]", register.to_string(), stack_val)
                 }
             }
@@ -544,9 +543,9 @@ impl AsmAstMasmEmitterVisitor {
 
             AsmAstOperandType::Pseudo(pseudo_val) => {
                 // DEBUG
-                if self.print_to_console {
+                // if self.print_to_console {
                     println!("{}", pseudo_val);
-                }
+                // }
                 self.string_buffer.push_str(format!("{}", pseudo_val).as_str());
             }
 
@@ -800,8 +799,8 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("\n\n\n\n");
         self.string_buffer.push_str(format!("{} PROC\n", asm_ast_function.name).as_str());
 
-        //
         // Prelude
+        //
         //
 
         self.string_buffer.push_str("\n    ; prelude - create stack frame and shadow area\n");
@@ -907,10 +906,10 @@ impl AsmAstMasmEmitterVisitor {
                     println!("asm_ast_instruction: {:?}", asm_ast_instruction);
                 }
 
-                // // DEBUG
-                // if asm_ast_instruction.id == 43 {
-                //     println!("[ASM_AST_EMITTER_VISITOR] test");
-                // }
+                // DEBUG
+                if asm_ast_instruction.id == 116 {
+                    println!("[ASM_AST_EMITTER_VISITOR] test");
+                }
 
                 // ASSERT - need data types for generating instructions
                 assert_ne!(asm_ast_instruction.assembly_type,
@@ -941,11 +940,22 @@ impl AsmAstMasmEmitterVisitor {
             }
 
             AsmAstInstructionType::Movsx => {
+
+                assert_ne!(asm_ast_instruction.assembly_type, AstAstAssemblyType::Unknown);
+
                 // statement
                 self.string_buffer.push_str("    movsx ");
-                self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                self.emit_asm_ast_operand(
+                    &asm_ast_instruction.dst,
+                    &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
+                    &AstAstAssemblyType::from_data_type(&asm_ast_instruction.dst_data_type)
+                );
                 self.string_buffer.push_str(", ");
-                self.emit_asm_ast_operand(&asm_ast_instruction.src, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                self.emit_asm_ast_operand(
+                    &asm_ast_instruction.src,
+                    &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
+                    &AstAstAssemblyType::from_data_type(&asm_ast_instruction.src_data_type)
+                );
 
                 // comment
                 if asm_ast_instruction.comment.len() > 0 {

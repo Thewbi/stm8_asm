@@ -2017,7 +2017,12 @@ impl TackyToIntermediateAsmConversionVisitor {
 
     pub fn visit_tacky_sign_extend(&mut self,
         asm_ast_function: &mut AsmAstFunction,
-        tacky_node: &Instruction) {
+        sign_extend_instruction: &Instruction)
+    {
+        println!("sign_extend_instruction: {:?}", sign_extend_instruction);
+
+        assert_ne!(sign_extend_instruction.src_data_type, DataType::DataTypeUnknown);
+        assert_ne!(sign_extend_instruction.dst_data_type, DataType::DataTypeUnknown);
 
         // DESCRIPTION
         //
@@ -2025,29 +2030,88 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         let mut movsx: AsmAstInstruction = AsmAstInstruction::new();
         movsx.instruction_type = AsmAstInstructionType::Movsx;
-        match &tacky_node.src {
+
+        // let mut src_data_type: DataType = DataType::DataTypeUnknown;
+        match &sign_extend_instruction.src {
             ValueElement::Variable(var_name) => {
                 movsx.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
+                let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
+                // src_data_type = symbol_table_entry_option.expect(format!("No symbol for '{}' found in symbol table!\n", var_name).as_str()).data_type;
             }
             ValueElement::Constant(constant_value) => {
                 movsx.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
             }
             _ => {
-                panic!("Need variable! Got {:?}", &tacky_node.src);
+                panic!("Need variable! Got {:?}", &sign_extend_instruction.src);
             }
         }
-        match &tacky_node.dst {
+
+        // let mut dst_data_type: DataType = DataType::DataTypeUnknown;
+        match &sign_extend_instruction.dst {
             ValueElement::Variable(var_name) => {
+                println!("var_name: {:?}", var_name);
                 movsx.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
+                let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
+                let symbol_table_entry = symbol_table_entry_option.expect(format!("No symbol for '{}' found in symbol table!\n", var_name).as_str());
+
+                println!("symbol_table_entry: {:?}", symbol_table_entry);
+
+                // dst_data_type = symbol_table_entry.data_type;
             }
             ValueElement::Constant(constant_value) => {
                 movsx.dst = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
             }
             _ => {
-                panic!("Need variable! Got {:?}", &tacky_node.src);
+                panic!("Need variable! Got {:?}", &sign_extend_instruction.src);
             }
         }
+
         movsx.comment = String::from(format!("    ; TACKY SignExtend").to_string());
+
+        // match &tacky_node_copy_from_offset.src {
+        //     ValueElement::Variable(var_name) => {
+        //         let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
+        //         src_data_type = symbol_table_entry_option.expect(format!("No symbol for '{}' found in symbol table!\n", var_name).as_str()).data_type;
+        //         mov_1.src = AsmAstOperand {
+        //             operand_type: AsmAstOperandType::PseudoMem(var_name.clone(), tacky_node_copy_from_offset.offset)
+        //         };
+        //     }
+        //     ValueElement::Constant(constant_value) => {
+        //         src_data_type = DataType::DataTypeInt;
+        //         let value: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
+        //         mov_1.src = AsmAstOperand {
+        //             operand_type: AsmAstOperandType::Imm(value)
+        //         };
+        //     }
+        //     _ => {
+        //         unimplemented!()
+        //     }
+        // }
+
+        //movsx.assembly_type = AstAstAssemblyType::from_data_type(&dst_data_type);
+
+
+
+        //movsx.assembly_type = AstAstAssemblyType::from_data_type(&sign_extend_instruction.dst_data_type);
+
+        //assert_ne!(movsx.assembly_type, AstAstAssemblyType::Unknown);
+
+        //println!("source_data_type: {:?}, destination_data_type: {:?}", src_data_type, dst_data_type);
+        println!("source_data_type: {:?}, destination_data_type: {:?}",
+            sign_extend_instruction.src_data_type, sign_extend_instruction.dst_data_type);
+
+        // convert from data type to data type
+        //movsx.src_data_type = src_data_type;
+        //movsx.dst_data_type = dst_data_type;
+
+        movsx.src_data_type = sign_extend_instruction.src_data_type.clone();
+        movsx.dst_data_type = sign_extend_instruction.dst_data_type.clone();
+
+        // movsx.src_data_type = AstAstAssemblyType::from_data_type(sign_extend_instruction.src_data_type);
+        // movsx.dst_data_type = AstAstAssemblyType::from_data_type(sign_extend_instruction.dst_data_type);
+
+        assert_ne!(movsx.src_data_type, DataType::DataTypeUnknown);
+        assert_ne!(movsx.dst_data_type, DataType::DataTypeUnknown);
 
         asm_ast_function.body.push(Box::new(movsx));
     }
@@ -2970,8 +3034,8 @@ impl TackyToIntermediateAsmConversionVisitor {
             panic!("Function '{}' needs to have a return type!", asm_ast_function.name);
         }
 
-        // This move will move the returned value into the ABI register EAX
-        // which is defined to contain the return value.
+        // this move will move the returned value into the ABI register EAX
+        // which is defined to contain the return value of a function
         //
         // If the function has void return type, do not add this move!
         if let Some(r_type) = &asm_ast_function.return_type {
@@ -3003,11 +3067,13 @@ impl TackyToIntermediateAsmConversionVisitor {
                         mov.assembly_type = AstAstAssemblyType::from_data_type(&symbol_table_entry.data_type);
                     }
                     ValueElement::None => {
-                        // do nothing
+                        // implicitly return 0 of type int
+                        mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(0) };
+                        mov.assembly_type = AstAstAssemblyType::from_data_type(&DataType::DataTypeInt);
                     }
                 }
 
-                mov.dst = AsmAstOperand{ operand_type: AsmAstOperandType::Reg(AsmAstReg::EAX) };
+                mov.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::EAX) };
 
                 assert_ne!(mov.assembly_type, AstAstAssemblyType::Unknown);
 

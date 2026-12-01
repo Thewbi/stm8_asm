@@ -2,12 +2,25 @@
 
 int putchar(int c);
 
+int print_string(char* s)
+{
+    int len = 0;
+    int val = 0;
+    do {
+        val = *s;           // retrieve current char
+        s = s + 1;          // increment pointer for next loop
+        if (val != 0) {     // increment string length
+            int result = putchar(val);
+            len++;
+        }
+    } while (val != 0);
+
+    return 0;
+}
+
 int main() {
 
     unsigned char buffer[3];
-    //buffer[0] = 10;
-    //buffer[1] = 15;
-
     buffer[0] = 0;
     buffer[1] = 0;
     buffer[2] = 0;
@@ -40,14 +53,15 @@ int main() {
         }
     }
 
+    int vv = 0;
+
     // in reverse order, walk through the buffer
     int i = 0;
     for (i = text_len; i > 0; i--) {
 
         // retrieve the number to output
-        //unsigned char index = buffer[i-1];
-        int index = buffer[i-1];
-        int vv = 0;
+        unsigned char index = buffer[i + -1];
+        vv = 0;
 
         // convert decimal number to hex digit
         if ((index >= 0) && (index <= 9)) {

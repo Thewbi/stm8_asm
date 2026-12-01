@@ -143,6 +143,8 @@ pub struct Instruction {
     pub binary_operator: BinaryOperator,
     pub label: String,
     pub data_type: DataType,
+    pub src_data_type: DataType,
+    pub dst_data_type: DataType,
     pub function_name: String,
     pub parameters: Vec::<Box<ValueElement>>,
     pub offset: i32,
@@ -162,6 +164,8 @@ impl Instruction {
             binary_operator: BinaryOperator::Add,
             label: String::from(""),
             data_type: DataType::DataTypeUnknown,
+            src_data_type: DataType::DataTypeUnknown,
+            dst_data_type: DataType::DataTypeUnknown,
             function_name: String::from(""),
             parameters: Vec::<Box<ValueElement>>::new(),
             offset: 0i32,
@@ -186,6 +190,8 @@ impl fmt::Debug for Instruction {
             write!(f, "  binary_operator: {:?}\n", &self.binary_operator).expect("Write failed!");
             write!(f, "  label: {}\n", &self.label).expect("Write failed!");
             write!(f, "  data_type: {}\n", &self.data_type).expect("Write failed!");
+            write!(f, "  src_data_type: {}\n", &self.src_data_type).expect("Write failed!");
+            write!(f, "  dst_data_type: {}\n", &self.dst_data_type).expect("Write failed!");
             write!(f, "  function_name: {}\n", &self.function_name).expect("Write failed!");
             write!(f, "  parameters: {:?}\n", &self.parameters).expect("Write failed!");
             write!(f, "  offset: {}\n", &self.offset).expect("Write failed!");
@@ -202,6 +208,8 @@ impl fmt::Debug for Instruction {
             write!(f, "  binary_operator: {:?}", &self.binary_operator).expect("Write failed!");
             write!(f, "  label: {}", &self.label).expect("Write failed!");
             write!(f, "  data_type: {}", &self.data_type).expect("Write failed!");
+            write!(f, "  src_data_type: {}", &self.src_data_type).expect("Write failed!");
+            write!(f, "  dst_data_type: {}", &self.dst_data_type).expect("Write failed!");
             write!(f, "  function_name: {}", &self.function_name).expect("Write failed!");
             write!(f, "  parameters: {:?}", &self.parameters).expect("Write failed!");
             write!(f, "  offset: {}", &self.offset).expect("Write failed!");

@@ -292,10 +292,12 @@ The next state is building a parser.
 
 The lexer struct and implementation is contained in src\lexer\lexer.rs
 
-The file src\example_lexers\c_lexer.rs uses the base code to create a lexer for the programming language C.
-It defines all the keywords of the programming language and all the literals (String, hex, decimal, float, ...)
+The file src\example_lexers\c_lexer.rs uses the base code to create a lexer
+for the programming language C. It defines all the keywords of the programming
+language and all the literals (String, hex, decimal, float, ...)
 
-In order to test, what token the lexer will create using a given test input, use the file src\main_lexeme_test.rs
+In order to test, what token the lexer will create using a given test input,
+use the file src\main_lexeme_test.rs
 
 ### Change the main.rs file so that cargo executes the test
 
@@ -308,6 +310,15 @@ In order to test, what token the lexer will create using a given test input, use
 1. Inside main.rs, look for the str variable which is the input to the lexer and change it to the input you want to test.
 
 ### Check which token the Lexer outputs
+
+Hint: To debug the lexer, use the tipp below:
+
+The debug flags have been moved into main.rs!
+
+```
+let lexer_debug: bool = false;
+let lexer_token_debug: bool = !false;
+```
 
 1. Inside src\lexer\lexer.rs, set ```let lexer_debug = true;```. As the lexer runs, it will now output which token it returns:
 

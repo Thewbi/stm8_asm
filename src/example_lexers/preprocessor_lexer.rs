@@ -78,8 +78,9 @@ pub const PP_CONCATENATION_TOKEN_ID: usize = 1000;
 
 // Defines token for a lexer.
 // The grammar is defined in produce_grammar_c_full_if_else_4(); (c_full_if_else_4.rs)
-pub fn produce_preprocessor_lexer() -> EpsilonNfa::<State, RegexBuildingBlock> {
-
+pub fn produce_preprocessor_lexer() -> EpsilonNfa::<State, RegexBuildingBlock>
+{
+    // DEBUG
     println!("[preprocessor_lexer::produce_preprocessor_lexer()] starting ...");
 
     //
@@ -277,22 +278,11 @@ pub fn produce_preprocessor_lexer() -> EpsilonNfa::<State, RegexBuildingBlock> {
 
     //
     // numeric (token-id: 600)
-    //
-    // converter.infix_to_postfix("(0|1|2|3|4|5|6|7|8|9)+");
-    // let mut fragment_stack_numeric = FragmentStack::new();
-    // recurse_postfix_build_fragment_stack(&converter.arena, &converter.root_node_id, &mut fragment_stack_numeric, &mut alphabet);
-    // converter.reset();
-    // let mut fragment_numeric = fragment_stack_numeric.stack.pop().unwrap();
-    // fragment_numeric.enfa.states.get_mut(&fragment_numeric.end_id).unwrap().token_id = PP_NUMERIC_TOKEN_ID;
-    // fragment_numeric.enfa.states.get_mut(&fragment_numeric.end_id).unwrap().token_name = String::from("NUMERIC");
-    // // insert into LEXER
-    // let (start_id_numeric, end_id_numeric)
-    //     = enfa_copy(&mut combined_fragment.enfa, &mut fragment_numeric.enfa, fragment_numeric.end_id);
-    // combined_fragment.enfa.add_transition(combined_fragment.start_id, Input::Epsilon, start_id_numeric);
     add_token_definition(&mut converter,
         &mut combined_fragment,
         &mut alphabet,
-        "(0|1|2|3|4|5|6|7|8|9)+",
+        //"(\\-|\\+)?(0|1|2|3|4|5|6|7|8|9)+",
+        "(\\-)?(0|1|2|3|4|5|6|7|8|9)+",
         "NUMERIC",
         PP_NUMERIC_TOKEN_ID);
 
@@ -379,20 +369,6 @@ pub fn produce_preprocessor_lexer() -> EpsilonNfa::<State, RegexBuildingBlock> {
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, "...", "ELLIPSIS", PP_ELLIPSIS_TOKEN_ID);
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, "`", "BACK_TICK", PP_BACK_TICK_TOKEN_ID);
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, "\t", "TABULATOR", PP_TABULATOR_TOKEN_ID);
-
-    // //
-    // // Whitespace
-    // // ' ' (toke-id: 46)
-    // let mut fragment_stack_whitespace = FragmentStack::new();
-    // add_character_literal(&mut fragment_stack_whitespace, RegexBuildingBlock::CharacterLiteral(' '), &mut alphabet);
-    // // the top fragment on the fragment stack contains the root of the eNFA
-    // let mut fragment_whitespace = fragment_stack_whitespace.stack.pop().unwrap();
-    // fragment_whitespace.enfa.states.get_mut(&fragment_whitespace.end_id).unwrap().token_id = WHITESPACE_TOKEN_ID;
-    // fragment_whitespace.enfa.states.get_mut(&fragment_whitespace.end_id).unwrap().token_name = String::from("WHITESPACE");
-    // // Add to lexer
-    // let (start_id_whitespace, end_id_whitespace) = enfa_copy(&mut combined_fragment.enfa, &mut fragment_whitespace.enfa, fragment_whitespace.end_id);
-    // // add epsilon transitions to all the individual keyword eNFAs
-    // combined_fragment.enfa.add_transition(combined_fragment.start_id, Input::Epsilon, start_id_whitespace);
 
     //
     // define keywords last so they have precedence over identifiers!

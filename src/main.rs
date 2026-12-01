@@ -262,7 +262,7 @@ fn main() {
         match args[i].as_str() {
             INPUT_FILENAME_PARAM_NAME => {
                 // the filename parameter -i mandates that the next
-                // paramter is the path to the file to compile
+                // parameter is the path to the file to compile
                 i = i + 1;
                 // DEBUG
                 if debug {
@@ -488,7 +488,7 @@ fn main() {
     }
 
     //
-    // reading back pregenerated the parse table from file
+    // reading back pregenerated parse table from file
     //
 
     if debug {

@@ -895,7 +895,12 @@ impl AstNode {
         self.indent = indent_param;
     }
 
-    pub fn pretty_print_ast_dot(&self, string_buffer: &mut String, node_map: &Box<HashMap<usize, AstNode>>) -> usize {
+    pub fn pretty_print_ast_dot(&self,
+        string_buffer: &mut String,
+        node_map: &Box<HashMap<usize, AstNode>>) -> usize
+    {
+        assert_ne!(self.node_type, AstNodeType::Unknown);
+
         self.pretty_print_ast_dot_ex(string_buffer, node_map, "")
     }
 
@@ -904,6 +909,8 @@ impl AstNode {
         node_map: &Box<HashMap<usize, AstNode>>,
         extended_string: &str) -> usize
     {
+        assert_ne!(self.node_type, AstNodeType::Unknown);
+
         match self.node_type.clone() {
             AstNodeType::Program => {
                 self.pretty_print_ast_program_dot(string_buffer, node_map)

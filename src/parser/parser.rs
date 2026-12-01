@@ -1070,13 +1070,74 @@ impl Parser<String> {
                                                 data_type_ast_node.file = file.clone();
                                                 data_type_ast_node.line = line;
 
-                                                let ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
-                                                let mut ast_node: AstNode = AstNode::new(ast_node_id);
-                                                ast_node.file = file.clone();
-                                                ast_node.line = line;
+                                                // DEBUG
+                                                if debug {
+                                                    println!("[Parser::consume()] value: {:?}", value);
+                                                }
 
-                                                // println!("{:?}", value);
+                                                // HEX literals are parsed to unsiged.
+                                                // All other literals are parsed to signed.
+
+                                                // The smallest type the parser outputs is signed int (4 byte)
+                                                // Short and Char are not used.
+
+                                                // If a literal does not fit into signed int (4 byte)
+                                                // it is cast to an 8 byte type. On windows this is long long
+                                                // on linux this is long
+
+                                                let mut literal_data_type: DataType = DataType::DataTypeUnknown;
+
+                                                // try signed 4 byte
+                                                let result_i32: i32 = match value.parse::<i32>() {
+                                                    Ok(val_result) => {
+                                                        // literal does fit into signed 4 byte
+                                                        literal_data_type = DataType::DataTypeInt;
+                                                        val_result
+                                                    }
+                                                    Err(some_error) => {
+                                                        0
+                                                    }
+                                                };
+                                                // if 4 byte did not work, keep trying
+                                                if literal_data_type == DataType::DataTypeUnknown {
+                                                    // try signed 8 byte
+                                                    let result_i64: i64 = match value.parse::<i64>() {
+                                                        Ok(val_result) => {
+                                                            // literal does fit into signed 8 byte
+                                                            literal_data_type = DataType::DataTypeLong;
+                                                            val_result
+                                                        }
+                                                        Err(some_error) => {
+                                                            panic!("[Parser::consume()] {}", some_error)
+                                                        }
+                                                    };
+                                                }
+                                                // ASSERT! needs a type!
+                                                assert_ne!(literal_data_type, DataType::DataTypeUnknown);
+
+                                                let mut ast_node_type: AstNodeType = AstNodeType::Unknown;
+
+                                                match literal_data_type {
+                                                    DataType::DataTypeInt => {
+                                                        ast_node_type = AstNodeType::ConstInt;
+
+                                                        data_type_ast_node.string_val = String::from("Int");
+                                                        data_type_ast_node.set_analyzed_data_type(DataType::from_str("int").unwrap());
+                                                    }
+                                                    DataType::DataTypeLong => {
+                                                        ast_node_type = AstNodeType::ConstLong;
+
+                                                        data_type_ast_node.string_val = String::from("Long");
+                                                        data_type_ast_node.set_analyzed_data_type(DataType::from_str("long").unwrap());
+                                                    }
+                                                    _ => {
+                                                        panic!("[Parser] Needs DataType!")
+                                                    }
+                                                }
+
+                                                /*
                                                 let res = match value.parse::<u64>() {
+
                                                     Ok(result) => {
                                                         // println!("Ok");
                                                         // println!("{:?} {:?}", result, (2u64.pow(32)-1));
@@ -1090,17 +1151,28 @@ impl Parser<String> {
                                                             data_type_ast_node.string_val = String::from("UInt");
                                                             data_type_ast_node.set_analyzed_data_type(DataType::from_str("uint").unwrap());
                                                         }
-
-                                                        // ast_node.node_type = AstNodeType::ConstInt;
                                                     }
+
                                                     Err(e) => {
-                                                        println!("Error");
+                                                        panic!("[Parser::consume()] The ASTNode needs a type!");
                                                     }
                                                 };
 
+                                                // ASSERT! needs a type!
+                                                assert_ne!(ast_node.node_type, AstNodeType::Unknown);
+                                                */
+
+                                                let ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
+                                                let mut ast_node: AstNode = AstNode::new(ast_node_id);
+                                                ast_node.node_type = ast_node_type;
+                                                ast_node.file = file.clone();
+                                                ast_node.line = line;
                                                 ast_node.string_val = value;
                                                 ast_node.set_analyzed_data_type(data_type_ast_node.get_analyzed_data_type());
                                                 ast_node.data_type = Some(data_type_ast_node.id);
+
+                                                // ASSERT! needs a type!
+                                                assert_ne!(ast_node.node_type, AstNodeType::Unknown);
 
                                                 self.ast_stack.push(ast_node.id);
 
@@ -6771,7 +6843,7 @@ impl Parser<String> {
                                                                     if debug {
                                                                         println!("[parser][Rule 116] string_val (inner type name): '{:?}'", string_val);
                                                                     }
-                                                                    let inner_data_type = DataType::from_str(string_val).expect("Error");
+                                                                    let inner_data_type = DataType::from_str(string_val).expect("Error 2");
 
                                                                     let pointer_data_type = DataType::DataTypePointer(Box::new(inner_data_type));
                                                                     ast_node.set_analyzed_data_type(pointer_data_type.clone());

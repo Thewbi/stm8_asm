@@ -6,5 +6,9 @@ int main() {
 
     _Bool bool_var_2 = 456;
 
-    return 0;
+    if (bool_var_2) {
+        return 0;
+    }
+
+    return bool_var_2;
 }

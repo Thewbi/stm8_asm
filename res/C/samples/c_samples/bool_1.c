@@ -14,5 +14,9 @@ int main() {
         i++;
     }
 
-    return 0;
+    if (i == 11) {
+        return 0;
+    }
+
+    return i;
 }

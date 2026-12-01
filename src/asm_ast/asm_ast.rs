@@ -143,7 +143,12 @@ pub struct AsmAstInstruction {
     pub comment: String,
     pub assembly_type: AstAstAssemblyType,
     pub offset: AsmAstOperand,
+
     pub data_type: DataType,
+    pub src_data_type: DataType,
+    pub dst_data_type: DataType,
+
+    pub prevent_fix: bool,
 }
 
 impl AsmAstInstruction {
@@ -153,7 +158,7 @@ impl AsmAstInstruction {
 
         //unsafe {
         //    // DEBUG
-        //    if INSTRUCTION_ID == 297 {
+        //    if INSTRUCTION_ID == 10 {
         //        println!("temp!");
         //    }
         //}
@@ -161,7 +166,6 @@ impl AsmAstInstruction {
         AsmAstInstruction {
             // TODO: REMOVE because it is used with the unsafe keyword
             id: unsafe { INSTRUCTION_ID },
-            //id: 0,
 
             instruction_type: AsmAstInstructionType::Ret,
             unary_operator: AsmAstUnaryOperator::Not,
@@ -173,7 +177,12 @@ impl AsmAstInstruction {
             comment: String::new(),
             assembly_type: AstAstAssemblyType::Unknown,
             offset: AsmAstOperand::new(),
+
             data_type: DataType::DataTypeUnknown,
+            src_data_type: DataType::DataTypeUnknown,
+            dst_data_type: DataType::DataTypeUnknown,
+
+            prevent_fix: false,
         }
     }
 }
@@ -197,6 +206,9 @@ impl fmt::Debug for AsmAstInstruction {
             write!(f, "  identifier: {}\n", &self.identifier).expect("Write failed!");
             write!(f, "  comment: {}\n", &self.comment).expect("Write failed!");
             write!(f, "  assembly_type: {:?}\n", &self.assembly_type).expect("Write failed!");
+            write!(f, "  src_data_type: {:?}\n", &self.src_data_type).expect("Write failed!");
+            write!(f, "  dst_data_type: {:?}\n", &self.dst_data_type).expect("Write failed!");
+            write!(f, "  assembly_type: {:?}\n", &self.assembly_type).expect("Write failed!");
             write!(f, "  offset: {:?}\n", &self.offset).expect("Write failed!");
             write!(f, "}}\n").expect("Write failed!");
         } else {
@@ -211,6 +223,8 @@ impl fmt::Debug for AsmAstInstruction {
             write!(f, "  identifier: {}", &self.identifier).expect("Write failed!");
             write!(f, "  comment: {}", &self.comment).expect("Write failed!");
             write!(f, "  assembly_type: {:?}", &self.assembly_type).expect("Write failed!");
+            write!(f, "  src_data_type: {:?}", &self.src_data_type).expect("Write failed!");
+            write!(f, "  dst_data_type: {:?}", &self.dst_data_type).expect("Write failed!");
             write!(f, "  offset: {:?}", &self.offset).expect("Write failed!");
             write!(f, "}}\n").expect("Write failed!");
         }
@@ -408,7 +422,7 @@ pub enum AsmAstInstructionType {
     InlineAssembly,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AsmAstOperand {
     pub operand_type: AsmAstOperandType,
 }

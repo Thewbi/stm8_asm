@@ -163,29 +163,6 @@ pub fn produce_c_lexer() -> EpsilonNfa::<State, RegexBuildingBlock> {
     // The result is stored within the state of the converter instance, this is why the converter can be reset
     let mut converter = InfixPostfixConverter::new();
 
-/**/
-    //
-    // identifier (token-id: 500)
-/*
-    //converter.infix_to_postfix("(_|a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z)(_|a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z)+");
-    converter.infix_to_postfix("(_|a|A|b|B|c|C|d|D|e|E|f|F|g|G|h|H|i|I|j|J|k|K|l|L|m|M|n|N|o|O|p|P|q|Q|r|R|s|S|t|T|u|U|v|V|w|W|x|X|y|Y|z|Z)|(_|a|A|b|B|c|C|d|D|e|E|f|F|g|G|h|H|i|I|j|J|k|K|l|L|m|M|n|N|o|O|p|P|q|Q|r|R|s|S|t|T|u|U|v|V|w|W|x|X|y|Y|z|Z)(_|a|A|b|B|c|C|d|D|e|E|f|F|g|G|h|H|i|I|j|J|k|K|l|L|m|M|n|N|o|O|p|P|q|Q|r|R|s|S|t|T|u|U|v|V|w|W|x|X|y|Y|z|Z|0|1|2|3|4|5|6|7|8|9)+");
-    // next, from the regex-items in the postfix notation, construct a eNFA
-    // This function will go through the infix character by character and extend a eNFA as it goes.
-    // Once done, the eNFA will accept all input described by the regex infix notation
-    let mut fragment_stack_identifier = FragmentStack::new();
-    recurse_postfix_build_fragment_stack(&converter.arena, &converter.root_node_id, &mut fragment_stack_identifier, &mut alphabet);
-    // reset the converter
-    converter.reset();
-    // the top fragment on the fragment stack contains the root of the eNFA
-    let mut fragment_identifier = fragment_stack_identifier.stack.pop().unwrap();
-    // assign a token id to eNFA so it will assign that token id to all token it accepts
-    fragment_identifier.enfa.states.get_mut(&fragment_identifier.end_id).unwrap().token_id = IDENTIFIER_TOKEN_ID;
-    fragment_identifier.enfa.states.get_mut(&fragment_identifier.end_id).unwrap().token_name = String::from("IDENTIFIER");
-    // insert into LEXER
-    let (start_id_identifier, end_id_identifier) = enfa_copy(&mut combined_fragment.enfa, &mut fragment_identifier.enfa, fragment_identifier.end_id);
-    combined_fragment.enfa.add_transition(combined_fragment.start_id, Input::Epsilon, start_id_identifier);
-*/
-
     //
     // identifier (token-id: 500)
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet,
@@ -211,24 +188,12 @@ pub fn produce_c_lexer() -> EpsilonNfa::<State, RegexBuildingBlock> {
         "0(x|X)(0|1|2|3|4|5|6|7|8|9|a|A|b|B|c|C|d|D|e|E|f|F)+(u|U|l|L)?",
         "HEX_NUMERIC",
         HEX_NUMERIC_TOKEN_ID);
-/*
-    //
-    // numeric (token-id: 600)
-    converter.infix_to_postfix("(0|1|2|3|4|5|6|7|8|9)+");
-    let mut fragment_stack_numeric = FragmentStack::new();
-    recurse_postfix_build_fragment_stack(&converter.arena, &converter.root_node_id, &mut fragment_stack_numeric, &mut alphabet);
-    converter.reset();
-    let mut fragment_numeric = fragment_stack_numeric.stack.pop().unwrap();
-    fragment_numeric.enfa.states.get_mut(&fragment_numeric.end_id).unwrap().token_id = NUMERIC_TOKEN_ID;
-    fragment_numeric.enfa.states.get_mut(&fragment_numeric.end_id).unwrap().token_name = String::from("NUMERIC");
-    // insert into LEXER
-    let (start_id_numeric, end_id_numeric) = enfa_copy(&mut combined_fragment.enfa, &mut fragment_numeric.enfa, fragment_numeric.end_id);
-    combined_fragment.enfa.add_transition(combined_fragment.start_id, Input::Epsilon, start_id_numeric);
- */
+
     //
     // numeric (token-id: 600)
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet,
-        "(0|1|2|3|4|5|6|7|8|9)+",
+        //"(\\-|\\+)?(0|1|2|3|4|5|6|7|8|9)+",
+        "(\\-)?(0|1|2|3|4|5|6|7|8|9)+",
         "NUMERIC",
         NUMERIC_TOKEN_ID);
 
@@ -239,22 +204,6 @@ pub fn produce_c_lexer() -> EpsilonNfa::<State, RegexBuildingBlock> {
         "CHAR_LITERAL",
         CHAR_LITERAL_TOKEN_ID);
 
-/*
-    //
-    // string_literal (token-id: 610)
-    converter.infix_to_postfix("\"^\""); // start with a quote. Consume everything that is not a quote
-    let mut fragment_stack_string_literal = FragmentStack::new();
-    recurse_postfix_build_fragment_stack(&converter.arena, &converter.root_node_id, &mut fragment_stack_string_literal, &mut alphabet);
-    converter.reset();
-    let mut fragment_string_literal = fragment_stack_string_literal.stack.pop().unwrap();
-    fragment_string_literal.enfa.states.get_mut(&fragment_string_literal.end_id).unwrap().token_id = STRING_LITERAL_TOKEN_ID;
-    fragment_string_literal.enfa.states.get_mut(&fragment_string_literal.end_id).unwrap().token_name = String::from("STRING_LITERAL");
-    // // DEBUG
-    // enfa_to_dot_directed_graph(&mut fragment_string_literal.enfa, "dot\\string_literal_enfa_automaton.dot");
-    // insert into LEXER
-    let (start_id_string_literal, end_id_string_literal) = enfa_copy(&mut combined_fragment.enfa, &mut fragment_string_literal.enfa, fragment_string_literal.end_id);
-    combined_fragment.enfa.add_transition(combined_fragment.start_id, Input::Epsilon, start_id_string_literal);
- */
     //
     // string_literal (token-id: 610)
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet,
@@ -326,20 +275,6 @@ pub fn produce_c_lexer() -> EpsilonNfa::<State, RegexBuildingBlock> {
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, " ", "WHITESPACE", WHITESPACE_TOKEN_ID);
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, "\t", "TABULATOR", TABULATOR_TOKEN_ID);
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, "\n|\r\n|\r", "NEWLINE", NEWLINE_TOKEN_ID);
-
-    // //
-    // // Whitespace
-    // // ' ' (toke-id: 46)
-    // let mut fragment_stack_whitespace = FragmentStack::new();
-    // add_character_literal(&mut fragment_stack_whitespace, RegexBuildingBlock::CharacterLiteral(' '), &mut alphabet);
-    // // the top fragment on the fragment stack contains the root of the eNFA
-    // let mut fragment_whitespace = fragment_stack_whitespace.stack.pop().unwrap();
-    // fragment_whitespace.enfa.states.get_mut(&fragment_whitespace.end_id).unwrap().token_id = WHITESPACE_TOKEN_ID;
-    // fragment_whitespace.enfa.states.get_mut(&fragment_whitespace.end_id).unwrap().token_name = String::from("WHITESPACE");
-    // // Add to lexer
-    // let (start_id_whitespace, end_id_whitespace) = enfa_copy(&mut combined_fragment.enfa, &mut fragment_whitespace.enfa, fragment_whitespace.end_id);
-    // // add epsilon transitions to all the individual keyword eNFAs
-    // combined_fragment.enfa.add_transition(combined_fragment.start_id, Input::Epsilon, start_id_whitespace);
 
     //
     // define keywords last so they have precedence over identifiers!

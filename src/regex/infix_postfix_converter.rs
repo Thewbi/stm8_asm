@@ -14,10 +14,12 @@ use crate::regex::regex_building_block::RegexBuildingBlock;
 use crate::regex::arena::Node;
 use crate::regex::arena::NodeId;
 
+/// For Debugging purposes only.
+/// Will print the tree to the console.
+///
 pub fn recurse_postfix_debug_print(arena: &Arena<RegexBuildingBlock>,
     parent_node_id: &NodeId, current_root_id: &usize, indent: usize)
 {
-
     if arena.nodes.len() == 0 {
         return;
     }
@@ -31,7 +33,8 @@ pub fn recurse_postfix_debug_print(arena: &Arena<RegexBuildingBlock>,
 
     match parent_node.data {
 
-        // unescaped for processing, the special characters have to be escaped again for output
+        // unescaped for processing, the special characters have to be
+        // escaped again for output
         RegexBuildingBlock::CharacterLiteral(c) => {
             match c {
                 '|' => { println!("\\|"); }
@@ -86,6 +89,9 @@ pub fn recurse_postfix_debug_print(arena: &Arena<RegexBuildingBlock>,
     }
 }
 
+/// For Debugging purposes only.
+/// Will print the tree to the a string buffer.
+///
 pub fn recurse_postfix(arena: &Arena<RegexBuildingBlock>,
     parent_node_id: &NodeId,
     string_buffer: &mut String)
@@ -550,6 +556,7 @@ impl InfixPostfixConverter {
 
         while let Some(c) = chars.next() {
 
+            // DEBUG
             if self.debug {
                 println!("Current character: {}", c);
             }
@@ -755,34 +762,27 @@ impl InfixPostfixConverter {
 
                                     // repeat is applied at the root of the tree
                                     if node_id.index == self.root_node_id.index {
-
                                         self.arena.change_payload(&node_id, repeat);
-
                                         let concatenation_node_id: NodeId = self.arena.new_node(RegexBuildingBlock::Concatenation);
-
                                         // insert old node into the left side of new node
                                         self.arena.insert_left(&concatenation_node_id, node_id.clone());
-
                                         // new node becomes root node
                                         if update_root_node_id {
                                             self.root_node_id.index = concatenation_node_id.index;
                                             self.root_stack[self.root_index].index = concatenation_node_id.index;
                                         }
-
                                         inserted = true;
 
                                     } else {
 
                                         // repeat is applied in the middle of the tree
                                         self.arena.insert_repeat_node_into_node(&node_id, repeat.clone());
-
                                         inserted = true;
                                     }
                                 }
 
                                 RegexBuildingBlock::OpeningBraces => {
                                     let node_id_option = self.arena.get_right_id(&node_id);
-
                                     match node_id_option {
                                         Some(right_child_node_id) => {
                                             last_node_id = node_id.clone();
@@ -798,21 +798,16 @@ impl InfixPostfixConverter {
                                 }
 
                                 RegexBuildingBlock::ClosedBraces | RegexBuildingBlock::CharacterLiteral(_) | RegexBuildingBlock::CharacterClass(_, _) => {
-
                                     // repeat is applied at the root of the tree
                                     if node_id.index == self.root_node_id.index {
-
                                         let new_root_node_id: NodeId = self.arena.new_node(repeat);
-
                                         // insert old node into the left side of new node
                                         self.arena.insert_left(&new_root_node_id, node_id.clone());
-
                                         // new node becomes root node
                                         if update_root_node_id {
                                             self.root_node_id.index = new_root_node_id.index;
                                             self.root_stack[self.root_index].index = new_root_node_id.index;
                                         }
-
                                         inserted = true;
 
                                     } else {
@@ -828,18 +823,14 @@ impl InfixPostfixConverter {
                                     match node_id_option {
 
                                         Some(right_child_node_id) => {
-
                                             self.left = false;
-
                                             last_node_id = node_id.clone();
-
                                             node_id = right_child_node_id.clone();
-
                                             update_root_node_id = false;
                                             inserted = false;
                                         }
                                         None => {
-                                            panic!("error");
+                                            panic!("error 4");
                                         }
                                     }
                                 }
@@ -1325,7 +1316,7 @@ impl InfixPostfixConverter {
                                                 }
                                             }
                                             None => {
-                                                panic!("error");
+                                                panic!("error 5");
                                             }
                                         }
                                     }
@@ -1482,16 +1473,92 @@ impl InfixPostfixConverter {
                 }
             }
 
-            // // DEBUG - output the regex tree
-            // println!("");
-            // println!("");
-            // println!("Input: {:?}", c);
-            // println!("ActiveRootId: {:?}", &self.root_node_id.index);
-            // println!("----------------------------- START --------------------------------");
-            // let base_node_id = self.find_root();
-            // recurse_postfix_debug_print(&self.arena, &base_node_id, &self.root_node_id.index, 0);
-            // println!("--------------------------------------------------------------------");
+            // DEBUG - output the regex tree
+            if self.debug {
+                println!("");
+                println!("");
+                println!("Input: {:?}", c);
+                println!("ActiveRootId: {:?}", &self.root_node_id.index);
+                println!("----------------------------- START --------------------------------");
+                let base_node_id = self.find_root();
+                recurse_postfix_debug_print(&self.arena, &base_node_id, &self.root_node_id.index, 0);
+                println!("--------------------------------------------------------------------");
+            }
         }
+
+        //
+        // recurse the tree in order to build a postfix version of the nodes
+        //
+
+        let mut string_buffer = String::from("");
+
+        //self.root_node_id = self.root_stack[self.root_index].clone();
+        self.root_node_id = self.root_stack[0].clone();
+
+        recurse_postfix(&self.arena, &self.root_node_id, &mut string_buffer);
+
+        // DEBUG
+        if self.debug {
+            println!("{}", string_buffer);
+        }
+
+        string_buffer
+    }
+
+    pub fn reset(&mut self) {
+
+        // reset
+        self.root_node_id.index = 0;
+        self.character_class_mode = false;
+        self.character_start_option = None;
+        self.character_end_option = None;
+        self.left = true;
+        self.root_index = 0;
+        self.root_stack[self.root_index].index = 0;
+        self.escaped_sequence = false;
+        self.arena.reset();
+    }
+}
+
+pub fn recurse_arena_postfix(arena: &Arena<RegexBuildingBlock>,
+    parent_node_id: &NodeId,
+    string_buffer: &mut String)
+{
+    let parent_node: &Node<RegexBuildingBlock> = &arena.nodes[parent_node_id.index];
+    match &parent_node.left {
+        Some(_) => {
+            recurse_arena_postfix(arena, parent_node.left.as_ref().unwrap(), string_buffer);
+        }
+        None => {
+        }
+    }
+    match &parent_node.right {
+        Some(_) => {
+            recurse_arena_postfix(arena, parent_node.right.as_ref().unwrap(), string_buffer);
+        }
+        None => {
+        }
+    }
+
+    match parent_node.data {
+
+        // unescaped for processing, the special characters have to be escaped again for output
+        RegexBuildingBlock::CharacterLiteral(c) => {
+            match c {
+                '|' => { string_buffer.push_str("\\|"); }
+                '+' => { string_buffer.push_str("\\+"); }
+                '-' => { string_buffer.push_str("\\-"); }
+                '*' => { string_buffer.push_str("\\*"); }
+                '^' => { string_buffer.push_str("\\^"); }
+                _ => { string_buffer.push_str(format!("{:?}", parent_node.data).as_str()); }
+            }
+        }
+        _ => {
+            // output to string buffer
+            string_buffer.push_str(format!("{:?}", parent_node.data).as_str());
+        }
+    }
+}
 
 /*
         // DEBUG
@@ -1531,75 +1598,3 @@ impl InfixPostfixConverter {
         // let base_node_id = self.find_root();
         // recurse_postfix_debug_print(&self.arena, &base_node_id, &self.root_index, 0);
         // println!("--------------------------------------------------------------------");
-
-        //
-        // recurse the tree in order to build a postfix version of the nodes
-        //
-
-        let mut string_buffer = String::from("");
-
-        //self.root_node_id = self.root_stack[self.root_index].clone();
-        self.root_node_id = self.root_stack[0].clone();
-
-        recurse_postfix(&self.arena, &self.root_node_id, &mut string_buffer);
-        // println!("");
-
-        string_buffer
-    }
-
-    pub fn reset(&mut self) {
-
-        // reset
-        self.root_node_id.index = 0;
-        self.character_class_mode = false;
-        self.character_start_option = None;
-        self.character_end_option = None;
-        self.left = true;
-        self.root_index = 0;
-        self.root_stack[self.root_index].index = 0;
-        self.escaped_sequence = false;
-        self.arena.reset();
-    }
-
-}
-
-pub fn recurse_arena_postfix(arena: &Arena<RegexBuildingBlock>,
-    parent_node_id: &NodeId,
-    string_buffer: &mut String)
-{
-
-    let parent_node: &Node<RegexBuildingBlock> = &arena.nodes[parent_node_id.index];
-    match &parent_node.left {
-        Some(_) => {
-            recurse_arena_postfix(arena, parent_node.left.as_ref().unwrap(), string_buffer);
-        }
-        None => {
-        }
-    }
-    match &parent_node.right {
-        Some(_) => {
-            recurse_arena_postfix(arena, parent_node.right.as_ref().unwrap(), string_buffer);
-        }
-        None => {
-        }
-    }
-
-    match parent_node.data {
-
-        // unescaped for processing, the special characters have to be escaped again for output
-        RegexBuildingBlock::CharacterLiteral(c) => {
-            match c {
-                '|' => { string_buffer.push_str("\\|"); }
-                '+' => { string_buffer.push_str("\\+"); }
-                '-' => { string_buffer.push_str("\\-"); }
-                '*' => { string_buffer.push_str("\\*"); }
-                '^' => { string_buffer.push_str("\\^"); }
-                _ => { string_buffer.push_str(format!("{:?}", parent_node.data).as_str()); }
-            }
-        }
-        _ => {
-            // output to string buffer
-            string_buffer.push_str(format!("{:?}", parent_node.data).as_str());
-        }
-    }
-}

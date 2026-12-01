@@ -110,7 +110,7 @@ impl fmt::Display for PreprocessorOperatingMode {
 
             PreprocessorOperatingMode::Include => { write!(f, "INCLUDE").expect("Write failed!"); }
 
-            PreprocessorOperatingMode::Error => { write!(f, "ERROR").expect("Write failed!"); }
+            PreprocessorOperatingMode::Error => { write!(f, "ERROR 3").expect("Write failed!"); }
         }
 
         Ok(())
