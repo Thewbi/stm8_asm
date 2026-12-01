@@ -83,11 +83,17 @@ void print_unsigned_char_numeric_decimal(unsigned char data)
 
 void print_unsigned_char_numeric_hexadecimal(unsigned char data)
 {
-
     unsigned char buffer[3];
     buffer[0] = 0;
     buffer[1] = 0;
     buffer[2] = 0;
+
+    if ((buffer[0] == 0) && (buffer[1] == 0) && (buffer[2] == 0)) {
+        print_string("Buffer initialized!"); putchar(13); putchar(10);
+    } else {
+        print_string("Buffer NOT initialized!"); putchar(13); putchar(10);
+        return;
+    }
 
     //unsigned char data = 1; // 0x01
     //unsigned char data = 11; // 0x0B
@@ -98,79 +104,142 @@ void print_unsigned_char_numeric_hexadecimal(unsigned char data)
     //unsigned char data = 127; // 0x7F
     //unsigned char data = 128; // 0x80
     //unsigned char data = 168; // 0xA8
-    // unsigned char data = 255; // 0xFF
+    //unsigned char data = 255; // 0xFF
 
     unsigned char remainder = 0;
     unsigned char quotient = 0;
 
     int text_len = 0;
+    //while (data > 0) {
     while (data != 0) {
 
+        print_string("Next iteration!"); putchar(13); putchar(10);
+
+        int x = 559;
+
         remainder = data % 16;
+
+        //if (remainder == 0x0F) {
+        //    print_string("Remainder OK!"); putchar(13); putchar(10);
+        //}
+
         buffer[text_len] = remainder;
+
+        int y = 123;
+
         data = data / 16;
-        text_len++;
+        //data = data >> 4;
+
+        if (data == 0x0F) {
+            print_string("Quotient 0x0F!"); putchar(13); putchar(10);
+        }
+        if (data == 0x00) {
+            print_string("Quotient 0x00!"); putchar(13); putchar(10);
+        }
+
+        text_len = text_len + 1;
 
         if (data == 0) {
+            print_string("Div Iteration Break!"); putchar(13); putchar(10);
             break;
         }
     }
 
-    // print all characters even if they are zero
-    text_len = 2;
+    print_string("Div iteration done!"); putchar(13); putchar(10);
+
+    if (text_len == 0) {
+        print_string("text_len == 0"); putchar(13); putchar(10);
+    } else if (text_len == 1) {
+        print_string("text_len == 1"); putchar(13); putchar(10);
+    } else if (text_len == 2) {
+        print_string("text_len == 2"); putchar(13); putchar(10);
+    } else if (text_len == 3) {
+        print_string("text_len == 3"); putchar(13); putchar(10);
+    }
+
+    print_string("Printing starts ..."); putchar(13); putchar(10);
+
+    int vv = 0;
 
     // in reverse order, walk through the buffer
     int i = 0;
-    int vv = 0;
     for (i = text_len; i > 0; i--) {
 
+        print_string("Printing iteration ..."); putchar(13); putchar(10);
+
+        if (i == 0) {
+            print_string("i == 0"); putchar(13); putchar(10);
+        } else if (i == 1) {
+            print_string("i == 1"); putchar(13); putchar(10);
+        } else if (i == 2) {
+            print_string("i == 2"); putchar(13); putchar(10);
+        } else if (i == 3) {
+            print_string("i == 3"); putchar(13); putchar(10);
+        }
+
         // retrieve the number to output
-        int index = buffer[i + -1];
+        int z = 765;
+        int j = i + (-1);
+        unsigned char char_data = buffer[j];
+        vv = 0;
 
         // convert decimal number to hex digit
-        if ((index >= 0) && (index <= 9)) {
+        if ((char_data >= 0) && (char_data <= 9)) {
 
-            vv = index + 48;
+            print_string("option A"); putchar(13); putchar(10);
 
-        } else if ((index >= 10) && (index <= 15)) {
+            vv = char_data + 48;
+
+        } else if ((char_data >= 10) && (char_data <= 15)) {
 
             // 65 is the ASCII code for 'A'
             // As we want to map the number 10 to 'A'
             // first subtract 10 to arrive at an offset from zero,
             // then add 65 to arrive at an offset from 'A'
 
-            //vv = index - 10 + 65; // this does not work!
+            //vv = char_data - 10 + 65; // this does not work!
 
-            vv = index + 55; // this works!
+            print_string("option B"); putchar(13); putchar(10);
+
+            vv = char_data + 55; // this works!
+
+        } else {
+
+            print_string("option C"); putchar(13); putchar(10);
+
         }
 
+        print_string("putchar vv ..."); putchar(13); putchar(10);
         putchar(vv);
     }
 }
 
 void print_cpu_state(unsigned char A, unsigned char F, int PC)
 {
-    print_string("AF: ");
     /*
+    print_string("AF: ");
     print_unsigned_char_numeric_hexadecimal(A);
     print_unsigned_char_numeric_hexadecimal(F);
     putchar(13);
     putchar(10);
+    */
 
+    /**/
     print_string("PC: ");
-    unsigned char pc_hi;
-    unsigned char pc_lo;
-    pc_hi = (PC >> 8) & 0xFF;
-    pc_lo = (PC >> 0) & 0xFF;
+    unsigned char pc_hi = 0x00;
+    unsigned char pc_lo = 0x00;
+    //pc_hi = (PC >> 8) & 0xFF;
+    //pc_lo = (PC >> 0) & 0xFF;
     print_unsigned_char_numeric_hexadecimal(pc_hi);
     print_unsigned_char_numeric_hexadecimal(pc_lo);
     putchar(13);
     putchar(10);
 
+    /**/
     print_string("--------------------------------");
     putchar(13);
     putchar(10);
-    */
+
 }
 
 int CreateFileA(char* lpFileName,
@@ -306,7 +375,9 @@ int main() {
 
                 PC = PC + 2;
                 if (z_flag == 0) {
+                    // DEBUG
                     print_string("jump"); putchar(13); putchar(10);
+
                     PC = PC + jump_offset;
                 }
 

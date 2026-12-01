@@ -2,11 +2,8 @@
 
 int main() {
     int temp;
-
     temp = 17;
-
     temp = temp * temp;
-
     if (temp == 289) {
         return 0;
     }

@@ -30,7 +30,7 @@ use crate::asm_ast::asm_ast::AstAstAssemblyType;
 use crate::c_ast::ast_node::{AstNodeOperatorType, from_data_type_and_operator};
 
 use crate::common::variable_naming_source::VariableNamingSource;
-use crate::common::data_type::DataType;
+use crate::common::data_type::DataType::{self, DataTypeUnknown};
 use crate::common::symbol_table;
 use crate::common::symbol_table::SymbolTable;
 use crate::common::symbol_table::SymbolTableEntry;
@@ -184,11 +184,30 @@ impl TackyToIntermediateAsmConversionVisitor {
         lhs_type: &AstAstAssemblyType,
         rhs_type: &AstAstAssemblyType) -> AstAstAssemblyType
     {
+        println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
+        println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
+
         if lhs_type == rhs_type {
             return lhs_type.clone();
         }
 
         panic!();
+    }
+
+    pub fn get_smaller_ast_asm_type(&self,
+        lhs_type: &AstAstAssemblyType,
+        rhs_type: &AstAstAssemblyType) -> AstAstAssemblyType
+    {
+        println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
+        println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
+
+        let lhs_type_size = lhs_type.get_size_in_bytes();
+        let rhs_type_size = rhs_type.get_size_in_bytes();
+
+        if lhs_type_size < rhs_type_size {
+            return lhs_type.clone();
+        }
+        return rhs_type.clone();
     }
 
     fn left_right_shift(&self,
@@ -731,12 +750,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         // the function call instruction is emitted inside
         // visit_tacky_fun_call_system_v_abi()
         //
-
-        // let mut deallocate_stack: AsmAstInstruction = AsmAstInstruction::new();
-        // deallocate_stack.instruction_type = AsmAstInstructionType::DeallocateStack;
-        // deallocate_stack.src.operand_type = AsmAstOperandType::Imm(120 as i32);
-
-        // asm_ast_function.body.push(Box::new(deallocate_stack));
 
         // add the created function into the functions vector of the program
         self.asm_ast_program.functions.push(asm_ast_function);
@@ -2744,7 +2757,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         // than 6 parameters because they go to the stack
         //
 
-        // System-V ABI
         if total_param_count > REGISTER_COUNT {
 
             println!("[visit_tacky_fun_call_system_v_abi] Fixme! Hardcoded stack size!");
@@ -2882,6 +2894,8 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         let mut mov: AsmAstInstruction = AsmAstInstruction::new();
         mov.instruction_type = AsmAstInstructionType::Mov;
+        mov.comment = tacky_node_copy.comment.clone();
+
         //mov.assembly_type = AstAstAssemblyType::Doubleword;
         mov.assembly_type = AstAstAssemblyType::from_data_type(&tacky_node_copy.data_type);
 
@@ -3080,12 +3094,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                 asm_ast_function.body.push(Box::new(mov));
             }
         }
-
-        // // deallocate stack
-        // let mut deallocate_stack: AsmAstInstruction = AsmAstInstruction::new();
-        // deallocate_stack.instruction_type = AsmAstInstructionType::DeallocateStack;
-        // deallocate_stack.src.operand_type = AsmAstOperandType::Imm(120 as i32);
-        // asm_ast_function.body.push(Box::new(deallocate_stack));
 
         // ret
         let mut ret: AsmAstInstruction = AsmAstInstruction::new();
@@ -3412,10 +3420,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         operator_type_param: &AstNodeOperatorType)
     {
         // DEBUG
-        if self.debug {
+        // if self.debug {
             println!("[AsmAstConversionVisitor::visit_tacky_binary_relational()] {:?}",
                 tacky_node_binary);
-        }
+        // }
 
         // nora sandler, page 87
         //
@@ -3425,51 +3433,52 @@ impl TackyToIntermediateAsmConversionVisitor {
         // Mov(Imm(0), dst)
         // SetCC(relational_operator, dst)
 
-        //
         // Cmp(src2, src1)
+        //
         //
 
         let mut cmp: AsmAstInstruction = AsmAstInstruction::new();
         cmp.instruction_type = AsmAstInstructionType::Cmp;
-
         cmp.assembly_type = AstAstAssemblyType::Unknown;
-
         // add a comment that is output to the intermediate
         // assembly and the final assembly
         // in order to debug assembly generation
         cmp.comment = String::from("    ; binary_relational (2)");
-
         let mut data_type_src = AstAstAssemblyType::Unknown;
         let mut data_type_src_2 = AstAstAssemblyType::Unknown;
-
         match &tacky_node_binary.src {
-
             ValueElement::Constant(constant_value) => {
+                // DEBUG
                 // println!("constant_value: '{}'", constant_value);
                 if constant_value.starts_with("'") {
+                    // check for char constant
                     let constant_value = rem_first_and_last(constant_value);
                     let char_constant_value: char = constant_value.chars().next().unwrap();
                     let converted_value: i32 = char_constant_value as i32;
-                    cmp.dst =
-                        AsmAstOperand {
-                            operand_type: AsmAstOperandType::Imm(converted_value)
-                        };
-                } else {
-                    let converted_value: i32 =
-                        i32::from_str_radix(&constant_value, 10).expect("REASON");
                     // why is dst used here?
-                    cmp.dst =
-                        AsmAstOperand {
-                            operand_type: AsmAstOperandType::Imm(converted_value)
-                        };
+                    cmp.dst = AsmAstOperand {
+                        operand_type: AsmAstOperandType::Imm(converted_value)
+                    };
+                    data_type_src = AstAstAssemblyType::from_data_type(&DataType::DataTypeUnknown);
+                } else if constant_value.starts_with("\"") {
+                    data_type_src = AstAstAssemblyType::from_data_type(&DataType::DataTypeUnknown);
+                    // check for string constant
+                    todo!();
+                } else {
+                    // numeric constant
+                    let converted_value: i32
+                        = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                    // why is dst used here?
+                    cmp.dst = AsmAstOperand {
+                        operand_type: AsmAstOperandType::Imm(converted_value)
+                    };
+                    data_type_src = AstAstAssemblyType::from_data_type(&DataType::DataTypeInt);
                 }
             }
-
             ValueElement::Variable(variable_name) => {
                 // why is dst used here?
-                cmp.dst =
-                    AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
-
+                cmp.dst
+                    = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
                 // take the type from the destination (I do not know if this always works!)
                 let var_name = variable_name.clone();
                 let symbol_table_entry_option = self.symbol_table.borrow_mut().get(&var_name).unwrap();
@@ -3479,14 +3488,11 @@ impl TackyToIntermediateAsmConversionVisitor {
                 }
                 data_type_src = AstAstAssemblyType::from_data_type(&symbol_table_entry_option.data_type);
             }
-
             _ => {
                 panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_binary.src).as_str());
             }
         }
-
         match &tacky_node_binary.src_2 {
-
             ValueElement::Constant(constant_value) => {
                 let rest = match i32::from_str_radix(&constant_value, 10) {
                     Ok(result) => result,
@@ -3495,33 +3501,28 @@ impl TackyToIntermediateAsmConversionVisitor {
                 cmp.src_2 =
                     AsmAstOperand { operand_type: AsmAstOperandType::Imm(rest) };
             }
-
             ValueElement::Variable(variable_name) => {
                 cmp.src_2 =
                     AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
-
                 // take the type from the destination (I do not know if this always works!)
                 let var_name = variable_name.clone();
                 let symbol_table_entry_option = self.symbol_table.borrow_mut().get(&var_name).unwrap();
                 // DEBUG
-                if self.debug {
+                // if self.debug {
                     println!("[T2IASM] symbol_table_entry_option: {:?}", symbol_table_entry_option);
-                }
+                // }
                 data_type_src_2 =
                     AstAstAssemblyType::from_data_type(&symbol_table_entry_option.data_type);
             }
-
             _ => {
                 panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_binary.src_2).as_str());
             }
         }
-
         // DEBUG
-        if self.debug {
+        // if self.debug {
             println!("[T2IASM] data_type_src: {:?}", data_type_src);
             println!("[T2IASM] data_type_src_2: {:?}", data_type_src_2);
-        }
-
+        // }
         if data_type_src == AstAstAssemblyType::Unknown {
             if data_type_src_2 == AstAstAssemblyType::Unknown {
                 panic!("need data type");
@@ -3534,22 +3535,20 @@ impl TackyToIntermediateAsmConversionVisitor {
             } else {
                 if data_type_src != data_type_src_2 {
                     cmp.assembly_type = self.get_common_ast_asm_type(&data_type_src, &data_type_src_2);
+                    //cmp.assembly_type = self.get_smaller_ast_asm_type(&data_type_src, &data_type_src_2);
                 } else {
                     cmp.assembly_type = data_type_src;
                 }
             }
         }
-
         let cmp_assembly_type = cmp.assembly_type.clone();
-
         assert_ne!(cmp.assembly_type, AstAstAssemblyType::Unknown);
-
         asm_ast_function.body.push(Box::new(cmp));
 
-        //
         // MOV, Nora Sandler, page 63
         //
         // TACKY Binary ==> Mov(src1, dst) + Binary(binary_operator, src2, dst)
+        //
         //
 
         // initialize a temporary variable to zero
@@ -3576,7 +3575,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         assert_ne!(mov.assembly_type, AstAstAssemblyType::Unknown);
         asm_ast_function.body.push(Box::new(mov));
 
-        //
         // SetCC(relational_operator, dst)
         //
         // The setcc (set conditional) instruction series in x86-64 assembly sets
@@ -3606,32 +3604,27 @@ impl TackyToIntermediateAsmConversionVisitor {
         // | Auxiliary | AC |                   |
         // | Parity    | PE |	1 = Even	    | 0 = Odd
         // | Carry     | CY |	1 = Carry	    | 0 = No Carry
-
+        //
         let mut set_cc: AsmAstInstruction = AsmAstInstruction::new();
         set_cc.instruction_type = AsmAstInstructionType::SetCC;
-
         // the setCC instruction always sets a byte! Convert anything to signed/unsigned byte
         match cmp_assembly_type {
-
             AstAstAssemblyType::Byte |
             AstAstAssemblyType::Word |
             AstAstAssemblyType::Doubleword |
             AstAstAssemblyType::Quadword => {
                 set_cc.assembly_type = AstAstAssemblyType::Byte;
             }
-
             AstAstAssemblyType::UnsignedByte |
             AstAstAssemblyType::UnsignedWord |
             AstAstAssemblyType::UnsignedDoubleword |
             AstAstAssemblyType::UnsignedQuadword => {
                 set_cc.assembly_type = AstAstAssemblyType::UnsignedByte;
             }
-
             _ => {
                 panic!();
             }
         }
-
         set_cc.src =
             AsmAstOperand {
                 // ComparisonType is later added as a postfix to the set mnemonic
@@ -3642,7 +3635,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                 operand_type: AsmAstOperandType::ComparisonType(
                     from_data_type_and_operator(&set_cc.assembly_type, operator_type_param))
             };
-
         match &tacky_node_binary.dst {
             ValueElement::Constant(constant_value) => {
                 set_cc.dst = AsmAstOperand {
@@ -3656,11 +3648,8 @@ impl TackyToIntermediateAsmConversionVisitor {
                 panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_binary.dst).as_str());
             }
         }
-
         set_cc.comment = String::from("    ; binary_relational (4) - Set result of comparision into temp variable (temp var see (3))");
-
         assert_ne!(set_cc.assembly_type, AstAstAssemblyType::Unknown);
-
         asm_ast_function.body.push(Box::new(set_cc));
     }
 
@@ -3823,8 +3812,9 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         let mut mov: AsmAstInstruction = AsmAstInstruction::new();
         mov.instruction_type = AsmAstInstructionType::Mov;
-        //mov.assembly_type = AstAstAssemblyType::Doubleword;
-        mov.assembly_type = AstAstAssemblyType::from_data_type(&dst_data_type);
+
+        // the last move needs to move the data into the target/destination data type
+        mov.assembly_type = AstAstAssemblyType::from_data_type(&instruction_binary.data_type);
 
         match instruction_type {
             AsmAstInstructionType::Div => {

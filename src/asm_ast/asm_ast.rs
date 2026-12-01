@@ -121,6 +121,67 @@ impl AstAstAssemblyType {
             }
         }
     }
+
+    pub fn get_size_in_bytes(&self) -> usize
+    {
+        match self {
+            AstAstAssemblyType::Byte => {
+                1 // byte, 8 bit
+            }
+            AstAstAssemblyType::UnsignedByte => {
+                1 // byte, 8 bit
+            }
+
+            AstAstAssemblyType::Word => {
+                2 // byte, 16 bit
+            }
+            AstAstAssemblyType::UnsignedWord => {
+                2 // byte, 16 bit
+            }
+
+            AstAstAssemblyType::Doubleword => {
+                4 // dword, 32 bit
+            }
+            AstAstAssemblyType::UnsignedDoubleword => {
+                4 // dword, 32 bit
+            }
+
+            AstAstAssemblyType::Quadword => {
+                8 // qword, 64 bit
+            }
+            AstAstAssemblyType::UnsignedQuadword => {
+                8 // qword, 64 bit
+            }
+
+            //DataType::DataTypeDouble => {
+            //    AstAstAssemblyType::Doubleword // qword, 64 bit
+            //}
+            //DataType::DataTypeUnsignedDouble => {
+            //    AstAstAssemblyType::UnsignedDoubleword // qword, 64 bit
+            //}
+
+            // DataType::DataTypeStruct(struct_decl) => {
+            //     // TODO: is this correct???
+            //     AstAstAssemblyType::Unknown
+            // }
+            // DataType::DataTypeArray(array_inner_data_type, length_option) => {
+            //     // array parameters are the pointer (address, 8 byte on x64)
+            //     // to the first element of the array
+            //     AstAstAssemblyType::Quadword
+            // }
+            // DataType::DataTypePointer(target_data_type) => {
+            //     // array parameters are the pointer (address, 8 byte on x64)
+            //     // to the first element of the array
+            //     AstAstAssemblyType::Quadword
+            // }
+            // DataType::DataTypeBool => {
+            //     AstAstAssemblyType::Byte // byte, 8 bit
+            // }
+            _ => {
+                unimplemented!("No implementation for {:?}", self);
+            }
+        }
+    }
 }
 
 // TODO: REMOVE because it is used with the unsafe keyword
@@ -811,9 +872,9 @@ impl AsmAstReg {
                     AstAstAssemblyType::Unknown => {
                         panic!("Has no type! Found: {:?}", data_type);
                     }
-                    _ => {
-                        panic!("Unknown Type: {:?}", data_type);
-                    }
+                    // _ => {
+                    //     panic!("Unknown Type: {:?}", data_type);
+                    // }
                 }
             }
             AsmAstReg::R15 => {

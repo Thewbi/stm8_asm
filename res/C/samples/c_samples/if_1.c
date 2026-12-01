@@ -1,3 +1,5 @@
+// res\C\samples\c_samples\if_1.c
+
 int main() {
     int i = 0;
     if (i < 10) {

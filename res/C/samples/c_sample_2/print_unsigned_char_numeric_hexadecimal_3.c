@@ -1,4 +1,4 @@
-// res\C\samples\c_sample_2\print_unsigned_char_numeric_hexadecimal_2.c
+// res\C\samples\c_sample_2\print_unsigned_char_numeric_hexadecimal_3.c
 
 int putchar(int c);
 
@@ -102,9 +102,6 @@ int main() {
     int i = 0;
     for (i = text_len; i > 0; i--) {
 
-
-
-
         print_string("Printing iteration ..."); putchar(13); putchar(10);
 
         if (i == 0) {
@@ -117,14 +114,9 @@ int main() {
             print_string("i == 3"); putchar(13); putchar(10);
         }
 
-
-
-
         // retrieve the number to output
-
-        int j = i + (-1);
-
         int z = 765;
+        int j = i + (-1);
         unsigned char char_data = buffer[j];
         vv = 0;
 

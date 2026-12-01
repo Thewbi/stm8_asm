@@ -906,10 +906,10 @@ impl AsmAstMasmEmitterVisitor {
                     println!("asm_ast_instruction: {:?}", asm_ast_instruction);
                 }
 
-                // DEBUG
-                if asm_ast_instruction.id == 116 {
-                    println!("[ASM_AST_EMITTER_VISITOR] test");
-                }
+                //// DEBUG
+                //if asm_ast_instruction.id == 385 {
+                //    println!("[ASM_AST_EMITTER_VISITOR] test");
+                //}
 
                 // ASSERT - need data types for generating instructions
                 assert_ne!(asm_ast_instruction.assembly_type,

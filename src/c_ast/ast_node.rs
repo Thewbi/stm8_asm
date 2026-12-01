@@ -320,6 +320,9 @@ pub struct AstNode {
 
     pub function_name_ast_node: Option<usize>,
 
+    pub src_data_type: DataType,
+    pub dst_data_type: DataType,
+
     pub file: String,
     pub line: usize,
     pub print_file_line: bool,
@@ -352,6 +355,10 @@ impl fmt::Debug for AstNode {
         write!(f, "  is_const: {}\n", &self.is_const).expect("Write failed!");
         write!(f, "  indent: {}\n", &self.indent).expect("Write failed!");
         write!(f, "  function_name_ast_node: {:?}\n", &self.function_name_ast_node).expect("Write failed!");
+
+        write!(f, "  src_data_type: {}\n", &self.src_data_type).expect("Write failed!");
+        write!(f, "  dst_data_type: {}\n", &self.dst_data_type).expect("Write failed!");
+
         write!(f, "  file: {}\n", &self.file).expect("Write failed!");
         write!(f, "  line: {}\n", &self.line).expect("Write failed!");
         write!(f, "  print_file_line: {}\n", &self.print_file_line).expect("Write failed!");
@@ -361,434 +368,7 @@ impl fmt::Debug for AstNode {
         Ok(())
     }
 
-    /*
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 
-        println!("[AstNode::Debug()] AST-NODE id: {} {{", self.id);
-
-        match &self.node_type {
-
-            AstNodeType::Program => {
-                println!("Program");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!("RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::Compound => {
-                println!("Compound");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-            }
-
-            AstNodeType::CompoundInit => {
-                println!("CompoundInit");
-
-                for i in 0..self.block_items.len() {
-                    let temp_node_id = self.block_items[i];
-                    print!("{:?}", temp_node_id);
-                }
-            }
-
-            AstNodeType::Block => {
-                println!("Block");
-                for i in 0..self.block_items.len() {
-                    print!("{:?}", self.block_items[i]);
-                }
-            }
-
-            AstNodeType::BlockItem => {
-                println!("BlockItem");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-            }
-
-            AstNodeType::Statement => {
-                println!("Statement");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-            }
-
-            AstNodeType::Return => {
-                println!("Return");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-            }
-
-            AstNodeType::ConstChar |
-            AstNodeType::ConstInt |
-            AstNodeType::ConstLong |
-            AstNodeType::ConstUInt |
-            AstNodeType::ConstULong |
-            AstNodeType::ConstDouble => {
-                if self.debug {
-                    println!("AstNodeType::Constant Char/Int/Long/UInt/ULong/Double");
-                    println!(" string_val:'{:?}'", self.string_val);
-                    println!(" analyzed_data_type: ['{:?}']", self.analyzed_data_type);
-                }
-            }
-
-            AstNodeType::Declaration => {
-                println!("Declaration");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-            }
-
-            AstNodeType::ParameterDeclaration => {
-                if self.debug {
-                    println!("ParameterDeclaration");
-                    println!("  string_val:'{:?}'", self.string_val);
-                    println!("  initial_string_val:'{:?}'", self.initial_string_val);
-                }
-                // name
-                if let Some(left_node) = self.lhs.as_ref() {
-                    println!("{:?}", left_node);
-                }
-                // data type
-                if let Some(right_node) = self.rhs.as_ref() {
-                    println!("{:?}", right_node);
-                }
-            }
-
-            AstNodeType::VariableDeclaration => {
-                println!("VariableDeclaration");
-
-                if self.is_const {
-                    println!(" CONST");
-                }
-
-                // data type
-                if let Some(left_node) = self.lhs.as_ref() {
-                    println!("LHS (DataType): {:?}", left_node);
-                }
-                // identifier
-                if let Some(right_node) = self.rhs.as_ref() {
-                    println!("RHS (Identifier): {:?}", right_node);
-                }
-                // initialization expression
-                if let Some(expression_node) = self.expression.as_ref() {
-                    println!("Init Expression: {:?}", expression_node);
-                }
-            }
-
-            AstNodeType::DataType => {
-                print!("DataType ");
-                println!("'{:?}'", self.string_val);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!("{:?}", right_node);
-                }
-            }
-
-            AstNodeType::FunctionDeclaration => {
-                println!("FunctionDeclaration");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-                print!("{:?}", self.parameters);
-            }
-
-            AstNodeType::Identifier => {
-                println!("Identifier: '{}'", self.string_val);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-            }
-
-            AstNodeType::Case => {
-                print!("Case: ");
-                println!("'{:?}'", self.string_val);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-            }
-
-            AstNodeType::Default => {
-                print!("Default: ");
-                println!("'{:?}'", self.string_val);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("{:?}", left_node);
-                }
-            }
-
-            AstNodeType::Break => {
-                println!("Break: ");
-            }
-
-            AstNodeType::Expression => {
-                println!("Expression: node_id:{}", self.id);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    println!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    println!("RHS {:?}", right_node);
-                }
-            }
-
-            AstNodeType::Unary => {
-                println!("Unary: node_id:{} [{}]", self.id, self.analyzed_data_type);
-                println!("  Unary.OperatorType: {:?}", self.operator_type);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    println!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    println!("RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::Binary => {
-                let mut has_left: bool = false;
-                let mut has_right: bool = false;
-
-                println!("Binary {{");
-                println!("  id: {}", self.id);
-                println!("  Binary.OperatorType: {:?}", self.operator_type);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    println!("  LHS-id: {:?}", left_node);
-                    has_left = true;
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    println!("  RHS-id: {:?}", right_node);
-                    has_right = true;
-                }
-
-                assert!(has_left);
-                assert!(has_right);
-
-                println!("}}");
-            }
-
-            AstNodeType::Operator => {
-                println!("Operator {:?}", self.operator);
-            }
-
-            AstNodeType::PrefixOperator => {
-                println!("PrefixOperator {:?}", self.operator);
-            }
-
-            AstNodeType::EmptyStatement => {
-                println!("EmptyStatement");
-            }
-
-            AstNodeType::Subscript => {
-                println!("Subscript");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::Array => {
-                println!("Array Node-Id:{}", self.id);
-                if let Some(left_node_id) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node_id);
-                }
-                if let Some(right_node_id) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node_id);
-                }
-            }
-
-            AstNodeType::Structure => {
-                println!("Struct");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    println!("  LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    println!("  RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::Dot => {
-                println!("Dot");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::Arrow => {
-                println!("Arrow");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::SingleInit => {
-                println!("SingleInit");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::StructureDeclaration => {
-                println!("StructureDeclaration: {}", self.string_val);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::EnumDeclaration => {
-                println!("EnumDeclaration: {}", self.string_val);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::MemberDeclaration => {
-                println!("MemberDeclaration");
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::MemberTypeDeclaration => {
-                println!("MemberTypeDeclaration: '{}'", self.string_val);
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::While | AstNodeType::For => {
-                println!("While/For");
-
-                // LHS - initialization, e.g.: a = 0
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                // expression - expression_ast_node, condition, e.g. a < 10
-                if let Some(expression_node) = self.expression.as_ref() {
-                    print!(" {:?}", expression_node);
-                }
-                // RHS - post, e.g.: a = a + 1
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!(" RHS: {:?}", right_node);
-                }
-                // BLOCK_ITEMS - instructions and declarations
-                for i in 0..self.block_items.len() {
-                    let block_item_ast_node = &self.block_items[self.block_items.len()-1-i];
-                    print!(" BLOCK_ITEM: {:?}", block_item_ast_node);
-                }
-            }
-
-            AstNodeType::FunctionCall => {
-                println!("FunctionCall: to function: \"{}\"", self.string_val);
-
-                // // LHS - function name
-                // if let Some(left_node) = self.lhs.as_ref() {
-                //     println!("{:?}", left_node.string_val);
-                // }
-
-                // // RHS -
-                // if let Some(right_node) = self.rhs.as_ref() {
-                //     println!("{:?}", right_node.string_val);
-                // }
-
-                // PARAMETERS / ARGUMENTS
-                for i in 0..self.parameters.len() {
-                    let parameter_ast_node = &self.parameters[self.parameters.len()-1-i];
-                    println!("ARGUMENT_{}: {:?}", i, parameter_ast_node);
-                }
-            }
-
-            AstNodeType::If => {
-                println!("If");
-
-                // expression - expression_ast_node, condition/predicate, e.g. a < 10
-                if let Some(expression_node) = self.expression.as_ref() {
-                    print!("Predicate: {:?}", expression_node);
-                }
-
-                // LHS - true-case
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("TRUE-Branch: {:?}", left_node);
-                }
-
-                // RHS - false-case
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!("FALSE-Branch: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::Pointer => {
-                println!("Pointer");
-                // LHS
-                if let Some(left_node) = self.lhs.as_ref() {
-                    print!("LHS: {:?}", left_node);
-                }
-                // RHS
-                if let Some(right_node) = self.rhs.as_ref() {
-                    print!("RHS: {:?}. ", right_node);
-                }
-                println!("self.string_val: '{:?}'", self.string_val);
-            }
-
-            AstNodeType::Cast => {
-                println!("Cast");
-
-                // type
-                if let Some(left_node_id) = self.lhs {
-                    println!("left_node_id: {:?}", left_node_id);
-                }
-                // identifier
-                if let Some(right_node) = self.rhs.as_ref() {
-                    println!("right_node: {:?}", right_node);
-                }
-            }
-
-            AstNodeType::StorageClassSpecifier => {
-                println!("StorageClassSpecifier - {}", self.string_val);
-            }
-
-            AstNodeType::TypeSpecifier(val) => {
-                println!("TypeSpecifier - {} {}", self.string_val, val);
-            }
-
-            AstNodeType::Typedef => {
-                println!("Typedef");
-            }
-
-            _ => {
-                panic!("Unhandled node type: {:?}", self.node_type);
-            }
-        }
-
-        println!("}}");
-
-        Ok(())
-    }
-    */
 }
 
 impl AstNode {
@@ -818,9 +398,12 @@ impl AstNode {
             indent: 0,
 
             function_name_ast_node: None,
+
+            src_data_type: DataType::DataTypeUnknown,
+            dst_data_type: DataType::DataTypeUnknown,
+
             file: String::from(""),
             line: 0,
-
             print_file_line: false,
             debug: false,
         };
@@ -2657,3 +2240,434 @@ impl AstNode {
     }
 
 }
+
+
+
+/*
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+
+        println!("[AstNode::Debug()] AST-NODE id: {} {{", self.id);
+
+        match &self.node_type {
+
+            AstNodeType::Program => {
+                println!("Program");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!("RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::Compound => {
+                println!("Compound");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+            }
+
+            AstNodeType::CompoundInit => {
+                println!("CompoundInit");
+
+                for i in 0..self.block_items.len() {
+                    let temp_node_id = self.block_items[i];
+                    print!("{:?}", temp_node_id);
+                }
+            }
+
+            AstNodeType::Block => {
+                println!("Block");
+                for i in 0..self.block_items.len() {
+                    print!("{:?}", self.block_items[i]);
+                }
+            }
+
+            AstNodeType::BlockItem => {
+                println!("BlockItem");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+            }
+
+            AstNodeType::Statement => {
+                println!("Statement");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+            }
+
+            AstNodeType::Return => {
+                println!("Return");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+            }
+
+            AstNodeType::ConstChar |
+            AstNodeType::ConstInt |
+            AstNodeType::ConstLong |
+            AstNodeType::ConstUInt |
+            AstNodeType::ConstULong |
+            AstNodeType::ConstDouble => {
+                if self.debug {
+                    println!("AstNodeType::Constant Char/Int/Long/UInt/ULong/Double");
+                    println!(" string_val:'{:?}'", self.string_val);
+                    println!(" analyzed_data_type: ['{:?}']", self.analyzed_data_type);
+                }
+            }
+
+            AstNodeType::Declaration => {
+                println!("Declaration");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+            }
+
+            AstNodeType::ParameterDeclaration => {
+                if self.debug {
+                    println!("ParameterDeclaration");
+                    println!("  string_val:'{:?}'", self.string_val);
+                    println!("  initial_string_val:'{:?}'", self.initial_string_val);
+                }
+                // name
+                if let Some(left_node) = self.lhs.as_ref() {
+                    println!("{:?}", left_node);
+                }
+                // data type
+                if let Some(right_node) = self.rhs.as_ref() {
+                    println!("{:?}", right_node);
+                }
+            }
+
+            AstNodeType::VariableDeclaration => {
+                println!("VariableDeclaration");
+
+                if self.is_const {
+                    println!(" CONST");
+                }
+
+                // data type
+                if let Some(left_node) = self.lhs.as_ref() {
+                    println!("LHS (DataType): {:?}", left_node);
+                }
+                // identifier
+                if let Some(right_node) = self.rhs.as_ref() {
+                    println!("RHS (Identifier): {:?}", right_node);
+                }
+                // initialization expression
+                if let Some(expression_node) = self.expression.as_ref() {
+                    println!("Init Expression: {:?}", expression_node);
+                }
+            }
+
+            AstNodeType::DataType => {
+                print!("DataType ");
+                println!("'{:?}'", self.string_val);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!("{:?}", right_node);
+                }
+            }
+
+            AstNodeType::FunctionDeclaration => {
+                println!("FunctionDeclaration");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+                print!("{:?}", self.parameters);
+            }
+
+            AstNodeType::Identifier => {
+                println!("Identifier: '{}'", self.string_val);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+            }
+
+            AstNodeType::Case => {
+                print!("Case: ");
+                println!("'{:?}'", self.string_val);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+            }
+
+            AstNodeType::Default => {
+                print!("Default: ");
+                println!("'{:?}'", self.string_val);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("{:?}", left_node);
+                }
+            }
+
+            AstNodeType::Break => {
+                println!("Break: ");
+            }
+
+            AstNodeType::Expression => {
+                println!("Expression: node_id:{}", self.id);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    println!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    println!("RHS {:?}", right_node);
+                }
+            }
+
+            AstNodeType::Unary => {
+                println!("Unary: node_id:{} [{}]", self.id, self.analyzed_data_type);
+                println!("  Unary.OperatorType: {:?}", self.operator_type);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    println!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    println!("RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::Binary => {
+                let mut has_left: bool = false;
+                let mut has_right: bool = false;
+
+                println!("Binary {{");
+                println!("  id: {}", self.id);
+                println!("  Binary.OperatorType: {:?}", self.operator_type);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    println!("  LHS-id: {:?}", left_node);
+                    has_left = true;
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    println!("  RHS-id: {:?}", right_node);
+                    has_right = true;
+                }
+
+                assert!(has_left);
+                assert!(has_right);
+
+                println!("}}");
+            }
+
+            AstNodeType::Operator => {
+                println!("Operator {:?}", self.operator);
+            }
+
+            AstNodeType::PrefixOperator => {
+                println!("PrefixOperator {:?}", self.operator);
+            }
+
+            AstNodeType::EmptyStatement => {
+                println!("EmptyStatement");
+            }
+
+            AstNodeType::Subscript => {
+                println!("Subscript");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::Array => {
+                println!("Array Node-Id:{}", self.id);
+                if let Some(left_node_id) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node_id);
+                }
+                if let Some(right_node_id) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node_id);
+                }
+            }
+
+            AstNodeType::Structure => {
+                println!("Struct");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    println!("  LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    println!("  RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::Dot => {
+                println!("Dot");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::Arrow => {
+                println!("Arrow");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::SingleInit => {
+                println!("SingleInit");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::StructureDeclaration => {
+                println!("StructureDeclaration: {}", self.string_val);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::EnumDeclaration => {
+                println!("EnumDeclaration: {}", self.string_val);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::MemberDeclaration => {
+                println!("MemberDeclaration");
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::MemberTypeDeclaration => {
+                println!("MemberTypeDeclaration: '{}'", self.string_val);
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::While | AstNodeType::For => {
+                println!("While/For");
+
+                // LHS - initialization, e.g.: a = 0
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                // expression - expression_ast_node, condition, e.g. a < 10
+                if let Some(expression_node) = self.expression.as_ref() {
+                    print!(" {:?}", expression_node);
+                }
+                // RHS - post, e.g.: a = a + 1
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!(" RHS: {:?}", right_node);
+                }
+                // BLOCK_ITEMS - instructions and declarations
+                for i in 0..self.block_items.len() {
+                    let block_item_ast_node = &self.block_items[self.block_items.len()-1-i];
+                    print!(" BLOCK_ITEM: {:?}", block_item_ast_node);
+                }
+            }
+
+            AstNodeType::FunctionCall => {
+                println!("FunctionCall: to function: \"{}\"", self.string_val);
+
+                // // LHS - function name
+                // if let Some(left_node) = self.lhs.as_ref() {
+                //     println!("{:?}", left_node.string_val);
+                // }
+
+                // // RHS -
+                // if let Some(right_node) = self.rhs.as_ref() {
+                //     println!("{:?}", right_node.string_val);
+                // }
+
+                // PARAMETERS / ARGUMENTS
+                for i in 0..self.parameters.len() {
+                    let parameter_ast_node = &self.parameters[self.parameters.len()-1-i];
+                    println!("ARGUMENT_{}: {:?}", i, parameter_ast_node);
+                }
+            }
+
+            AstNodeType::If => {
+                println!("If");
+
+                // expression - expression_ast_node, condition/predicate, e.g. a < 10
+                if let Some(expression_node) = self.expression.as_ref() {
+                    print!("Predicate: {:?}", expression_node);
+                }
+
+                // LHS - true-case
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("TRUE-Branch: {:?}", left_node);
+                }
+
+                // RHS - false-case
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!("FALSE-Branch: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::Pointer => {
+                println!("Pointer");
+                // LHS
+                if let Some(left_node) = self.lhs.as_ref() {
+                    print!("LHS: {:?}", left_node);
+                }
+                // RHS
+                if let Some(right_node) = self.rhs.as_ref() {
+                    print!("RHS: {:?}. ", right_node);
+                }
+                println!("self.string_val: '{:?}'", self.string_val);
+            }
+
+            AstNodeType::Cast => {
+                println!("Cast");
+
+                // type
+                if let Some(left_node_id) = self.lhs {
+                    println!("left_node_id: {:?}", left_node_id);
+                }
+                // identifier
+                if let Some(right_node) = self.rhs.as_ref() {
+                    println!("right_node: {:?}", right_node);
+                }
+            }
+
+            AstNodeType::StorageClassSpecifier => {
+                println!("StorageClassSpecifier - {}", self.string_val);
+            }
+
+            AstNodeType::TypeSpecifier(val) => {
+                println!("TypeSpecifier - {} {}", self.string_val, val);
+            }
+
+            AstNodeType::Typedef => {
+                println!("Typedef");
+            }
+
+            _ => {
+                panic!("Unhandled node type: {:?}", self.node_type);
+            }
+        }
+
+        println!("}}");
+
+        Ok(())
+    }
+    */

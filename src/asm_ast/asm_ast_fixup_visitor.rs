@@ -821,7 +821,7 @@ impl AsmAstFixupVisitor {
 
                 // println!("original_dst: {:?}", original_dst);
                 let original_dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
-                println!("original_dst: {:?}", original_dst);
+                //println!("original_dst: {:?}", original_dst);
 
                 // if self.replace_pseudo {
                 //     self.untangle_mem_mem_src(&mut asm_ast_instruction, new_body,

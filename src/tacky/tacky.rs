@@ -135,6 +135,7 @@ pub enum TopLevelType {
 
 pub struct Instruction {
     pub id: usize,
+    pub comment: String,
     pub instruction_type: InstructionType,
     pub src: ValueElement,
     pub src_2: ValueElement,
@@ -156,6 +157,7 @@ impl Instruction {
     pub fn new() -> Instruction {
         Instruction {
             id: 0usize,
+            comment: String::new(),
             instruction_type: InstructionType::Return,
             src: ValueElement::None,
             src_2: ValueElement::None,
@@ -182,6 +184,8 @@ impl fmt::Debug for Instruction {
         let use_line_break = true;
         if use_line_break {
             write!(f, "\n\nInstruction {{\n").expect("Write failed!");
+            write!(f, "  id: '{:?}'\n", &self.id).expect("Write failed!");
+            write!(f, "  comment: '{:?}'\n", &self.comment).expect("Write failed!");
             write!(f, "  instruction_type: '{:?}'\n", &self.instruction_type).expect("Write failed!");
             write!(f, "  src: '{:?}'\n", &self.src).expect("Write failed!");
             write!(f, "  src_2: {:?}\n", &self.src_2).expect("Write failed!");
@@ -200,6 +204,8 @@ impl fmt::Debug for Instruction {
             write!(f, "}}\n").expect("Write failed!");
         } else {
             write!(f, "\n\nInstruction {{").expect("Write failed!");
+            write!(f, "  id: '{:?}'", &self.id).expect("Write failed!");
+            write!(f, "  comment: '{:?}'", &self.comment).expect("Write failed!");
             write!(f, "  instruction_type: '{:?}'", &self.instruction_type).expect("Write failed!");
             write!(f, "  src: '{:?}'", &self.src).expect("Write failed!");
             write!(f, "  src_2: {:?}", &self.src_2).expect("Write failed!");
