@@ -42,7 +42,7 @@ impl AsmAstFunction {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum AstAstAssemblyType {
+pub enum AsmAstAssemblyType {
 
     // signed
     Byte,                   // byte,   8 bit
@@ -59,62 +59,62 @@ pub enum AstAstAssemblyType {
     Unknown
 }
 
-impl AstAstAssemblyType {
-    pub fn from_data_type(data_type: &DataType) -> AstAstAssemblyType
+impl AsmAstAssemblyType {
+    pub fn from_data_type(data_type: &DataType) -> AsmAstAssemblyType
     {
         match data_type {
 
             DataType::DataTypeChar => {
-                AstAstAssemblyType::Byte // byte, 8 bit
+                AsmAstAssemblyType::Byte // byte, 8 bit
             }
             DataType::DataTypeUnsignedChar => {
-                AstAstAssemblyType::UnsignedByte // byte, 8 bit
+                AsmAstAssemblyType::UnsignedByte // byte, 8 bit
             }
 
             DataType::DataTypeShort => {
-                AstAstAssemblyType::Word // byte, 16 bit
+                AsmAstAssemblyType::Word // byte, 16 bit
             }
             DataType::DataTypeUnsignedShort => {
-                AstAstAssemblyType::UnsignedWord // byte, 16 bit
+                AsmAstAssemblyType::UnsignedWord // byte, 16 bit
             }
 
             DataType::DataTypeInt => {
-                AstAstAssemblyType::Doubleword // dword, 32 bit
+                AsmAstAssemblyType::Doubleword // dword, 32 bit
             }
             DataType::DataTypeUnsignedInt => {
-                AstAstAssemblyType::UnsignedDoubleword // dword, 32 bit
+                AsmAstAssemblyType::UnsignedDoubleword // dword, 32 bit
             }
 
             DataType::DataTypeLong => {
-                AstAstAssemblyType::Quadword // qword, 64 bit
+                AsmAstAssemblyType::Quadword // qword, 64 bit
             }
             DataType::DataTypeUnsignedLong => {
-                AstAstAssemblyType::UnsignedQuadword // qword, 64 bit
+                AsmAstAssemblyType::UnsignedQuadword // qword, 64 bit
             }
 
             //DataType::DataTypeDouble => {
-            //    AstAstAssemblyType::Doubleword // qword, 64 bit
+            //    AsmAstAssemblyType::Doubleword // qword, 64 bit
             //}
             //DataType::DataTypeUnsignedDouble => {
-            //    AstAstAssemblyType::UnsignedDoubleword // qword, 64 bit
+            //    AsmAstAssemblyType::UnsignedDoubleword // qword, 64 bit
             //}
 
             DataType::DataTypeStruct(struct_decl) => {
                 // TODO: is this correct???
-                AstAstAssemblyType::Unknown
+                AsmAstAssemblyType::Unknown
             }
             DataType::DataTypeArray(array_inner_data_type, length_option) => {
                 // array parameters are the pointer (address, 8 byte on x64)
                 // to the first element of the array
-                AstAstAssemblyType::Quadword
+                AsmAstAssemblyType::Quadword
             }
             DataType::DataTypePointer(target_data_type) => {
                 // array parameters are the pointer (address, 8 byte on x64)
                 // to the first element of the array
-                AstAstAssemblyType::Quadword
+                AsmAstAssemblyType::Quadword
             }
             DataType::DataTypeBool => {
-                AstAstAssemblyType::Byte // byte, 8 bit
+                AsmAstAssemblyType::Byte // byte, 8 bit
             }
             _ => {
                 unimplemented!("No implementation for {}", data_type);
@@ -125,57 +125,57 @@ impl AstAstAssemblyType {
     pub fn get_size_in_bytes(&self) -> usize
     {
         match self {
-            AstAstAssemblyType::Byte => {
+            AsmAstAssemblyType::Byte => {
                 1 // byte, 8 bit
             }
-            AstAstAssemblyType::UnsignedByte => {
+            AsmAstAssemblyType::UnsignedByte => {
                 1 // byte, 8 bit
             }
 
-            AstAstAssemblyType::Word => {
+            AsmAstAssemblyType::Word => {
                 2 // byte, 16 bit
             }
-            AstAstAssemblyType::UnsignedWord => {
+            AsmAstAssemblyType::UnsignedWord => {
                 2 // byte, 16 bit
             }
 
-            AstAstAssemblyType::Doubleword => {
+            AsmAstAssemblyType::Doubleword => {
                 4 // dword, 32 bit
             }
-            AstAstAssemblyType::UnsignedDoubleword => {
+            AsmAstAssemblyType::UnsignedDoubleword => {
                 4 // dword, 32 bit
             }
 
-            AstAstAssemblyType::Quadword => {
+            AsmAstAssemblyType::Quadword => {
                 8 // qword, 64 bit
             }
-            AstAstAssemblyType::UnsignedQuadword => {
+            AsmAstAssemblyType::UnsignedQuadword => {
                 8 // qword, 64 bit
             }
 
             //DataType::DataTypeDouble => {
-            //    AstAstAssemblyType::Doubleword // qword, 64 bit
+            //    AsmAstAssemblyType::Doubleword // qword, 64 bit
             //}
             //DataType::DataTypeUnsignedDouble => {
-            //    AstAstAssemblyType::UnsignedDoubleword // qword, 64 bit
+            //    AsmAstAssemblyType::UnsignedDoubleword // qword, 64 bit
             //}
 
             // DataType::DataTypeStruct(struct_decl) => {
             //     // TODO: is this correct???
-            //     AstAstAssemblyType::Unknown
+            //     AsmAstAssemblyType::Unknown
             // }
             // DataType::DataTypeArray(array_inner_data_type, length_option) => {
             //     // array parameters are the pointer (address, 8 byte on x64)
             //     // to the first element of the array
-            //     AstAstAssemblyType::Quadword
+            //     AsmAstAssemblyType::Quadword
             // }
             // DataType::DataTypePointer(target_data_type) => {
             //     // array parameters are the pointer (address, 8 byte on x64)
             //     // to the first element of the array
-            //     AstAstAssemblyType::Quadword
+            //     AsmAstAssemblyType::Quadword
             // }
             // DataType::DataTypeBool => {
-            //     AstAstAssemblyType::Byte // byte, 8 bit
+            //     AsmAstAssemblyType::Byte // byte, 8 bit
             // }
             _ => {
                 unimplemented!("No implementation for {:?}", self);
@@ -202,7 +202,7 @@ pub struct AsmAstInstruction {
     pub dst: AsmAstOperand,
     pub identifier: String,
     pub comment: String,
-    pub assembly_type: AstAstAssemblyType,
+    pub assembly_type: AsmAstAssemblyType,
     pub offset: AsmAstOperand,
 
     pub data_type: DataType,
@@ -236,7 +236,7 @@ impl AsmAstInstruction {
             dst: AsmAstOperand::new(),
             identifier: String::new(),
             comment: String::new(),
-            assembly_type: AstAstAssemblyType::Unknown,
+            assembly_type: AsmAstAssemblyType::Unknown,
             offset: AsmAstOperand::new(),
 
             data_type: DataType::DataTypeUnknown,
@@ -629,7 +629,7 @@ impl From<&String> for AsmAstReg {
 impl AsmAstReg {
 
     pub(crate) fn output_register_matching_datatype(&self,
-        data_type: &AstAstAssemblyType) -> String
+        data_type: &AsmAstAssemblyType) -> String
     {
         let mut string_buffer = String::from("");
 
@@ -643,16 +643,16 @@ impl AsmAstReg {
             AsmAstReg::AX | AsmAstReg::EAX | AsmAstReg::RAX => {
                 // append suffix for data type
                 match data_type {
-                    AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+                    AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                         string_buffer.push_str("al");
                     }
-                    AstAstAssemblyType::Word | AstAstAssemblyType::UnsignedWord => {
+                    AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
                         string_buffer.push_str("ax");
                     }
-                    AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword => {
+                    AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                         string_buffer.push_str("eax");
                     }
-                    AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword => {
+                    AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                         string_buffer.push_str("rax");
                     }
                     _ => {
@@ -664,7 +664,7 @@ impl AsmAstReg {
             //     // panic!("Unhandled: {}", self);
             //     // append suffix for data type
             //     match data_type {
-            //         AstAstAssemblyType::Doubleword => {
+            //         AsmAstAssemblyType::Doubleword => {
             //             string_buffer.push_str("eax");
             //         }
             //         _ => {
@@ -676,7 +676,7 @@ impl AsmAstReg {
             //     // // panic!("Unhandled: {}", self);
             //     // // append suffix for data type
             //     // match data_type_size {
-            //     //     AstAstAssemblyType::Doubleword => {
+            //     //     AsmAstAssemblyType::Doubleword => {
             //     //         string_buffer.push_str("rax");
             //     //     }
             //     //     _ => {
@@ -688,13 +688,13 @@ impl AsmAstReg {
 
             AsmAstReg::BX => {
                 match data_type {
-                    AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+                    AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                         string_buffer.push_str("bl");
                     }
-                    AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword => {
+                    AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                         string_buffer.push_str("ebx");
                     }
-                    AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword=> {
+                    AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword=> {
                         string_buffer.push_str("rbx");
                     }
                     _ => {
@@ -711,16 +711,16 @@ impl AsmAstReg {
 
             AsmAstReg::CH | AsmAstReg::CL | AsmAstReg::CX | AsmAstReg::ECX | AsmAstReg::RCX => {
                 match data_type {
-                    AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+                    AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                         string_buffer.push_str("cl");
                     }
-                    AstAstAssemblyType::Word | AstAstAssemblyType::UnsignedWord => {
+                    AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
                         string_buffer.push_str("cx");
                     }
-                    AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword => {
+                    AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                         string_buffer.push_str("ecx");
                     }
-                    AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword => {
+                    AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                         string_buffer.push_str("rcx");
                     }
                     _ => {
@@ -730,13 +730,13 @@ impl AsmAstReg {
             }
             // AsmAstReg::CX | AsmAstReg::ECX | AsmAstReg::RCX => {
             //     match data_type {
-            //         AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+            //         AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
             //             string_buffer.push_str("cl");
             //         }
-            //         AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword => {
+            //         AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
             //             string_buffer.push_str("ecx");
             //         }
-            //         AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword => {
+            //         AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
             //             string_buffer.push_str("rcx");
             //         }
             //         _ => {
@@ -750,16 +750,16 @@ impl AsmAstReg {
 
             AsmAstReg::DX | AsmAstReg::EDX | AsmAstReg::RDX => {
                 match data_type {
-                    AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+                    AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                         string_buffer.push_str("dl");
                     }
-                    AstAstAssemblyType::Word | AstAstAssemblyType::UnsignedWord => {
+                    AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
                         string_buffer.push_str("dx");
                     }
-                    AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword => {
+                    AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                         string_buffer.push_str("edx");
                     }
-                    AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword => {
+                    AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                         string_buffer.push_str("rdx");
                     }
                     _ => {
@@ -772,16 +772,16 @@ impl AsmAstReg {
                 // string_buffer.push_str("di");
                 // append suffix for data type
                 match data_type {
-                    AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+                    AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                         string_buffer.push_str("dil");
                     }
-                    AstAstAssemblyType::Word | AstAstAssemblyType::UnsignedWord => {
+                    AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
                         string_buffer.push_str("di");
                     }
-                    AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword => {
+                    AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                         string_buffer.push_str("edi");
                     }
-                    AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword => {
+                    AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                         string_buffer.push_str("rdi");
                     }
                     _ => {
@@ -794,16 +794,16 @@ impl AsmAstReg {
                 // string_buffer.push_str("rsi");
                 // append suffix for data type
                 match data_type {
-                    AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+                    AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                         string_buffer.push_str("si");
                     }
-                    AstAstAssemblyType::Word | AstAstAssemblyType::UnsignedWord => {
+                    AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
                         string_buffer.push_str("si");
                     }
-                    AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword => {
+                    AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                         string_buffer.push_str("esi");
                     }
-                    AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword => {
+                    AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                         string_buffer.push_str("rsi");
                     }
                     _ => {
@@ -817,13 +817,13 @@ impl AsmAstReg {
 
                 // append suffix for data type
                 match data_type {
-                    AstAstAssemblyType::Doubleword => {
+                    AsmAstAssemblyType::Doubleword => {
                         string_buffer.push_str("d");
                     }
-                    AstAstAssemblyType::Quadword => {
+                    AsmAstAssemblyType::Quadword => {
                         string_buffer.push_str("");
                     }
-                    AstAstAssemblyType::Unknown => {
+                    AsmAstAssemblyType::Unknown => {
                         panic!("Has no type! Found: {:?}", data_type);
                     }
                     _ => {
@@ -837,13 +837,13 @@ impl AsmAstReg {
 
                 // append suffix for data type
                 match data_type {
-                    AstAstAssemblyType::Doubleword => {
+                    AsmAstAssemblyType::Doubleword => {
                         string_buffer.push_str("d");
                     }
-                    AstAstAssemblyType::Quadword => {
+                    AsmAstAssemblyType::Quadword => {
                         string_buffer.push_str("");
                     }
-                    AstAstAssemblyType::Unknown => {
+                    AsmAstAssemblyType::Unknown => {
                         panic!("Has no type! Found: {:?}", data_type);
                     }
                     _ => {
@@ -857,19 +857,19 @@ impl AsmAstReg {
 
                 // append suffix for data type
                 match data_type {
-                    AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+                    AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                         string_buffer.push_str("b");
                     }
-                    AstAstAssemblyType::Word | AstAstAssemblyType::UnsignedWord=> {
+                    AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord=> {
                         string_buffer.push_str("w");
                     }
-                    AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword=> {
+                    AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword=> {
                         string_buffer.push_str("d");
                     }
-                    AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword => {
+                    AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                         string_buffer.push_str("");
                     }
-                    AstAstAssemblyType::Unknown => {
+                    AsmAstAssemblyType::Unknown => {
                         panic!("Has no type! Found: {:?}", data_type);
                     }
                     // _ => {
@@ -882,16 +882,16 @@ impl AsmAstReg {
 
                 // append suffix for data type
                 match data_type {
-                    AstAstAssemblyType::Byte => {
+                    AsmAstAssemblyType::Byte => {
                         string_buffer.push_str("b");
                     }
-                    AstAstAssemblyType::Doubleword => {
+                    AsmAstAssemblyType::Doubleword => {
                         string_buffer.push_str("d");
                     }
-                    AstAstAssemblyType::Quadword => {
+                    AsmAstAssemblyType::Quadword => {
                         string_buffer.push_str("");
                     }
-                    AstAstAssemblyType::Unknown => {
+                    AsmAstAssemblyType::Unknown => {
                         panic!("Has no type! Found: {:?}", data_type);
                     }
                     _ => {

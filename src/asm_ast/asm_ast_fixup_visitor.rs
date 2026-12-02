@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::asm_ast::asm_ast::AsmAstOperandType::Reg;
-use crate::asm_ast::asm_ast::AstAstAssemblyType;
+use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::asm_ast::asm_ast::retrieve_base_register;
 use crate::common::data_type::DataType;
 use crate::common::symbol_table::SymbolTable;
@@ -388,7 +388,7 @@ impl AsmAstFixupVisitor {
 
         // ASSERT: need data type!
         //assert_ne!(asm_ast_instruction.data_type, DataType::DataTypeUnknown);
-        assert_ne!(asm_ast_instruction.assembly_type, AstAstAssemblyType::Unknown);
+        assert_ne!(asm_ast_instruction.assembly_type, AsmAstAssemblyType::Unknown);
 
         let mut fix: bool = false;
 
@@ -447,7 +447,7 @@ impl AsmAstFixupVisitor {
 
         // ASSERT: need data type!
         //assert_ne!(asm_ast_instruction.data_type, DataType::DataTypeUnknown);
-        assert_ne!(asm_ast_instruction.assembly_type, AstAstAssemblyType::Unknown);
+        assert_ne!(asm_ast_instruction.assembly_type, AsmAstAssemblyType::Unknown);
 
         let mut fix: bool = false;
 
@@ -702,8 +702,8 @@ impl AsmAstFixupVisitor {
                     // only clear the destination register, if it is not part of the pointer
                     // expression!
 
-                    if asm_ast_instruction.assembly_type != AstAstAssemblyType::Quadword
-                        && asm_ast_instruction.assembly_type != AstAstAssemblyType::UnsignedQuadword {
+                    if asm_ast_instruction.assembly_type != AsmAstAssemblyType::Quadword
+                        && asm_ast_instruction.assembly_type != AsmAstAssemblyType::UnsignedQuadword {
 
                         match &asm_ast_instruction.dst.operand_type {
 
@@ -711,7 +711,7 @@ impl AsmAstFixupVisitor {
 
                                 let mut xor_asm_ast_instruction: AsmAstInstruction = AsmAstInstruction::new();
                                 xor_asm_ast_instruction.instruction_type = AsmAstInstructionType::Xor;
-                                xor_asm_ast_instruction.assembly_type = AstAstAssemblyType::Quadword;
+                                xor_asm_ast_instruction.assembly_type = AsmAstAssemblyType::Quadword;
                                 xor_asm_ast_instruction.comment = String::from(format!("abc id = {}", xor_asm_ast_instruction.id).as_str());
                                 xor_asm_ast_instruction.src.operand_type = AsmAstOperandType::Reg(register_name.clone());
                                 xor_asm_ast_instruction.dst.operand_type = AsmAstOperandType::Reg(register_name.clone());
@@ -834,7 +834,7 @@ impl AsmAstFixupVisitor {
                 //     new_body.push(Box::new(asm_ast_instruction));
                 // }
 
-                asm_ast_instruction.assembly_type = AstAstAssemblyType::Word;
+                asm_ast_instruction.assembly_type = AsmAstAssemblyType::Word;
                 asm_ast_instruction.src_data_type = asm_ast_instruction.src_data_type.clone();
                 asm_ast_instruction.dst_data_type = asm_ast_instruction.dst_data_type.clone();
                 asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
@@ -850,8 +850,8 @@ impl AsmAstFixupVisitor {
                     let mut mov_asm_ast_instruction: AsmAstInstruction = AsmAstInstruction::new();
                     // println!("test: {}", mov_asm_ast_instruction.id);
                     mov_asm_ast_instruction.instruction_type = AsmAstInstructionType::Mov;
-                    // mov_asm_ast_instruction.assembly_type = AstAstAssemblyType::Word;
-                    mov_asm_ast_instruction.assembly_type = AstAstAssemblyType::from_data_type(&dst_dt);
+                    // mov_asm_ast_instruction.assembly_type = AsmAstAssemblyType::Word;
+                    mov_asm_ast_instruction.assembly_type = AsmAstAssemblyType::from_data_type(&dst_dt);
                     mov_asm_ast_instruction.comment = String::from(format!("69420 MOVSX mov id = {}", mov_asm_ast_instruction.id).as_str());
                     mov_asm_ast_instruction.src = asm_ast_operand.clone();
                     mov_asm_ast_instruction.dst = original_dst.clone();

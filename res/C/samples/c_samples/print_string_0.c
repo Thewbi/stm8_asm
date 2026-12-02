@@ -18,9 +18,9 @@ int print_string(char *s)
     return len;
 }
 
-
 int main() {
-    int result = print_string("Hello World!");
+    int result = print_string("Hello World!"); putchar(13); putchar(10);
+    result = print_string("Hello World!"); putchar(13); putchar(10);
 
     return 0;
 }

@@ -183,6 +183,87 @@ impl TackyVisitor {
         }
     }
 
+    fn expression_to_varname(&mut self,
+        ast_node: &AstNode,
+        node_map: &mut Box<HashMap<usize, AstNode>>,
+        branch_counter: &mut usize,
+        continue_label: &str,
+        final_end_label: &str) -> String
+    {
+        let mut exp_result_var_name = String::new();
+        if let Some(lhs_id) = ast_node.expression {
+
+            exp_result_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
+            self.declare_temporary_variable(&exp_result_var_name, DataType::DataTypeInt);
+
+            let ( lhs_value_element, data_type )
+                = self.visit(lhs_id, node_map, &exp_result_var_name, branch_counter,
+                    continue_label, final_end_label);
+
+            // DEBUG
+            if self.debug {
+                println!("{:?}", lhs_value_element);
+            }
+
+            match lhs_value_element {
+                ValueElement::Variable(variable_identifier) => {
+                    exp_result_var_name = variable_identifier;
+                }
+
+                ValueElement::Constant(constant_value) => {
+                    // do nothing
+                }
+
+                ValueElement::None => {
+                    // do nothing
+                }
+            }
+        }
+
+        return exp_result_var_name;
+    }
+
+    fn retrieve_field_from_struct(&mut self, struct_data_type: DataType, field_name: String) -> StructDeclMember {
+        // struct might have no members in it if ???
+        let struct_tag = match struct_data_type {
+            DataType::DataTypeStruct(struct_decl) => {
+                struct_decl.tag
+            }
+            _ => {
+                panic!();
+            }
+        };
+
+        // retrieve the full definition of the structure including fields
+        let ts = self.type_system.borrow_mut();
+        let struct_data_type = ts.get(&struct_tag).unwrap().clone();
+
+        // println!("abc: {:?}", struct_data_type);
+
+        let field = match struct_data_type {
+            DataType::DataTypeStruct(struct_decl) => {
+                // // DEBUG
+                // println!("{:?}", struct_decl);
+
+                // find struct member that matches the RHS of the DOT
+                let field_index_option = struct_decl.members.iter()
+                    .position(|m| m.member_name == field_name);
+                let field_index = field_index_option.expect("Field not found in struct!");
+                let field_option = struct_decl.members.get(field_index);
+                let field = field_option.unwrap().clone();
+                field
+            }
+            _ => {
+                panic!();
+            }
+        };
+
+        // DEBUG
+        // println!("field: {:?}", field);
+
+        field
+    }
+
     fn do_while_handler(&mut self,
         ast_node: &AstNode,
         node_map: &mut Box<HashMap<usize, AstNode>>,
@@ -521,87 +602,6 @@ impl TackyVisitor {
                 unimplemented!("{:?}", src_value_element);
             }
         }
-    }
-
-    fn expression_to_varname(&mut self,
-        ast_node: &AstNode,
-        node_map: &mut Box<HashMap<usize, AstNode>>,
-        branch_counter: &mut usize,
-        continue_label: &str,
-        final_end_label: &str) -> String
-    {
-        let mut exp_result_var_name = String::new();
-        if let Some(lhs_id) = ast_node.expression {
-
-            exp_result_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
-            self.declare_temporary_variable(&exp_result_var_name, DataType::DataTypeInt);
-
-            let ( lhs_value_element, data_type )
-                = self.visit(lhs_id, node_map, &exp_result_var_name, branch_counter,
-                    continue_label, final_end_label);
-
-            // DEBUG
-            if self.debug {
-                println!("{:?}", lhs_value_element);
-            }
-
-            match lhs_value_element {
-                ValueElement::Variable(variable_identifier) => {
-                    exp_result_var_name = variable_identifier;
-                }
-
-                ValueElement::Constant(constant_value) => {
-                    // do nothing
-                }
-
-                ValueElement::None => {
-                    // do nothing
-                }
-            }
-        }
-
-        return exp_result_var_name;
-    }
-
-    fn retrieve_field_from_struct(&mut self, struct_data_type: DataType, field_name: String) -> StructDeclMember {
-        // struct might have no members in it if ???
-        let struct_tag = match struct_data_type {
-            DataType::DataTypeStruct(struct_decl) => {
-                struct_decl.tag
-            }
-            _ => {
-                panic!();
-            }
-        };
-
-        // retrieve the full definition of the structure including fields
-        let ts = self.type_system.borrow_mut();
-        let struct_data_type = ts.get(&struct_tag).unwrap().clone();
-
-        // println!("abc: {:?}", struct_data_type);
-
-        let field = match struct_data_type {
-            DataType::DataTypeStruct(struct_decl) => {
-                // // DEBUG
-                // println!("{:?}", struct_decl);
-
-                // find struct member that matches the RHS of the DOT
-                let field_index_option = struct_decl.members.iter()
-                    .position(|m| m.member_name == field_name);
-                let field_index = field_index_option.expect("Field not found in struct!");
-                let field_option = struct_decl.members.get(field_index);
-                let field = field_option.unwrap().clone();
-                field
-            }
-            _ => {
-                panic!();
-            }
-        };
-
-        // DEBUG
-        // println!("field: {:?}", field);
-
-        field
     }
 
     fn switch_handler(&mut self,
@@ -1132,7 +1132,7 @@ impl TackyVisitor {
         return ValueElement::Variable(lhs_src_name.clone());
     }
 
-    pub fn find_base_variable(&mut self,
+    fn find_base_variable(&mut self,
         ast_node_id: usize,
         node_map: &mut Box<HashMap<usize, AstNode>>)
         -> ( DataType, usize )
@@ -1265,6 +1265,23 @@ impl TackyVisitor {
             }
 
         }
+    }
+
+    fn program_handler(&mut self,
+        ast_node: &AstNode,
+        node_map: &mut Box<HashMap<usize, AstNode>>,
+        continue_label: &str,
+        final_end_label: &str) -> ( ValueElement, DataType )
+    {
+        // visit all items in the body of the program
+        for i in 0..ast_node.block_items.len() {
+            let block_item_id = ast_node.block_items[ast_node.block_items.len()-1-i];
+            let mut br_cnt = 0;
+            self.visit(block_item_id, node_map, &String::from(""), &mut br_cnt,
+                &continue_label, &final_end_label);
+        }
+
+        ( ValueElement::None, DataType::DataTypeUnknown )
     }
 
     fn function_declaration_handler(&mut self,
@@ -2456,6 +2473,280 @@ impl TackyVisitor {
         ( ValueElement::None, DataType::DataTypeUnknown )
     }
 
+    fn block_handler(&mut self,
+        ast_node: &AstNode,
+        node_map: &mut Box<HashMap<usize, AstNode>>,
+        dst_name: &String,
+        continue_label: &str,
+        final_end_label: &str) -> ( ValueElement, DataType )
+    {
+        // println!("id: {}", ast_node.node_id);
+        //let mut value_element: ValueElement = ValueElement::None;
+        let mut touple = ( ValueElement::None, DataType::DataTypeUnknown );
+        for i in 0..ast_node.block_items.len() {
+
+            let mut br_cnt = 0;
+            let current_block_item = ast_node.block_items[ast_node.block_items.len()-1-i];
+
+            touple = self.visit(current_block_item, node_map, &dst_name, &mut br_cnt,
+                &continue_label, &final_end_label);
+        }
+        return touple;
+    }
+
+    fn block_item_handler(&mut self,
+        ast_node: &AstNode,
+        node_map: &mut Box<HashMap<usize, AstNode>>,
+        dst_name: &String,
+        branch_counter: &mut usize,
+        continue_label: &str,
+        final_end_label: &str) -> ( ValueElement, DataType )
+     {
+        // println!("id: {}", ast_node.node_id);
+        if let Some(compound_id) = ast_node.lhs {
+            let compound = node_map.get(&compound_id).unwrap();
+            if let Some(left_node_id) = compound.lhs {
+                let mut br_cnt = 0;
+                return self.visit(
+                    left_node_id, node_map, &String::from(""),
+                    &mut br_cnt, &continue_label, &final_end_label);
+            }
+        }
+        return ( ValueElement::None, DataType::DataTypeUnknown );
+    }
+
+    fn statement_handler(&mut self,
+        ast_node: &AstNode,
+        node_map: &mut Box<HashMap<usize, AstNode>>,
+        dst_name: &String,
+        branch_counter: &mut usize,
+        continue_label: &str,
+        final_end_label: &str) -> ( ValueElement, DataType )
+    {
+        if let Some(sub_id) = ast_node.lhs {
+            return self.visit(sub_id, node_map, &dst_name, branch_counter,
+                &continue_label, &final_end_label);
+        }
+        return ( ValueElement::None, DataType::DataTypeUnknown );
+    }
+
+    fn conditional_if_handler(&mut self,
+        ast_node: &AstNode,
+        node_map: &mut Box<HashMap<usize, AstNode>>,
+        dst_name: &String,
+        branch_counter: &mut usize,
+        continue_label: &str,
+        final_end_label: &str) -> ( ValueElement, DataType )
+    {
+        //
+        // Case 1 - if without else or else-if
+        //
+
+        // -- condition
+        // <instructions for condition>
+        // v = <result of condition>
+        // JumpIfZero(v, if-end-label) -- if the condition is false, jump to the if-end-label
+        //      -- body
+        //     <instructions for body>
+        //     Jump(if-end-label) -- branch taken, jump to the final end label
+        // Label<if-end-label> -- create the if-end-label
+
+        //
+        // Case 2 - if with else (no else-if)
+        //
+
+        // -- condition
+        // <instructions for condition>
+        // v = <result of condition>
+        // JumpIfZero(v, if-0-label) -- if the condition is false, jump to the if-0-label
+        //     -- body
+        //     <instructions for body>
+        //     Jump(if-end-label) -- branch taken, jump to the final end label
+        // Label<if-0-label>
+        //     -- body
+        //     <instructions for body>
+        //     Jump(if-end-label) -- branch taken, jump to the final end label
+        // Label<if-end-label> -- create the if-end-label
+
+        //
+        // Case 3 - if (several branches) with else (no else-if)
+        //
+
+        // -- condition 0
+        // <instructions for condition 0>
+        // v = <result of condition 0>
+        // JumpIfZero(v, if-0-label) -- if the condition is false, jump to the if-0-label
+        //     -- body
+        //     <instructions for body 0>
+        //     Jump(if-end-label) -- branch taken, jump to the final end label
+        //
+        // Label<if-0-label>
+        // -- condition 1
+        // <instructions for condition 1>
+        // v = <result of condition 1>
+        // JumpIfZero(v, if-1-label) -- if the condition is false, jump to the if-1-label
+        //     -- body
+        //     <instructions for body 1>
+        //     Jump(if-end-label) -- branch taken, jump to the final end label
+        // ...
+        //
+        // Label<if-(n-1)-label>
+        // -- condition (n-1)
+        // <instructions for condition (n-1)>
+        // v = <result of condition (n-1)>
+        // JumpIfZero(v, if-n-label) -- if the condition is false, jump to the if-n-label
+        //     -- body
+        //     <instructions for body (n-1)>
+        //     Jump(if-end-label) -- branch taken, jump to the final end label
+        //
+        // Label<if-n-label>
+        //     -- body
+        //     <instructions for body>
+        //     Jump(if-end-label) -- branch taken, jump to the final end label
+        // Label<if-end-label> -- create the if-end-label
+
+        //
+        // expression
+        //
+
+        let exp_result_var_name
+            = self.expression_to_varname(&ast_node, node_map, branch_counter, &continue_label, &final_end_label);
+
+        // DEBUG
+        if self.debug {
+            println!("exp_result_var_name: '{}'", exp_result_var_name);
+        }
+
+        // JumpIfZero
+        let mut jump_if_zero_instruction: Instruction = Instruction::new();
+        jump_if_zero_instruction.instruction_type = InstructionType::JumpIfZero;
+        jump_if_zero_instruction.src = ValueElement::Variable(exp_result_var_name);
+
+        // handle jump next label from within the if-branch
+        if ast_node.rhs.is_none() {
+            // jump to the final end label, if there are no else or if-else branches
+            jump_if_zero_instruction.label = self.final_end_label(&ast_node, "if_");
+        } else {
+            // if there is a else or if-else branch, jump to that label
+            jump_if_zero_instruction.label = self.new_end_label(&ast_node, "if_", branch_counter);
+        }
+
+        // append instruction to latest top-level element of the program
+        let last = self.program.top_level.len() - 1;
+        self.program.top_level[last].body.push(Box::new(jump_if_zero_instruction));
+
+        // LHS - if-branch statement / body
+        let mut stmt_result_var_name = String::from("");
+        if let Some(lhs_id) = ast_node.lhs {
+
+            stmt_result_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
+            self.declare_temporary_variable(&stmt_result_var_name, DataType::DataTypeInt);
+
+            // build TACKY for the statements in the IF-Branch (LHS)
+            match ast_node.node_type {
+                AstNodeType::Conditional => {
+                    // move/copy value into the destination
+
+                    // dest node of the conditional / elvis opereator
+                    let destination_ast_node_id = ast_node.expression.unwrap();
+                    let destination_ast_node = node_map.get(&destination_ast_node_id).unwrap();
+
+                    let mut copy_instruction: Instruction = Instruction::new();
+                    copy_instruction.instruction_type = InstructionType::Copy;
+                    copy_instruction.dst = ValueElement::Variable(dst_name.clone());
+
+                    let lhs_value_element_data_type
+                        = self.visit(lhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
+                    copy_instruction.src = lhs_value_element_data_type.0;
+
+                    // append instruction to latest top-level element of the program
+                    let last = self.program.top_level.len() - 1;
+                    self.program.top_level[last].body.push(Box::new(copy_instruction));
+                }
+                AstNodeType::If => {
+                    let _lhs_value_element
+                        = self.visit(lhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
+                }
+                _ => {
+                    panic!();
+                }
+            }
+
+            if !ast_node.rhs.is_none() {
+
+                // if the branch was taken, unconditionally jump to end_label -- Jump(end)
+                // unless there is no else branch in which case, no jump is necessary
+                let mut jump_instruction: Instruction = Instruction::new();
+                jump_instruction.instruction_type = InstructionType::Jump;
+                jump_instruction.label = self.final_end_label(&ast_node, "if_");
+                // append instruction to latest top-level element of the program
+                let last = self.program.top_level.len() - 1;
+                self.program.top_level[last].body.push(Box::new(jump_instruction));
+
+                // Label - for this current branch
+                let mut label_instruction: Instruction = Instruction::new();
+                label_instruction.instruction_type = InstructionType::Label;
+                label_instruction.label = self.new_end_label(&ast_node, "if_", branch_counter);
+
+                // append instruction to latest top-level element of the program
+                let last = self.program.top_level.len() - 1;
+                self.program.top_level[last].body.push(Box::new(label_instruction));
+            }
+        }
+
+        // RHS - else-branch or else-if statement / body
+        // recurse into the rest of the else / else-if branches
+        if let Some(rhs_id) = ast_node.rhs {
+
+            *branch_counter = *branch_counter + 1;
+
+            // RHS
+            stmt_result_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
+            self.declare_temporary_variable(&stmt_result_var_name, DataType::DataTypeInt);
+
+            // build TACKY for the statements in the ELSE-Branch (RHS)
+            match ast_node.node_type {
+                AstNodeType::Conditional => {
+                    // move/copy value into the destination
+
+                    // dest node of the conditional / elvis opereator
+                    let destination_ast_node_id = ast_node.expression.unwrap();
+                    let destination_ast_node = node_map.get(&destination_ast_node_id).unwrap();
+
+                    let mut copy_instruction: Instruction = Instruction::new();
+                    copy_instruction.instruction_type = InstructionType::Copy;
+                    copy_instruction.dst = ValueElement::Variable(dst_name.clone());
+
+                    let rhs_value_element_data_type
+                        = self.visit(rhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
+                    copy_instruction.src = rhs_value_element_data_type.0;
+
+                    // append instruction to latest top-level element of the program
+                    let last = self.program.top_level.len() - 1;
+                    self.program.top_level[last].body.push(Box::new(copy_instruction));
+                }
+                AstNodeType::If => {
+                    let _rhs_value_element
+                        = self.visit(rhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
+                }
+                _ => {
+                    panic!();
+                }
+            }
+        }
+
+        // Label - final end label
+        let mut label_instruction: Instruction = Instruction::new();
+        label_instruction.instruction_type = InstructionType::Label;
+        label_instruction.label = self.final_end_label(&ast_node, "if_");
+
+        // append instruction to latest top-level element of the program
+        let last = self.program.top_level.len() - 1;
+        self.program.top_level[last].body.push(Box::new(label_instruction));
+
+        return ( ValueElement::Variable(dst_name.clone()), DataType::DataTypeUnknown );
+    }
+
     pub fn visit(&mut self,
         ast_node_id: usize,
         node_map: &mut Box<HashMap<usize, AstNode>>,
@@ -2479,69 +2770,36 @@ impl TackyVisitor {
         match &ast_node.node_type {
 
             AstNodeType::Program => {
-
-                // // insert global scope into program
-                // let mut top_level_global: TopLevel = TopLevel::new();
-                // top_level_global.name = String::from("global");
-                // top_level_global.top_level_type = TopLevelType::Scope;
-                // top_level_global.global = true;
-                // self.program.top_level.push(Box::new(top_level_global));
-
-                // visit all items in the body of the program
-                for i in 0..ast_node.block_items.len() {
-                    let block_item_id = ast_node.block_items[ast_node.block_items.len()-1-i];
-                    let mut br_cnt = 0;
-                    self.visit(block_item_id, node_map, &String::from(""), &mut br_cnt,
-                        &continue_label, &final_end_label);
-                }
+                self.program_handler(&ast_node, node_map, &continue_label, &final_end_label);
             }
 
             AstNodeType::FunctionDeclaration => {
-                // DEBUG
-                if self.debug {
-                    println!("{:?}", ast_node);
-                }
-
+                // // DEBUG
+                // if self.debug {
+                //     println!("{:?}", ast_node);
+                // }
                 self.function_declaration_handler(&ast_node, node_map, &continue_label, &final_end_label);
             }
 
             AstNodeType::FunctionCall => {
-                println!("test");
+                // DEBUG
+                if self.debug {
+                    println!("[TackyVisitor] FunctionCall");
+                }
             }
 
             AstNodeType::Block => {
-                // println!("id: {}", ast_node.node_id);
-                //let mut value_element: ValueElement = ValueElement::None;
-                let mut touple = ( ValueElement::None, DataType::DataTypeUnknown );
-                for i in 0..ast_node.block_items.len() {
-
-                    let mut br_cnt = 0;
-                    let current_block_item = ast_node.block_items[ast_node.block_items.len()-1-i];
-
-                    touple = self.visit(current_block_item, node_map, &dst_name, &mut br_cnt,
-                        &continue_label, &final_end_label);
-                }
-                return touple;
+                return self.block_handler(&ast_node, node_map, dst_name, &continue_label, &final_end_label);
             }
 
             AstNodeType::BlockItem => {
-                // println!("id: {}", ast_node.node_id);
-                if let Some(compound_id) = ast_node.lhs {
-                    let compound = node_map.get(&compound_id).unwrap();
-                    if let Some(left_node_id) = compound.lhs {
-                        let mut br_cnt = 0;
-                        return self.visit(
-                            left_node_id, node_map, &String::from(""),
-                            &mut br_cnt, &continue_label, &final_end_label);
-                    }
-                }
+                self.block_item_handler(&ast_node, node_map, dst_name, branch_counter,
+                    &continue_label, &final_end_label);
             }
 
             AstNodeType::Statement => {
-                if let Some(sub_id) = ast_node.lhs {
-                    return self.visit(sub_id, node_map, &dst_name, branch_counter,
-                        &continue_label, &final_end_label);
-                }
+                return self.statement_handler(&ast_node, node_map, dst_name, branch_counter,
+                    &continue_label, &final_end_label);
             }
 
             AstNodeType::Compound => {
@@ -2552,12 +2810,10 @@ impl TackyVisitor {
             }
 
             AstNodeType::Expression => {
-
                 // DEBUG
                 if self.debug {
                     println!("[Expression] AstNodeId: {}, AstNodeType: {:?}", ast_node.id, ast_node.node_type);
                 }
-
                 return self.expression_handler(&ast_node, node_map, &dst_name, &continue_label, &final_end_label);
             }
 
@@ -3232,214 +3488,7 @@ impl TackyVisitor {
             }
 
             AstNodeType::Conditional | AstNodeType::If => {
-
-                //
-                // Case 1 - if without else or else-if
-                //
-
-                // -- condition
-                // <instructions for condition>
-                // v = <result of condition>
-                // JumpIfZero(v, if-end-label) -- if the condition is false, jump to the if-end-label
-                //      -- body
-                //     <instructions for body>
-                //     Jump(if-end-label) -- branch taken, jump to the final end label
-                // Label<if-end-label> -- create the if-end-label
-
-                //
-                // Case 2 - if with else (no else-if)
-                //
-
-                // -- condition
-                // <instructions for condition>
-                // v = <result of condition>
-                // JumpIfZero(v, if-0-label) -- if the condition is false, jump to the if-0-label
-                //     -- body
-                //     <instructions for body>
-                //     Jump(if-end-label) -- branch taken, jump to the final end label
-                // Label<if-0-label>
-                //     -- body
-                //     <instructions for body>
-                //     Jump(if-end-label) -- branch taken, jump to the final end label
-                // Label<if-end-label> -- create the if-end-label
-
-                //
-                // Case 3 - if (several branches) with else (no else-if)
-                //
-
-                // -- condition 0
-                // <instructions for condition 0>
-                // v = <result of condition 0>
-                // JumpIfZero(v, if-0-label) -- if the condition is false, jump to the if-0-label
-                //     -- body
-                //     <instructions for body 0>
-                //     Jump(if-end-label) -- branch taken, jump to the final end label
-                //
-                // Label<if-0-label>
-                // -- condition 1
-                // <instructions for condition 1>
-                // v = <result of condition 1>
-                // JumpIfZero(v, if-1-label) -- if the condition is false, jump to the if-1-label
-                //     -- body
-                //     <instructions for body 1>
-                //     Jump(if-end-label) -- branch taken, jump to the final end label
-                // ...
-                //
-                // Label<if-(n-1)-label>
-                // -- condition (n-1)
-                // <instructions for condition (n-1)>
-                // v = <result of condition (n-1)>
-                // JumpIfZero(v, if-n-label) -- if the condition is false, jump to the if-n-label
-                //     -- body
-                //     <instructions for body (n-1)>
-                //     Jump(if-end-label) -- branch taken, jump to the final end label
-                //
-                // Label<if-n-label>
-                //     -- body
-                //     <instructions for body>
-                //     Jump(if-end-label) -- branch taken, jump to the final end label
-                // Label<if-end-label> -- create the if-end-label
-
-                //
-                // expression
-                //
-
-                let exp_result_var_name
-                    = self.expression_to_varname(&ast_node, node_map, branch_counter, &continue_label, &final_end_label);
-
-                // DEBUG
-                if self.debug {
-                    println!("exp_result_var_name: '{}'", exp_result_var_name);
-                }
-
-                // JumpIfZero
-                let mut jump_if_zero_instruction: Instruction = Instruction::new();
-                jump_if_zero_instruction.instruction_type = InstructionType::JumpIfZero;
-                jump_if_zero_instruction.src = ValueElement::Variable(exp_result_var_name);
-
-                // handle jump next label from within the if-branch
-                if ast_node.rhs.is_none() {
-                    // jump to the final end label, if there are no else or if-else branches
-                    jump_if_zero_instruction.label = self.final_end_label(&ast_node, "if_");
-                } else {
-                    // if there is a else or if-else branch, jump to that label
-                    jump_if_zero_instruction.label = self.new_end_label(&ast_node, "if_", branch_counter);
-                }
-
-                // append instruction to latest top-level element of the program
-                let last = self.program.top_level.len() - 1;
-                self.program.top_level[last].body.push(Box::new(jump_if_zero_instruction));
-
-                // LHS - if-branch statement / body
-                let mut stmt_result_var_name = String::from("");
-                if let Some(lhs_id) = ast_node.lhs {
-
-                    stmt_result_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
-                    self.declare_temporary_variable(&stmt_result_var_name, DataType::DataTypeInt);
-
-                    // build TACKY for the statements in the IF-Branch (LHS)
-                    match ast_node.node_type {
-                        AstNodeType::Conditional => {
-                            // move/copy value into the destination
-
-                            // dest node of the conditional / elvis opereator
-                            let destination_ast_node_id = ast_node.expression.unwrap();
-                            let destination_ast_node = node_map.get(&destination_ast_node_id).unwrap();
-
-                            let mut copy_instruction: Instruction = Instruction::new();
-                            copy_instruction.instruction_type = InstructionType::Copy;
-                            copy_instruction.dst = ValueElement::Variable(dst_name.clone());
-
-                            let lhs_value_element_data_type
-                                = self.visit(lhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
-                            copy_instruction.src = lhs_value_element_data_type.0;
-
-                            // append instruction to latest top-level element of the program
-                            let last = self.program.top_level.len() - 1;
-                            self.program.top_level[last].body.push(Box::new(copy_instruction));
-                        }
-                        AstNodeType::If => {
-                            let _lhs_value_element
-                                = self.visit(lhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
-                        }
-                        _ => {
-                            panic!();
-                        }
-                    }
-
-                    if !ast_node.rhs.is_none() {
-
-                        // if the branch was taken, unconditionally jump to end_label -- Jump(end)
-                        // unless there is no else branch in which case, no jump is necessary
-                        let mut jump_instruction: Instruction = Instruction::new();
-                        jump_instruction.instruction_type = InstructionType::Jump;
-                        jump_instruction.label = self.final_end_label(&ast_node, "if_");
-                        // append instruction to latest top-level element of the program
-                        let last = self.program.top_level.len() - 1;
-                        self.program.top_level[last].body.push(Box::new(jump_instruction));
-
-                        // Label - for this current branch
-                        let mut label_instruction: Instruction = Instruction::new();
-                        label_instruction.instruction_type = InstructionType::Label;
-                        label_instruction.label = self.new_end_label(&ast_node, "if_", branch_counter);
-
-                        // append instruction to latest top-level element of the program
-                        let last = self.program.top_level.len() - 1;
-                        self.program.top_level[last].body.push(Box::new(label_instruction));
-                    }
-                }
-
-                // RHS - else-branch or else-if statement / body
-                // recurse into the rest of the else / else-if branches
-                if let Some(rhs_id) = ast_node.rhs {
-
-                    *branch_counter = *branch_counter + 1;
-
-                    // RHS
-                    stmt_result_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
-                    self.declare_temporary_variable(&stmt_result_var_name, DataType::DataTypeInt);
-
-                    // build TACKY for the statements in the ELSE-Branch (RHS)
-                    match ast_node.node_type {
-                        AstNodeType::Conditional => {
-                            // move/copy value into the destination
-
-                            // dest node of the conditional / elvis opereator
-                            let destination_ast_node_id = ast_node.expression.unwrap();
-                            let destination_ast_node = node_map.get(&destination_ast_node_id).unwrap();
-
-                            let mut copy_instruction: Instruction = Instruction::new();
-                            copy_instruction.instruction_type = InstructionType::Copy;
-                            copy_instruction.dst = ValueElement::Variable(dst_name.clone());
-
-                            let rhs_value_element_data_type
-                                = self.visit(rhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
-                            copy_instruction.src = rhs_value_element_data_type.0;
-
-                            // append instruction to latest top-level element of the program
-                            let last = self.program.top_level.len() - 1;
-                            self.program.top_level[last].body.push(Box::new(copy_instruction));
-                        }
-                        AstNodeType::If => {
-                            let _rhs_value_element
-                                = self.visit(rhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
-                        }
-                        _ => {
-                            panic!();
-                        }
-                    }
-                }
-
-                // Label - final end label
-                let mut label_instruction: Instruction = Instruction::new();
-                label_instruction.instruction_type = InstructionType::Label;
-                label_instruction.label = self.final_end_label(&ast_node, "if_");
-
-                // append instruction to latest top-level element of the program
-                let last = self.program.top_level.len() - 1;
-                self.program.top_level[last].body.push(Box::new(label_instruction));
-
-                return ( ValueElement::Variable(dst_name.clone()), DataType::DataTypeUnknown );
+                return self.conditional_if_handler(&ast_node, node_map, &dst_name, branch_counter, &continue_label, &final_end_label);
             }
 
             AstNodeType::Switch => {

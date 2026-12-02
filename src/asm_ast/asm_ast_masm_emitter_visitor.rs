@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::asm_ast::asm_ast::AsmAstReg::EAX;
-use crate::asm_ast::asm_ast::AstAstAssemblyType;
+use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::common::data_type::DataType;
 use crate::common::data_type::DataType::DataTypeInt;
 use crate::common::string_handling::rem_first_and_last;
@@ -73,13 +73,13 @@ impl AsmAstMasmEmitterVisitor {
     //
 
     pub fn add_stack_variable(&self,
-        assembly_type: &AstAstAssemblyType,
+        assembly_type: &AsmAstAssemblyType,
         stack_val: &i32,
         register: &AsmAstReg) -> String
     {
         match assembly_type {
 
-            AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+            AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -101,7 +101,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AstAstAssemblyType::Word | AstAstAssemblyType::UnsignedWord => {
+            AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -117,7 +117,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword => {
+            AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -138,7 +138,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword => {
+            AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -167,14 +167,14 @@ impl AsmAstMasmEmitterVisitor {
     }
 
     pub fn add_stack_variable_with_register_offset(&self,
-        data_type_size: &AstAstAssemblyType,
+        data_type_size: &AsmAstAssemblyType,
         offset_register: &AsmAstReg,
         stack_val: &i32,
         register: &AsmAstReg) -> String
     {
         match data_type_size {
 
-            AstAstAssemblyType::Byte | AstAstAssemblyType::UnsignedByte => {
+            AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -200,7 +200,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AstAstAssemblyType::Word | AstAstAssemblyType::UnsignedWord => {
+            AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -216,7 +216,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AstAstAssemblyType::Doubleword | AstAstAssemblyType::UnsignedDoubleword => {
+            AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                 // if *stack_val == 0 {
                 //     // DEBUG
                 //     if self.print_to_console {
@@ -236,7 +236,7 @@ impl AsmAstMasmEmitterVisitor {
                 // }
             }
 
-            AstAstAssemblyType::Quadword | AstAstAssemblyType::UnsignedQuadword => {
+            AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -259,14 +259,14 @@ impl AsmAstMasmEmitterVisitor {
     }
 
     pub fn add_stack_variable_with_immediate_offset(&self,
-        data_type_size: &AstAstAssemblyType,
+        data_type_size: &AsmAstAssemblyType,
         offset_imm: &i32,
         stack_val: &i32,
         register: &AsmAstReg) -> String
     {
         match data_type_size {
 
-            AstAstAssemblyType::Byte => {
+            AsmAstAssemblyType::Byte => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -282,7 +282,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AstAstAssemblyType::Word => {
+            AsmAstAssemblyType::Word => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -298,7 +298,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AstAstAssemblyType::Doubleword => {
+            AsmAstAssemblyType::Doubleword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -314,7 +314,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AstAstAssemblyType::Quadword => {
+            AsmAstAssemblyType::Quadword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -337,13 +337,13 @@ impl AsmAstMasmEmitterVisitor {
     }
 
     pub fn add_stack_variable_with_offset(&self,
-        data_type_size: &AstAstAssemblyType,
+        data_type_size: &AsmAstAssemblyType,
         stack_val: &i32,
         offset: &i32,
         register: &AsmAstReg) -> String
     {
         match data_type_size {
-            AstAstAssemblyType::Byte => {
+            AsmAstAssemblyType::Byte => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -360,7 +360,7 @@ impl AsmAstMasmEmitterVisitor {
                     format!("byte ptr [{}{}+{}]", register.to_string(), stack_val, offset)
                 }
             }
-            AstAstAssemblyType::Word => {
+            AsmAstAssemblyType::Word => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -377,7 +377,7 @@ impl AsmAstMasmEmitterVisitor {
                     format!("word ptr [{}{}+{}]", register.to_string(), stack_val, offset)
                 }
             }
-            AstAstAssemblyType::Doubleword => {
+            AsmAstAssemblyType::Doubleword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -394,7 +394,7 @@ impl AsmAstMasmEmitterVisitor {
                     format!("dword ptr [{}{}+{}]", register.to_string(), stack_val, offset)
                 }
             }
-            AstAstAssemblyType::Quadword => {
+            AsmAstAssemblyType::Quadword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -423,7 +423,7 @@ impl AsmAstMasmEmitterVisitor {
     pub fn emit_asm_ast_operand(&mut self,
         asm_ast_operand: &AsmAstOperand,
         asm_ast_offset: &AsmAstOperand,
-        assembly_type: &AstAstAssemblyType)
+        assembly_type: &AsmAstAssemblyType)
     {
         match &asm_ast_operand.operand_type {
 
@@ -478,13 +478,13 @@ impl AsmAstMasmEmitterVisitor {
                 // string_buffer.push_str("    ; DerefReg ---------------------------------------");
 
                 match assembly_type {
-                    AstAstAssemblyType::Byte => {
+                    AsmAstAssemblyType::Byte => {
                         string_buffer.push_str("byte ptr[");
                     }
-                    AstAstAssemblyType::Doubleword => {
+                    AsmAstAssemblyType::Doubleword => {
                         string_buffer.push_str("dword ptr[");
                     }
-                    AstAstAssemblyType::Quadword => {
+                    AsmAstAssemblyType::Quadword => {
                         string_buffer.push_str("qword ptr[");
                     }
                     _ => {
@@ -533,13 +533,13 @@ impl AsmAstMasmEmitterVisitor {
                 let mut string_buffer: String = String::new();
 
                 match assembly_type {
-                    AstAstAssemblyType::Byte => {
+                    AsmAstAssemblyType::Byte => {
                         string_buffer.push_str("byte ptr[");
                     }
-                    AstAstAssemblyType::Doubleword => {
+                    AsmAstAssemblyType::Doubleword => {
                         string_buffer.push_str("dword ptr[");
                     }
-                    AstAstAssemblyType::Quadword => {
+                    AsmAstAssemblyType::Quadword => {
                         string_buffer.push_str("qword ptr[");
                     }
                     _ => {
@@ -927,11 +927,17 @@ impl AsmAstMasmEmitterVisitor {
 
                 // ASSERT - need data types for generating instructions
                 assert_ne!(asm_ast_instruction.assembly_type,
-                    AstAstAssemblyType::Unknown,
+                    AsmAstAssemblyType::Unknown,
                     "\n\n[ERROR] asm_ast_instruction.id: {}, {:?} has data type (assembly_type) unknown",
                     asm_ast_instruction.id,
                     asm_ast_instruction);
-
+                // match asm_ast_instruction.assembly_type {
+                //     AsmAstAssemblyType::DataTypePointer(_) => {
+                //         todo!();
+                //     }
+                //     _ => {
+                //     }
+                // }
                 self.string_buffer.push_str("    mov ");
                 // destination
                 self.emit_asm_ast_operand(
@@ -955,20 +961,20 @@ impl AsmAstMasmEmitterVisitor {
 
             AsmAstInstructionType::Movsx => {
 
-                assert_ne!(asm_ast_instruction.assembly_type, AstAstAssemblyType::Unknown);
+                assert_ne!(asm_ast_instruction.assembly_type, AsmAstAssemblyType::Unknown);
 
                 // statement
                 self.string_buffer.push_str("    movsx ");
                 self.emit_asm_ast_operand(
                     &asm_ast_instruction.dst,
                     &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                    &AstAstAssemblyType::from_data_type(&asm_ast_instruction.dst_data_type)
+                    &AsmAstAssemblyType::from_data_type(&asm_ast_instruction.dst_data_type)
                 );
                 self.string_buffer.push_str(", ");
                 self.emit_asm_ast_operand(
                     &asm_ast_instruction.src,
                     &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                    &AstAstAssemblyType::from_data_type(&asm_ast_instruction.src_data_type)
+                    &AsmAstAssemblyType::from_data_type(&asm_ast_instruction.src_data_type)
                 );
 
                 // comment
@@ -1032,12 +1038,12 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str(format!("    mov ").as_str());
                         self.emit_asm_ast_operand(&AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R15) },
                             &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                            &AstAstAssemblyType::Doubleword
+                            &AsmAstAssemblyType::Doubleword
                         );
                         self.string_buffer.push_str(", ");
                         self.emit_asm_ast_operand(&asm_ast_instruction.dst,
                             &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                            &AstAstAssemblyType::Doubleword
+                            &AsmAstAssemblyType::Doubleword
                         );
                         self.string_buffer.push_str("\n");
 
@@ -1045,12 +1051,12 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str(format!("    test ").as_str());
                         self.emit_asm_ast_operand(&AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R15) },
                             &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                            &AstAstAssemblyType::Doubleword
+                            &AsmAstAssemblyType::Doubleword
                         );
                         self.string_buffer.push_str(", ");
                         self.emit_asm_ast_operand(&AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R15) },
                             &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                            &AstAstAssemblyType::Doubleword
+                            &AsmAstAssemblyType::Doubleword
                         );
                         self.string_buffer.push_str("\n");
 
@@ -1058,12 +1064,12 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str(format!("    setz ").as_str());
                         self.emit_asm_ast_operand(&AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R15) },
                             &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                            &AstAstAssemblyType::Byte
+                            &AsmAstAssemblyType::Byte
                         );
                         // self.string_buffer.push_str(", ");
                         // self.emit_asm_ast_operand(&AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R15) },
                         //     &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                        //     &AstAstAssemblyType::Byte
+                        //     &AsmAstAssemblyType::Byte
                         // );
                         self.string_buffer.push_str("\n");
 
@@ -1071,12 +1077,12 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str(format!("    mov ").as_str());
                         self.emit_asm_ast_operand(&asm_ast_instruction.dst,
                             &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                            &AstAstAssemblyType::Doubleword
+                            &AsmAstAssemblyType::Doubleword
                         );
                         self.string_buffer.push_str(", ");
                         self.emit_asm_ast_operand(&AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R15) },
                             &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                            &AstAstAssemblyType::Doubleword
+                            &AsmAstAssemblyType::Doubleword
                         );
                         self.string_buffer.push_str("\n");
 
@@ -1088,11 +1094,11 @@ impl AsmAstMasmEmitterVisitor {
                         // self.emit_asm_ast_operand(&asm_ast_instruction.dst,
                         //     &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
                         //     // &asm_ast_instruction.assembly_type
-                        //     &AstAstAssemblyType::Byte
+                        //     &AsmAstAssemblyType::Byte
                         // );
                         //self.emit_asm_ast_operand(&asm_ast_instruction.dst,
                         //    &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                        //    &AstAstAssemblyType::Byte
+                        //    &AsmAstAssemblyType::Byte
                         //);
 
                         self.string_buffer.push_str("    ; ------------------------------------------------------------------\n");
@@ -1224,7 +1230,7 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str(", ");
                         self.emit_asm_ast_operand(&asm_ast_instruction.src_2,
                             &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, // no offset
-                            &AstAstAssemblyType::Byte); // has to be the byte part (xl) of the register!!!!!!
+                            &AsmAstAssemblyType::Byte); // has to be the byte part (xl) of the register!!!!!!
                         self.string_buffer.push_str("\n");
                     }
                     AsmAstBinaryOperator::RightShift => {
@@ -1235,7 +1241,7 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str(", ");
                         self.emit_asm_ast_operand(&asm_ast_instruction.src_2,
                             &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, // no offset
-                            &AstAstAssemblyType::Byte); // has to be the byte part (xl) of the register!!!!!!
+                            &AsmAstAssemblyType::Byte); // has to be the byte part (xl) of the register!!!!!!
                         self.string_buffer.push_str("\n");
                     }
                     _ => {
@@ -1356,18 +1362,18 @@ impl AsmAstMasmEmitterVisitor {
 
                 match asm_ast_instruction.assembly_type {
 
-                    AstAstAssemblyType::Byte |
-                    AstAstAssemblyType::Word |
-                    AstAstAssemblyType::Doubleword |
-                    AstAstAssemblyType::Quadword  => {
+                    AsmAstAssemblyType::Byte |
+                    AsmAstAssemblyType::Word |
+                    AsmAstAssemblyType::Doubleword |
+                    AsmAstAssemblyType::Quadword  => {
                         // idiv mnemonic for signed data types
                         self.string_buffer.push_str("    idiv ");
                     }
 
-                    AstAstAssemblyType::UnsignedByte |
-                    AstAstAssemblyType::UnsignedWord |
-                    AstAstAssemblyType::UnsignedDoubleword |
-                    AstAstAssemblyType::UnsignedQuadword  => {
+                    AsmAstAssemblyType::UnsignedByte |
+                    AsmAstAssemblyType::UnsignedWord |
+                    AsmAstAssemblyType::UnsignedDoubleword |
+                    AsmAstAssemblyType::UnsignedQuadword  => {
                         // div mnemonic for signed data types
                         self.string_buffer.push_str("    div ");
                     }

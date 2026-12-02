@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::asm_ast::asm_ast::AstAstAssemblyType;
+use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::common::data_type::DataType;
 
 // Just to be fair, I asked AI on how to design a recursive data structure in rust
@@ -106,7 +106,7 @@ pub fn from_data_type(data_type: &DataType) -> AstNodeType {
 }
 
 pub fn from_data_type_and_operator(
-    ast_ast_assembly_type: &AstAstAssemblyType,
+    ast_ast_assembly_type: &AsmAstAssemblyType,
     ast_node_operator_type: &AstNodeOperatorType) -> String {
 
     //
@@ -152,16 +152,16 @@ pub fn from_data_type_and_operator(
 
         AstNodeOperatorType::GreaterThan => {
             match ast_ast_assembly_type {
-                AstAstAssemblyType::UnsignedByte |
-                AstAstAssemblyType::UnsignedWord |
-                AstAstAssemblyType::UnsignedDoubleword |
-                AstAstAssemblyType::UnsignedQuadword => {
+                AsmAstAssemblyType::UnsignedByte |
+                AsmAstAssemblyType::UnsignedWord |
+                AsmAstAssemblyType::UnsignedDoubleword |
+                AsmAstAssemblyType::UnsignedQuadword => {
                     String::from("a")
                 }
-                AstAstAssemblyType::Byte |
-                AstAstAssemblyType::Word |
-                AstAstAssemblyType::Doubleword |
-                AstAstAssemblyType::Quadword => {
+                AsmAstAssemblyType::Byte |
+                AsmAstAssemblyType::Word |
+                AsmAstAssemblyType::Doubleword |
+                AsmAstAssemblyType::Quadword => {
                     String::from("g")
                 }
                 _ => {
@@ -172,17 +172,17 @@ pub fn from_data_type_and_operator(
 
         AstNodeOperatorType::GreaterThanOrEqual => {
             match ast_ast_assembly_type {
-                AstAstAssemblyType::UnsignedByte |
-                AstAstAssemblyType::UnsignedWord |
-                AstAstAssemblyType::UnsignedDoubleword |
-                AstAstAssemblyType::UnsignedQuadword => {
+                AsmAstAssemblyType::UnsignedByte |
+                AsmAstAssemblyType::UnsignedWord |
+                AsmAstAssemblyType::UnsignedDoubleword |
+                AsmAstAssemblyType::UnsignedQuadword => {
                     //String::from("a")
                     todo!("How to implement this case?");
                 }
-                AstAstAssemblyType::Byte |
-                AstAstAssemblyType::Word |
-                AstAstAssemblyType::Doubleword |
-                AstAstAssemblyType::Quadword => {
+                AsmAstAssemblyType::Byte |
+                AsmAstAssemblyType::Word |
+                AsmAstAssemblyType::Doubleword |
+                AsmAstAssemblyType::Quadword => {
                     String::from("ge")
                 }
                 _ => {
@@ -1152,12 +1152,12 @@ impl AstNode {
         node_map: &Box<HashMap<usize, AstNode>>,
         is_parameter: bool) -> usize
     {
-        // data type
+        // LHS - parameter / variable name
         let mut lhs_ast_node_id = 0;
         if let Some(left_node) = self.lhs.as_ref() {
             lhs_ast_node_id = node_map.get(&left_node).unwrap().pretty_print_ast_dot(string_buffer, node_map);
         }
-        // name
+        // RHS - data type
         let mut rhs_ast_node_id = 0;
         if let Some(right_node) = self.rhs.as_ref() {
             rhs_ast_node_id = node_map.get(&right_node).unwrap().pretty_print_ast_dot(string_buffer, node_map);
@@ -1202,10 +1202,13 @@ impl AstNode {
         }
 
         // connect parent and child
-        string_buffer.push_str(format!("{} -> {} [label=\"LHS\"];\n", ast_node_id, lhs_ast_node_id).as_str());
 
+        // LHS - parameter / variable name
+        string_buffer.push_str(format!("{} -> {} [label=\"LHS-ParamVarName\"];\n", ast_node_id, lhs_ast_node_id).as_str());
+
+        // RHS - Data Type
         if rhs_ast_node_id != 0 {
-            string_buffer.push_str(format!("{} -> {} [label=\"RHS\"];\n", ast_node_id, rhs_ast_node_id).as_str());
+            string_buffer.push_str(format!("{} -> {} [label=\"RHS-DataType\"];\n", ast_node_id, rhs_ast_node_id).as_str());
         }
 
         if expression_ast_node_id != 0 {

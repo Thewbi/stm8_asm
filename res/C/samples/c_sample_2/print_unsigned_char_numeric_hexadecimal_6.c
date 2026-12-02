@@ -18,7 +18,7 @@ int print_string(char* s)
     return 0;
 }
 
-void print_unsigned_char_numeric_hexadecimal(unsigned char data)
+int print_unsigned_char_numeric_hexadecimal(unsigned char data)
 {
     unsigned char buffer[3];
     buffer[0] = 0;
@@ -29,7 +29,7 @@ void print_unsigned_char_numeric_hexadecimal(unsigned char data)
         //print_string("Buffer initialized!"); putchar(13); putchar(10);
     } else {
         //print_string("Buffer NOT initialized!"); putchar(13); putchar(10);
-        return;
+        return 0;
     }
 
     //unsigned char data = 1; // 0x01
@@ -150,6 +150,10 @@ void print_unsigned_char_numeric_hexadecimal(unsigned char data)
 
         putchar(vv);
     }
+
+    print_string("STOP"); putchar(13); putchar(10);
+
+    return 0;
 }
 
 int main() {

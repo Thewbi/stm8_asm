@@ -362,6 +362,14 @@ pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> Da
     if *lhs_data_type == DataType::DataTypeUnsignedInt && *rhs_data_type == DataType::DataTypeShort {
         return DataType::DataTypeUnsignedInt;
     }
+    match *lhs_data_type {
+        DataType::DataTypePointer(_) => {
+            return (*lhs_data_type).clone();
+        }
+        _ => {
+            //todo!();
+        }
+    }
 
     panic!("[TCV::get_common_type()] Unhandled: LHS-DataType: {} and RHS-DataType: {}",
         lhs_data_type, rhs_data_type);

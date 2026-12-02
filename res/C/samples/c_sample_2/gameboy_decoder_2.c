@@ -344,20 +344,20 @@ int main() {
 
         // DEBUG
         //print_unsigned_char_numeric_hexadecimal(op_code);
-        putchar(13);
-        putchar(10);
+        //putchar(13);
+        //putchar(10);
 
         // https://meganesu.github.io/generate-gb-opcodes/
         switch (op_code) {
 
             case 0x00:
-                print_string("[NOP]");
+                print_string("[NOP]"); putchar(13); putchar(10);
 
                 PC = PC + 1;
                 break;
 
             case 0x20:
-                print_string("[JR] Jump Relative");
+                print_string("[JR] Jump Relative"); putchar(13); putchar(10);
 
                 // page 123, 2 Bytes, 3 machine cycles (cc=true), 2 machine cycles (cc=false)
 
@@ -371,7 +371,7 @@ int main() {
                 PC = PC + 2;
                 if (z_flag == 0) {
                     // DEBUG
-                    print_string(". Taking jump"); putchar(13); putchar(10);
+                    print_string("[JR] Jump Relative - Taking jump ..."); putchar(13); putchar(10);
 
                     PC = PC + jump_offset;
                 }
@@ -384,7 +384,7 @@ int main() {
                 break;
 
             case 0x21:
-                print_string("[LD] 0x21");
+                print_string("[LD] 0x21"); putchar(13); putchar(10);
 
                 // page 41, 3 Bytes, 3 Cycle
                 // Encoding: opcode + LSB(nn) + MSB(nn)
@@ -405,7 +405,7 @@ int main() {
                 break;
 
             case 0x31: // 49dec
-                print_string("[LD] 0x31");
+                print_string("[LD] 0x31"); putchar(13); putchar(10);
 
                 //print_string("[LD] 7.3 16-bit load instructions\n");
 
@@ -429,7 +429,7 @@ int main() {
                 break;
 
             case 0xAF:
-                print_string("[XOR]");
+                print_string("[XOR]"); putchar(13); putchar(10);
 
                 // page 72, 1 Byte, 1 Cycle
                 //print_string("Wurst");
@@ -446,7 +446,7 @@ int main() {
                 break;
 
             case 0xC3: // 195dec
-                print_string("[JP] 0xC3");
+                print_string("[JP] 0xC3"); putchar(13); putchar(10);
 
                 temp_addr = 0;
 
@@ -474,7 +474,7 @@ int main() {
                 break;
 
             case 0xE0:
-                print_string("[LD] 0xE0");
+                print_string("[LD] 0xE0"); putchar(13); putchar(10);
 
                 // page 36, 2 bytes, 3 cycles
 
@@ -500,7 +500,7 @@ int main() {
                 break;
 
             case 0xF0:
-                print_string("[LDH] LDH A, (n): Load accumulator (direct 0xFF00+n)");
+                print_string("[LDH] LDH A, (n): Load accumulator (direct 0xFF00+n)"); putchar(13); putchar(10);
 
                 //
                 // reads one byte (n) from memory
@@ -529,7 +529,7 @@ int main() {
                 break;
 
             case 0xF3: // 243dec
-                print_string("[HALT] Halt system clock");
+                print_string("[HALT] Halt system clock"); putchar(13); putchar(10);
 
                 // TODO: what does this mean "Halt system clock"
                 // what is the emulator supposed to do here?
@@ -538,7 +538,7 @@ int main() {
                 break;
 
             case 0xFE: // 254dec
-                print_string("[CP] Compare (immediate)");
+                print_string("[CP] Compare (immediate)"); putchar(13); putchar(10);
 
                 // CP n: Compare (immediate)
 
@@ -573,16 +573,12 @@ int main() {
                 break;
 
             default:
-                print_string("Unknown");
-                putchar(13);
-                putchar(10);
+                print_string("Unknown"); putchar(13); putchar(10);
                 break;
         }
     }
 
-    print_string("end");
-    putchar(13);
-    putchar(10);
+    print_string("end"); putchar(13); putchar(10);
 
     return 0;
 }

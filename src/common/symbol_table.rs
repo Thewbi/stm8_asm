@@ -119,6 +119,12 @@ impl SymbolTable {
     }
 
     pub fn insert(&mut self, varname: String, symbol_table_entry: SymbolTableEntry) {
+
+        // // DEBUG
+        // if varname == "userdef_var.0" {
+        //     println!("test");
+        // }
+
         // DEBUG
         if self.debug {
             println!("[SymbolTable::insert()] Inserting '{}' with type\n {:?}", varname, symbol_table_entry);

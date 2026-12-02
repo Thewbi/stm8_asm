@@ -998,11 +998,11 @@ impl Parser<String> {
                                                 ast_node.line = line;
 
                                                 // https://stackoverflow.com/questions/32381414/converting-a-hexadecimal-string-to-a-decimal-integer
-                                                let value_without_prefix = value.trim_start_matches("0x");
-                                                let res = match u64::from_str_radix(&value_without_prefix, 16) {
+                                                let value_with_prefix = value.trim_start_matches("0x");
+                                                let res = match u64::from_str_radix(&value_with_prefix, 16) {
                                                     Ok(result) => {
                                                         // println!("Ok");
-                                                        // println!("{:?} {:?}", result, (2u64.pow(32)-1));
+                                                        // println!("{:?} out{:?}", result, (2u64.pow(32)-1));
 
                                                         if result > (2u64.pow(32)-1) {
                                                             ast_node.node_type = AstNodeType::ConstULong;
@@ -1223,7 +1223,6 @@ impl Parser<String> {
                                                 // page 252 - every expression needs a type
                                                 let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::DataType;
-                                                // data_type_ast_node.string_val = String::from("undefined_type:primary_expression");
                                                 data_type_ast_node.string_val = String::from("Double");
                                                 data_type_ast_node.file = file.clone();
                                                 data_type_ast_node.line = line;
@@ -5321,7 +5320,9 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let ast_node_id = self.get_ast_node_id();
+                                                println!("ast_node_id: {}", ast_node_id);
+                                                let mut ast_node: AstNode = AstNode::new(ast_node_id);
                                                 ast_node.node_type = AstNodeType::DataType;
                                                 ast_node.string_val = String::from("char");
                                                 ast_node.set_analyzed_data_type(DataType::from_str("char").unwrap());
@@ -8199,7 +8200,8 @@ impl Parser<String> {
                                                 // DEBUG
                                                 // println!("{:?}", data_type_ast_node);
 
-                                                let mut variadic_parameter_declaration_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut variadic_parameter_declaration_ast_node: AstNode
+                                                    = AstNode::new(self.get_ast_node_id());
                                                 variadic_parameter_declaration_ast_node.node_type = AstNodeType::VariadicParameterDeclaration;
                                                 variadic_parameter_declaration_ast_node.file = file.clone();
                                                 variadic_parameter_declaration_ast_node.line = line;
@@ -8319,6 +8321,8 @@ impl Parser<String> {
 
                                                 // let analyzed_data_type = data_type_ast_node.get_analyzed_data_type();
                                                 // parameter_declaration_ast_node.set_analyzed_data_type(analyzed_data_type);
+
+                                                println!("id: {}, {:?}", data_type_ast_node.id, data_type_ast_node);
 
                                                 let analyzed_data_type = data_type_ast_node.get_analyzed_data_type();
                                                 match identifier_ast_node.node_type {
