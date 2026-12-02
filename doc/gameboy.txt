@@ -1,0 +1,119 @@
+# Example ROM
+
+https://github.com/nitro2k01/bgbtest/blob/master/src/bgbtest.asm
+
+# Code Explanation
+
+The first instruction starts at
+
+```
+SECTION "ENTRY",ROM0[$100]
+	nop
+	jp      ENTRY
+```
+
+The code jumps to the ENTRY label:
+
+```
+SECTION "MAIN",ROM0[$150]
+ENTRY::
+	di
+	ld	SP,$fffe
+	WAITVBL			; Wait for VBlank.
+	xor	A
+	ldh	[rLCDC],A	; Turn off LCD (may only be done in VBlank).
+```
+
+## WAITVBL
+
+Wait for VBlank. Vertical Blank is where the "Beam" of a
+CRT (Cathod Ray Tube) returns to the top. For some reason
+the gameboy has that too.
+
+Tha AI has this to say about to the vertical blank:
+
+```
+A Game Boy game waits for vertical sync (VBlank) at startup
+so it can safely turn off the LCD screen and load initial
+graphics into memory without damaging hardware or causing
+visual glitches.
+```
+
+The implementation of WAITVBL is defined in
+https://github.com/nitro2k01/bgbtest/blob/master/src/include/includesm.inc
+
+
+```
+WAITVBL:MACRO
+.waitvbl\@
+	ldh	A,[rLY]
+	cp	144
+	jr	nz,.waitvbl\@
+	ENDM
+```
+
+It is inspired by the VBlank code from https://gbdev.io/pandocs/STAT.html
+
+```
+.waitVBlank
+    ldh a, [rLY]
+    cp SCREEN_HEIGHT ; 144
+    jr c, .waitVBlank ; Keep waiting if [LY] < 144
+; If interrupts are disabled, then VBlank is guaranteed to continue for at least
+; the next 110 - (2 + 2) = 106 cycles (due to overhead of `cp` and `jr`).
+```
+
+rLY is defined in
+https://github.com/nitro2k01/bgbtest/blob/master/src/include/hardware.inc
+
+```
+; --
+; -- LY ($FF44)
+; -- LCDC Y-Coordinate (R)
+; --
+; -- Values range from 0->153. 144->153 is the VBlank period.
+; --
+rLY EQU $FF44
+```
+
+The LY register is part of the Gameboys LCD status registers:
+https://gbdev.io/pandocs/STAT.html
+LY is the Y coordinate of the LCD. It is incremented by the PPU.
+LY is incremented once every 456 dots (T-cycles), which equals one full scanline.
+
+A "dot" is the base clock unit of the Game Boy's Picture Processing Unit (PPU),
+running at 4.194304 MHz (1 dot = 1 T-cycle). Even though the physical screen is
+only 160 pixels wide, the hardware needs extra time per line to fetch sprite
+data and reset the electron/LCD beam.
+
+Each 456-dot scanline is divided into three distinct modes:
+
+• Mode 2 (OAM Search) — 80 dots. The PPU scans Object Attribute Memory (OAM)
+  to find up to 10 sprites that appear on the current horizontal line.
+• Mode 3 (Pixel Transfer) — 172 to 289 dots. The PPU reads background,
+  window, and sprite tile data to push the 160 visible pixels to the LCD.
+  The exact length varies depending on horizontal scroll (SCX), window activation,
+  and sprite count.
+• Mode 0 (H-Blank) — 87 to 204 dots. The PPU pauses rendering until the full
+  456-dot line duration finishes.
+
+Because Mode 3 varies in length, Mode 0 expands or shrinks so that
+Mode 2 + Mode 3 + Mode 0 always equals 456 dots.
+
+
+
+The VBlank counter is mapped into memory at address $FF44.
+
+What this means is, the value of 144 is where the gameboy enters
+the VBlank section of the screen.
+
+https://gbdev.io/pandocs/Interrupt_Sources.html
+https://gbdev.io/pandocs/Interrupts.html#ff0f--if-interrupt-flag
+
+The LY counter increments. If it reaches the value 144, the VBlank
+interrupt is requested. (Requested means the VBlank interrupt flag is
+set in the interrupt flag register. If the corresponding handler is
+executed depends on the flags IME and IE)
+
+
+

@@ -90,12 +90,12 @@ int print_unsigned_char_numeric_hexadecimal(unsigned char data)
     buffer[1] = 0;
     buffer[2] = 0;
 
-    if ((buffer[0] == 0) && (buffer[1] == 0) && (buffer[2] == 0)) {
-        print_string("Buffer initialized!"); putchar(13); putchar(10);
-    } else {
-        print_string("Buffer NOT initialized!"); putchar(13); putchar(10);
-        return;
-    }
+    //if ((buffer[0] == 0) && (buffer[1] == 0) && (buffer[2] == 0)) {
+    //    print_string("Buffer initialized!"); putchar(13); putchar(10);
+    //} else {
+    //    print_string("Buffer NOT initialized!"); putchar(13); putchar(10);
+    //    return 0;
+    //}
 
     //unsigned char data = 1; // 0x01
     //unsigned char data = 11; // 0x0B
@@ -115,9 +115,9 @@ int print_unsigned_char_numeric_hexadecimal(unsigned char data)
     //while (data > 0) {
     while (data != 0) {
 
-        print_string("Next iteration!"); putchar(13); putchar(10);
+        //print_string("Next iteration!"); putchar(13); putchar(10);
 
-        int x = 559;
+        //int x = 559;
 
         remainder = data % 16;
 
@@ -127,39 +127,39 @@ int print_unsigned_char_numeric_hexadecimal(unsigned char data)
 
         buffer[text_len] = remainder;
 
-        int y = 123;
+        //int y = 123;
 
         data = data / 16;
         //data = data >> 4;
 
-        if (data == 0x0F) {
-            print_string("Quotient 0x0F!"); putchar(13); putchar(10);
-        }
-        if (data == 0x00) {
-            print_string("Quotient 0x00!"); putchar(13); putchar(10);
-        }
+        //if (data == 0x0F) {
+        //    print_string("Quotient 0x0F!"); putchar(13); putchar(10);
+        //}
+        //if (data == 0x00) {
+        //    print_string("Quotient 0x00!"); putchar(13); putchar(10);
+        //}
 
         text_len = text_len + 1;
 
         if (data == 0) {
-            print_string("Div Iteration Break!"); putchar(13); putchar(10);
+            //print_string("Div Iteration Break!"); putchar(13); putchar(10);
             break;
         }
     }
 
-    print_string("Div iteration done!"); putchar(13); putchar(10);
+    //print_string("Div iteration done!"); putchar(13); putchar(10);
 
-    if (text_len == 0) {
-        print_string("text_len == 0"); putchar(13); putchar(10);
-    } else if (text_len == 1) {
-        print_string("text_len == 1"); putchar(13); putchar(10);
-    } else if (text_len == 2) {
-        print_string("text_len == 2"); putchar(13); putchar(10);
-    } else if (text_len == 3) {
-        print_string("text_len == 3"); putchar(13); putchar(10);
-    }
+    //if (text_len == 0) {
+    //    print_string("text_len == 0"); putchar(13); putchar(10);
+    //} else if (text_len == 1) {
+    //    print_string("text_len == 1"); putchar(13); putchar(10);
+    //} else if (text_len == 2) {
+    //    print_string("text_len == 2"); putchar(13); putchar(10);
+    //} else if (text_len == 3) {
+    //    print_string("text_len == 3"); putchar(13); putchar(10);
+    //}
 
-    print_string("Printing starts ..."); putchar(13); putchar(10);
+    //print_string("Printing starts ..."); putchar(13); putchar(10);
 
     int vv = 0;
 
@@ -167,28 +167,28 @@ int print_unsigned_char_numeric_hexadecimal(unsigned char data)
     int i = 0;
     for (i = text_len; i > 0; i--) {
 
-        print_string("Printing iteration ..."); putchar(13); putchar(10);
+        //print_string("Printing iteration ..."); putchar(13); putchar(10);
 
-        if (i == 0) {
-            print_string("i == 0"); putchar(13); putchar(10);
-        } else if (i == 1) {
-            print_string("i == 1"); putchar(13); putchar(10);
-        } else if (i == 2) {
-            print_string("i == 2"); putchar(13); putchar(10);
-        } else if (i == 3) {
-            print_string("i == 3"); putchar(13); putchar(10);
-        }
+        //if (i == 0) {
+        //    print_string("i == 0"); putchar(13); putchar(10);
+        //} else if (i == 1) {
+        //    print_string("i == 1"); putchar(13); putchar(10);
+        //} else if (i == 2) {
+        //    print_string("i == 2"); putchar(13); putchar(10);
+        //} else if (i == 3) {
+        //    print_string("i == 3"); putchar(13); putchar(10);
+        //}
 
         // retrieve the number to output
-        int z = 765;
-        int j = i + (-1);
+        //int z = 765;
+        int j = i - 1;
         unsigned char char_data = buffer[j];
         vv = 0;
 
         // convert decimal number to hex digit
         if ((char_data >= 0) && (char_data <= 9)) {
 
-            print_string("option A"); putchar(13); putchar(10);
+            //print_string("option A"); putchar(13); putchar(10);
 
             vv = char_data + 48;
 
@@ -201,17 +201,18 @@ int print_unsigned_char_numeric_hexadecimal(unsigned char data)
 
             //vv = char_data - 10 + 65; // this does not work!
 
-            print_string("option B"); putchar(13); putchar(10);
+            //print_string("option B"); putchar(13); putchar(10);
 
             vv = char_data + 55; // this works!
 
         } else {
 
-            print_string("option C"); putchar(13); putchar(10);
+            //print_string("option C"); putchar(13); putchar(10);
 
         }
 
-        print_string("putchar vv ..."); putchar(13); putchar(10);
+        //print_string("putchar vv ..."); putchar(13); putchar(10);
+
         putchar(vv);
     }
 
@@ -335,10 +336,16 @@ int main() {
     // Program Counter
     int PC = 0x0100;
 
-    for (i = 0; i < 20; i++) {
+    for (i = 0; i < 30; i++) {
 
         // DEBUG
         //print_cpu_state(A, F, PC);
+
+        // DEBUG
+        if (i == 15) {
+            print_string("VBLANK!!!"); putchar(13); putchar(10);
+            buffer[0xFF44] = 144;
+        }
 
         op_code = buffer[PC];
 
@@ -354,6 +361,30 @@ int main() {
                 print_string("[NOP]"); putchar(13); putchar(10);
 
                 PC = PC + 1;
+                break;
+
+            case 0x11:
+                print_string("[LD rr, nn]"); putchar(13); putchar(10);
+
+                // page 41, 3 Bytes, 3 machine cycles
+
+                // LD rr, nn: Load 16-bit register / register pair
+                // Load to the 16-bit register rr, the immediate 16-bit data nn.
+                // rr is DE in this specific case (See table on page 169)
+
+                // this instruction loads a 16 bit immediate into the register BC
+
+                a_idx = PC + 1;
+                b_idx = PC + 2;
+
+                //temp_compute = 0;
+                //temp_compute = (buffer[b_idx] << 8) + buffer[a_idx];
+                //BC = temp_compute;
+
+                D = buffer[b_idx];
+                E = buffer[a_idx];
+
+                PC = PC + 3;
                 break;
 
             case 0x20:
@@ -473,6 +504,47 @@ int main() {
                 PC = temp_addr;
                 break;
 
+            case 0xC5:
+                print_string("[PUSH BC] 0xC5"); putchar(13); putchar(10);
+                break;
+            case 0xD5:
+                print_string("[PUSH DE] 0xD5"); putchar(13); putchar(10);
+                break;
+            case 0xE5:
+                print_string("[PUSH HL] 0xE5"); putchar(13); putchar(10);
+                break;
+            case 0xF5:
+                print_string("[PUSH AF] 0xF5"); putchar(13); putchar(10);
+                break;
+
+            case 0xCD:
+                print_string("[CD] call function"); putchar(13); putchar(10);
+
+                // page 125, 3 bytes, 6 cycles
+
+                // CALL nn: Call function
+
+                // the address of the function to jump to is the unsigned 16 bit
+                // immediate which follows the opcode
+
+                a_idx = PC + 1;
+                b_idx = PC + 2;
+                temp_addr = 0;
+                temp_addr = (buffer[b_idx] << 8) + buffer[a_idx];
+
+                // the current PC is pushed onto the stack first
+
+                SP = SP - 1;
+                //write_memory(addr=SP, data=msb(PC));
+                buffer[SP] = (PC >> 8) & 0xFF;
+
+                SP = SP - 1;
+                //write_memory(addr=SP, data=lsb(PC))
+                buffer[SP] = (PC >> 0) & 0xFF;
+
+                PC = temp_addr;
+                break;
+
             case 0xE0:
                 print_string("[LD] 0xE0"); putchar(13); putchar(10);
 
@@ -502,6 +574,8 @@ int main() {
             case 0xF0:
                 print_string("[LDH] LDH A, (n): Load accumulator (direct 0xFF00+n)"); putchar(13); putchar(10);
 
+                // 2 bytes, 3 cycles
+
                 //
                 // reads one byte (n) from memory
                 // extends the byte to 0xFF00+n
@@ -529,7 +603,9 @@ int main() {
                 break;
 
             case 0xF3: // 243dec
-                print_string("[HALT] Halt system clock"); putchar(13); putchar(10);
+                print_string("[DI] Disable Interrupts, [HALT] Halt system clock"); putchar(13); putchar(10);
+
+                // page 132, 1 byte, 1 cycle
 
                 // TODO: what does this mean "Halt system clock"
                 // what is the emulator supposed to do here?
@@ -539,6 +615,8 @@ int main() {
 
             case 0xFE: // 254dec
                 print_string("[CP] Compare (immediate)"); putchar(13); putchar(10);
+
+                // 2 cycles, 2 bytes
 
                 // CP n: Compare (immediate)
 
@@ -574,6 +652,8 @@ int main() {
 
             default:
                 print_string("Unknown"); putchar(13); putchar(10);
+                //print_unsigned_char_numeric_decimal(op_code); putchar(13); putchar(10);
+                //print_unsigned_char_numeric_hexadecimal(op_code); putchar(13); putchar(10);
                 break;
         }
     }
