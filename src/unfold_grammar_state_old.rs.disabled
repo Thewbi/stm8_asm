@@ -3166,3 +3166,137 @@ match asm_ast_instruction.binary_operator {
                                         //        todo!();
                                         //    }
                                         //}
+
+
+
+
+
+
+// actual_parameter_ast_node.node_type = AstNodeType::Expression;
+                                            // actual_parameter_ast_node.operator_type = AstNodeOperatorType::AddrOf;
+                                            // node_map.insert(actual_parameter_ast_node.id, actual_parameter_ast_node);
+
+                                            /*
+                                            // retrieve id
+                                            let cast_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
+
+                                            // build ASTNode
+                                            let mut cast_ast_node = AstNode::new(cast_ast_node_id);
+                                            cast_ast_node.node_type = AstNodeType::Cast;
+                                            cast_ast_node.lhs = Some(right_node.id); // LHS is the variable or literal (value element) which needs casting
+                                            cast_ast_node.set_analyzed_data_type(common_data_type.clone()); // analyzed_data_type is the type to cast into
+                                            cast_ast_node.parent_id = Some(ast_node_parent_id);
+                                            cast_ast_node.operator_type = AstNodeOperatorType::AddrOf;
+                                            // TODO insert correct file and line
+                                            cast_ast_node.file = String::from("test.c");
+                                            cast_ast_node.line = 999;
+
+                                            // add to ASTNode map
+                                            node_map.insert(cast_ast_node_id, cast_ast_node);
+
+                                            // the left node becomes child of the new middle node
+                                            right_node.parent_id = Some(cast_ast_node_id);
+
+                                            // // DEBUG
+                                            // if self.debug {
+                                            //     println!("{}", cast_ast_node_id);
+                                            //     println!("{:?}", ast_node); // parent
+                                            //     println!("{:?}", cast_ast_node); // new middle
+                                            //     println!("{:?}", left_node); // child
+                                            // }
+
+                                            // clone parent, insert new LHS
+                                            let mut ast_node_clone = ast_node.clone();
+                                            ast_node_clone.lhs = Some(cast_ast_node_id);
+
+                                            // replace parent in hashmap
+                                            node_map.insert(ast_node_clone.id, ast_node_clone);
+                                            */
+
+
+
+
+
+/*
+                match target_type {
+
+                    DataType::DataTypeShort => {
+                    }
+
+                    DataType::DataTypeInt => {
+                        let dst_value_element: ValueElement
+                            = ValueElement::Variable(dest_var_name.clone());
+
+                        let mut truncate: Instruction = Instruction::new();
+                        truncate.instruction_type = InstructionType::Truncate;
+                        truncate.data_type = target_type;
+                        truncate.src = src_value_element;
+                        truncate.dst = dst_value_element;
+
+                        // append instruction to latest top-level element of the program
+                        let last = self.program.top_level.len() - 1;
+                        self.program.top_level[last].body.push(Box::new(truncate));
+                    }
+
+                    DataType::DataTypeLong => {
+
+                        let dst_value_element: ValueElement
+                            = ValueElement::Variable(dest_var_name.clone());
+
+                        let mut sign_extend: Instruction = Instruction::new();
+                        sign_extend.instruction_type = InstructionType::SignExtend;
+                        sign_extend.data_type = target_type;
+                        sign_extend.src = src_value_element;
+                        sign_extend.dst = dst_value_element;
+
+                        // append instruction to latest top-level element of the program
+                        let last = self.program.top_level.len() - 1;
+                        self.program.top_level[last].body.push(Box::new(sign_extend));
+                    }
+
+                    _ => {
+                        unimplemented!("[TackyVisitor::cast_handler()] TargetType: {}", target_type);
+                    }
+                }
+                */
+
+
+
+                /*
+                // create symbol table entry for temporary variable
+                let mut symbol_table_entry = SymbolTableEntry::new();
+                symbol_table_entry.name = dest_var_name.clone();
+                symbol_table_entry.initial_name = dest_var_name.clone();
+                symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
+                let temp = ast_node.get_analyzed_data_type();
+                symbol_table_entry.data_type = DataType::from_str(&target_type.clone().to_string()).expect("msg");
+
+                assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
+                self.symbol_table.borrow_mut().insert(dest_var_name.clone(), symbol_table_entry);
+                */
+
+                // AstNodeType::Operator => {
+            //     println!("ast_node: {:?}", ast_node);
+
+            //     match ast_node.operator_type {
+
+            //         AstNodeOperatorType::Decrement => {
+
+            //             let mut dec_instruction: Instruction = Instruction::new();
+            //             dec_instruction.instruction_type = InstructionType::Decrement;
+
+
+            //             // append instruction to latest top-level element of the program
+            //             let last = self.program.top_level.len() - 1;
+            //             self.program.top_level[last].body.push(Box::new(dec_instruction));
+
+            //         }
+
+            //         _ => {
+            //             todo!();
+            //         }
+
+            //     }
+
+            //     return ( ValueElement::Variable(dst_name.clone()), DataType::DataTypeUnknown );
+            // }

@@ -19,6 +19,7 @@ use crate::AstNodeType::FunctionDeclaration as ASTFunction;
 use crate::Instruction;
 
 use crate::common::data_type::DataType::DataTypeUnknown;
+use crate::common::data_type::get_common_type;
 use crate::common::struct_decl::StructDeclMember;
 use crate::common::symbol_table::SymbolTable;
 use crate::common::symbol_table::SymbolTableEntry;
@@ -126,9 +127,31 @@ impl TackyVisitor {
         t
     }
 
+    fn is_signed_type(&mut self, data_type: &DataType) -> bool {
+        match data_type {
+            DataType::DataTypeUnsignedChar |
+            DataType::DataTypeUnsignedShort |
+            DataType::DataTypeUnsignedInt |
+            DataType::DataTypeUnsignedLong  => {
+                return false;
+            }
+            _ => {
+                return true;
+            }
+        }
+    }
+
     fn declare_temporary_variable(&mut self,
         temp_var_name: &String,
         data_type: DataType)
+    {
+        self.declare_temporary_variable_ex(temp_var_name, data_type, true);
+    }
+
+    fn declare_temporary_variable_ex(&mut self,
+        temp_var_name: &String,
+        data_type: DataType,
+        insert_instruction: bool)
     {
         // create symbol table entry for temporary variable
         let mut symbol_table_entry = SymbolTableEntry::new();
@@ -142,20 +165,22 @@ impl TackyVisitor {
         assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
         self.symbol_table.borrow_mut().insert(temp_var_name.clone(), symbol_table_entry);
 
-        // create temporary variable to cast into
-        let mut dest_var_declaration: Instruction = Instruction::new();
-        dest_var_declaration.instruction_type = InstructionType::VariableDeclaration;
-        dest_var_declaration.data_type = data_type.clone();
-        dest_var_declaration.label = temp_var_name.clone();
+        if insert_instruction {
+            // create temporary variable to cast into
+            let mut dest_var_declaration: Instruction = Instruction::new();
+            dest_var_declaration.instruction_type = InstructionType::VariableDeclaration;
+            dest_var_declaration.data_type = data_type.clone();
+            dest_var_declaration.label = temp_var_name.clone();
 
-        // DEBUG
-        if self.debug {
-            println!("[TV] dest_var_declaration: {:?}", dest_var_declaration);
+            // DEBUG
+            if self.debug {
+                println!("[TV] dest_var_declaration: {:?}", dest_var_declaration);
+            }
+
+            // append instruction to latest top-level element of the program
+            let last = self.program.top_level.len() - 1;
+            self.program.top_level[last].body.push(Box::new(dest_var_declaration));
         }
-
-        // append instruction to latest top-level element of the program
-        let last = self.program.top_level.len() - 1;
-        self.program.top_level[last].body.push(Box::new(dest_var_declaration));
     }
 
     fn do_while_handler(&mut self,
@@ -252,15 +277,15 @@ impl TackyVisitor {
         ast_node: &AstNode,
         node_map: &mut Box<HashMap<usize, AstNode>>,
         continue_label: &str,
-        final_end_label: &str) -> ValueElement
+        final_end_label: &str) -> ( ValueElement, DataType )
     {
         // println!("{:?}", ast_node);
         // println!("End Cast");
 
         // DEBUG
-        if self.debug {
+        //if self.debug {
             println!("[tacky_visitor][AstNodeType::Cast] id: {}, {:?}", ast_node.id, ast_node);
-        }
+        //}
 
         let left_node_id = ast_node.lhs.unwrap();
         let left_node = node_map.get(&left_node_id).unwrap();
@@ -299,9 +324,9 @@ impl TackyVisitor {
             ValueElement::Variable(ref variable_name) => {
 
                 // DEBUG
-                println!("variable_name: '{}'", variable_name);
+                println!("[TackyVisitor] variable_name: '{}'", variable_name);
 
-                assert!(variable_name.len() > 0, "Need a variable name!");
+                assert!(variable_name.len() > 0, "[TackyVisitor] Need a variable name!");
 
                 // determine the type of the variable which is cast
                 let symbol_table_entry: SymbolTableEntry =
@@ -318,8 +343,8 @@ impl TackyVisitor {
                 let source_type = ast_node.src_data_type.clone();
                 let target_type = ast_node.dst_data_type.clone();
 
-                println!("source_type: {}", source_type);
-                println!("target_type: {}", target_type);
+                println!("[TackyVisitor] source_type: {}", source_type);
+                println!("[TackyVisitor] target_type: {}", target_type);
 
                 {
                     let ts = self.type_system.borrow_mut();
@@ -341,12 +366,13 @@ impl TackyVisitor {
 
                 // create new temporary variable name for the destination variable
                 let dest_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
-                self.declare_temporary_variable(&dest_var_name, DataType::DataTypeInt);
+                self.declare_temporary_variable_ex(&dest_var_name, DataType::DataTypeInt, false);
 
                 // create temporary variable to cast into
                 let mut dest_var_declaration: Instruction = Instruction::new();
                 dest_var_declaration.instruction_type = InstructionType::VariableDeclaration;
-                dest_var_declaration.data_type = target_type.clone();
+                //dest_var_declaration.data_type = target_type.clone();
+                dest_var_declaration.data_type = DataType::DataTypeInt;
                 dest_var_declaration.label = dest_var_name.clone();
 
                 // DEBUG
@@ -360,15 +386,17 @@ impl TackyVisitor {
 
                 if source_type == target_type {
 
-                    println!("source_type_size: {}", source_type_size);
-                    println!("target_type_size: {}", target_type_size);
+                    println!("[TackyVisitor] source_type_size: {}", source_type_size);
+                    println!("[TackyVisitor] target_type_size: {}", target_type_size);
 
-                    panic!("No need to cast between integer types of same size!");
-                    //println!("No need to cast between integer types of same size!");
+                    panic!("[TackyVisitor] No need to cast between integer types of same size!");
+                    //println!("[TackyVisitor] No need to cast between integer types of same size!");
 
                 } else {
 
                     if source_type_size > target_type_size {
+
+                        println!("[TackyVisitor] Truncate");
 
                         let dst_value_element: ValueElement
                             = ValueElement::Variable(dest_var_name.clone());
@@ -381,6 +409,9 @@ impl TackyVisitor {
 
                         truncate.src_data_type = source_type.clone();
                         truncate.dst_data_type = target_type.clone();
+
+                        assert_ne!(truncate.src_data_type, DataTypeUnknown);
+                        assert_ne!(truncate.dst_data_type, DataTypeUnknown);
 
                         // append instruction to latest top-level element of the program
                         let last = self.program.top_level.len() - 1;
@@ -417,14 +448,29 @@ impl TackyVisitor {
                                     smaller_type = target_type.clone();
                                 }
 
+                                println!("[TackyVisitor] Copy / Mov");
+
                                 let mut copy: Instruction = Instruction::new();
+
+                                // if self.is_signed_type(&target_type) {
+                                //     copy.instruction_type = InstructionType::SignExtend;
+                                // } else {
+                                //     copy.instruction_type = InstructionType::Copy;
+                                // }
+
                                 copy.instruction_type = InstructionType::Copy;
+
                                 copy.comment = String::from("    ; [TackyVisitor::cast_handler()] - copy");
                                 copy.data_type = smaller_type.clone();
                                 copy.src = src_value_element;
                                 copy.dst = dst_value_element;
+
                                 copy.src_data_type = source_type.clone();
                                 copy.dst_data_type = target_type.clone();
+
+                                assert_ne!(copy.src_data_type, DataTypeUnknown);
+                                assert_ne!(copy.dst_data_type, DataTypeUnknown);
+
                                 // append instruction to latest top-level element of the program
                                 let last = self.program.top_level.len() - 1;
                                 self.program.top_level[last].body.push(Box::new(copy));
@@ -437,6 +483,8 @@ impl TackyVisitor {
 
                                 let dst_value_element: ValueElement
                                     = ValueElement::Variable(dest_var_name.clone());
+
+                                println!("[TackyVisitor] SignExtend");
 
                                 let mut sign_extend: Instruction = Instruction::new();
                                 sign_extend.instruction_type = InstructionType::SignExtend;
@@ -457,12 +505,11 @@ impl TackyVisitor {
                     }
                 }
 
-                return ValueElement::Variable(dest_var_name.clone());
+                return ( ValueElement::Variable(dest_var_name.clone()), target_type );
             }
 
             ValueElement::Constant(ref constant_value) => {
-                // println!("constant_value: {}", constant_value);
-                return ValueElement::Constant(constant_value.clone());
+                return ( ValueElement::Constant(constant_value.clone()), ast_node.get_analyzed_data_type() );
             }
 
             _ => {
@@ -2941,10 +2988,16 @@ impl TackyVisitor {
                 // destination
                 binary_instruction.dst = ValueElement::Variable(dst_name.to_string());
 
-                // temp
+                let mut lhs_data_type: DataType = DataType::DataTypeUnknown;
+                let mut rhs_data_type: DataType = DataType::DataTypeUnknown;
 
                 // LHS - src 2
                 if let Some(lhs_id) = ast_node.lhs {
+
+                    // DEBUG
+                    if lhs_id == 46 {
+                        println!("[TackyVisitor] lhs_id: {}", lhs_id);
+                    }
 
                     // ADLON
 
@@ -2967,9 +3020,11 @@ impl TackyVisitor {
                         = self.visit(lhs_id, node_map, &temp_var_name,
                             &mut br_cnt, &continue_label, &final_end_label);
 
+                    lhs_data_type = data_type.clone();
+
                     // DEBUG
                     //if self.debug {
-                        println!("[TackyVisitor] Binary lhs_value_element: {:?}", lhs_value_element);
+                        println!("[TackyVisitor] Binary lhs_value_element: {:?}, data_type: {:?}", lhs_value_element, lhs_data_type);
                     //}
 
                     binary_instruction.src_2 = lhs_value_element;
@@ -2989,21 +3044,36 @@ impl TackyVisitor {
 
                     self.declare_temporary_variable(&temp_var_name, DataType::DataTypeInt);
 
+                    println!("rhs_id: {}", rhs_id);
+
+                    if rhs_id == 60 {
+                        println!("rhs_id: {}", rhs_id);
+                    }
+
                     // store RHS into temporary variable
                     let mut br_cnt = 0;
-                    let ( rhs_value_element, data_type)
-                        = self.visit(rhs_id, node_map, &temp_var_name, &mut br_cnt, &continue_label, &final_end_label);
+                    let ( rhs_value_element, data_type )
+                        = self.visit(rhs_id, node_map, &temp_var_name,
+                            &mut br_cnt, &continue_label, &final_end_label);
+
+                    assert_ne!(data_type, DataType::DataTypeUnknown, "[TackyVisitor] Need DataType!");
+
+                    rhs_data_type = data_type.clone();
 
                     // DEBUG
-                    if self.debug {
-                        println!("[TackyVisitor] Binary rhs_value_element: {:?}", rhs_value_element);
-                    }
+                    // if self.debug {
+                        println!("[TackyVisitor] Binary rhs_value_element: {:?}, rhs_data_type: {:?}", rhs_value_element, rhs_data_type);
+                    // }
 
                     binary_instruction.src = rhs_value_element;
                 }
 
+                assert_ne!(lhs_data_type, DataTypeUnknown, "{}", format!("lhs_id {:?} needs a type!", ast_node.lhs).as_str());
+                assert_ne!(rhs_data_type, DataTypeUnknown, "{}", format!("rhs_id {:?} needs a type!", ast_node.rhs).as_str());
+
                 // operator
                 if let Some(operator_id) = ast_node.operator {
+
                     let operator_ast_node = node_map.get(&operator_id).unwrap();
                     match operator_ast_node.operator_type {
 
@@ -3096,7 +3166,13 @@ impl TackyVisitor {
                 let symbol_table_entry = st.get(&dst_name).unwrap();
 
                 // use data type of destination
-                binary_instruction.data_type = symbol_table_entry.data_type;
+                //binary_instruction.data_type = symbol_table_entry.data_type;
+
+                // use common data type of LHS and RHS
+                // e.g. comparing a unsigned int to a unsigned int literal
+                // yields a boolean value
+                let dt = get_common_type(&lhs_data_type, &rhs_data_type);
+                binary_instruction.data_type = dt.clone();
 
                 // DEBUG
                 if self.debug {
@@ -3111,16 +3187,44 @@ impl TackyVisitor {
                 let last = self.program.top_level.len() - 1;
                 self.program.top_level[last].body.push(Box::new(binary_instruction));
 
-                return ( ValueElement::Variable(String::from(dst_name.to_string())), DataType::DataTypeUnknown );
+                return ( ValueElement::Variable(String::from(dst_name.to_string())), dt.clone() );
             }
 
-            AstNodeType::ConstInt |
-            AstNodeType::ConstLong |
-            AstNodeType::ConstUInt |
-            AstNodeType::ConstULong |
-            AstNodeType::ConstDouble |
+            AstNodeType::ConstInt => {
+                return (
+                    ValueElement::Constant(ast_node.string_val.clone()),
+                    DataType::DataTypeInt
+                );
+            }
+            AstNodeType::ConstLong => {
+                return (
+                    ValueElement::Constant(ast_node.string_val.clone()),
+                    DataType::DataTypeLong
+                );
+            }
+            AstNodeType::ConstUInt => {
+                return (
+                    ValueElement::Constant(ast_node.string_val.clone()),
+                    DataType::DataTypeUnsignedInt
+                );
+            }
+            AstNodeType::ConstULong => {
+                return (
+                    ValueElement::Constant(ast_node.string_val.clone()),
+                    DataType::DataTypeUnsignedLong
+                );
+            }
+            AstNodeType::ConstDouble => {
+                return (
+                    ValueElement::Constant(ast_node.string_val.clone()),
+                    DataType::DataTypeDouble
+                );
+            }
             AstNodeType::ConstChar => {
-                return ( ValueElement::Constant(ast_node.string_val.clone()), DataType::DataTypeUnknown );
+                return (
+                    ValueElement::Constant(ast_node.string_val.clone()),
+                    DataType::DataTypeChar
+                );
             }
 
             AstNodeType::Conditional | AstNodeType::If => {
@@ -3605,7 +3709,10 @@ impl TackyVisitor {
                     println!("[TV][AstNodeType::Identifier] variable_identifier: '{:?}'", variable_identifier);
                 }
 
-                return ( ValueElement::Variable(variable_identifier), DataType::DataTypeUnknown );
+                let st = self.symbol_table.borrow_mut();
+                let symbol_table_entry: SymbolTableEntry = st.get(&variable_identifier).unwrap();
+
+                return ( ValueElement::Variable(variable_identifier), symbol_table_entry.data_type );
             }
 
             AstNodeType::VariableDeclaration => {
@@ -3630,13 +3737,16 @@ impl TackyVisitor {
             }
 
             AstNodeType::Cast => {
-                let value_element
+
+                println!("ASTNODE: {:?}", ast_node);
+
+                let ( value_element, data_type )
                     = self.cast_handler(&ast_node, node_map,
                         &continue_label, &final_end_label);
 
-                println!("value_element: {:?}", value_element);
+                println!("[TackyVisitor] value_element: {:?}, data_type: {:?}", value_element, data_type);
 
-                return ( value_element, DataType::DataTypeUnknown );
+                return ( value_element, data_type );
             }
 
             AstNodeType::EmptyStatement => {
@@ -3686,14 +3796,16 @@ impl TackyVisitor {
                     = self.subscript_as_source(node_map, dst_name, &ast_node,
                         &continue_label, &final_end_label);
 
+                let dst_data_type = subscript_instruction.dst_data_type.clone();
+
                 println!("[TackyVisitor] src_data_type: {:?}", subscript_instruction.src_data_type);
-                println!("[TackyVisitor] dst_data_type: {:?}", subscript_instruction.dst_data_type);
+                println!("[TackyVisitor] dst_data_type: {:?}", dst_data_type);
 
                 // append instruction to latest top-level element of the program
                 let last = self.program.top_level.len() - 1;
                 self.program.top_level[last].body.push(Box::new(subscript_instruction));
 
-                return ( ValueElement::Variable(dst_name.clone()), DataType::DataTypeUnknown );
+                return ( ValueElement::Variable(dst_name.clone()), ast_node.get_analyzed_data_type() );
             }
 
             AstNodeType::Typedef => {
@@ -3914,89 +4026,3 @@ impl TackyVisitor {
         subscript_instruction
     }
 }
-
-
-
-/*
-                match target_type {
-
-                    DataType::DataTypeShort => {
-                    }
-
-                    DataType::DataTypeInt => {
-                        let dst_value_element: ValueElement
-                            = ValueElement::Variable(dest_var_name.clone());
-
-                        let mut truncate: Instruction = Instruction::new();
-                        truncate.instruction_type = InstructionType::Truncate;
-                        truncate.data_type = target_type;
-                        truncate.src = src_value_element;
-                        truncate.dst = dst_value_element;
-
-                        // append instruction to latest top-level element of the program
-                        let last = self.program.top_level.len() - 1;
-                        self.program.top_level[last].body.push(Box::new(truncate));
-                    }
-
-                    DataType::DataTypeLong => {
-
-                        let dst_value_element: ValueElement
-                            = ValueElement::Variable(dest_var_name.clone());
-
-                        let mut sign_extend: Instruction = Instruction::new();
-                        sign_extend.instruction_type = InstructionType::SignExtend;
-                        sign_extend.data_type = target_type;
-                        sign_extend.src = src_value_element;
-                        sign_extend.dst = dst_value_element;
-
-                        // append instruction to latest top-level element of the program
-                        let last = self.program.top_level.len() - 1;
-                        self.program.top_level[last].body.push(Box::new(sign_extend));
-                    }
-
-                    _ => {
-                        unimplemented!("[TackyVisitor::cast_handler()] TargetType: {}", target_type);
-                    }
-                }
-                */
-
-
-
-                /*
-                // create symbol table entry for temporary variable
-                let mut symbol_table_entry = SymbolTableEntry::new();
-                symbol_table_entry.name = dest_var_name.clone();
-                symbol_table_entry.initial_name = dest_var_name.clone();
-                symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
-                let temp = ast_node.get_analyzed_data_type();
-                symbol_table_entry.data_type = DataType::from_str(&target_type.clone().to_string()).expect("msg");
-
-                assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
-                self.symbol_table.borrow_mut().insert(dest_var_name.clone(), symbol_table_entry);
-                */
-
-                // AstNodeType::Operator => {
-            //     println!("ast_node: {:?}", ast_node);
-
-            //     match ast_node.operator_type {
-
-            //         AstNodeOperatorType::Decrement => {
-
-            //             let mut dec_instruction: Instruction = Instruction::new();
-            //             dec_instruction.instruction_type = InstructionType::Decrement;
-
-
-            //             // append instruction to latest top-level element of the program
-            //             let last = self.program.top_level.len() - 1;
-            //             self.program.top_level[last].body.push(Box::new(dec_instruction));
-
-            //         }
-
-            //         _ => {
-            //             todo!();
-            //         }
-
-            //     }
-
-            //     return ( ValueElement::Variable(dst_name.clone()), DataType::DataTypeUnknown );
-            // }

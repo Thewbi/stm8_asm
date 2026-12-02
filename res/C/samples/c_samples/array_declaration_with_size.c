@@ -1,3 +1,5 @@
+// res\C\samples\c_samples\array_declaration_with_size.c
+
 int main() {
     int arr[2] = { 64, 34 };
 

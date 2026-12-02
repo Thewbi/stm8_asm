@@ -86,7 +86,7 @@ impl FromStr for DataType {
             Ok(DataType::DataTypeUnsignedLong)
         } else if s == "unsigned long" {
             Ok(DataType::DataTypeUnsignedLong)
-        }  else if s == "float" {
+        } else if s == "float" {
             Ok(DataType::DataTypeFloat)
         } else if s == "double" {
             Ok(DataType::DataTypeDouble)
@@ -98,8 +98,7 @@ impl FromStr for DataType {
             Ok(DataType::DataTypeEnum(String::from("unknown")))
         } else if s == "_Bool" {
             Ok(DataType::DataTypeBool)
-        }
-         else {
+        } else {
             Err(format!("[DataType::FromStr] Can not parse '{}' into type", s).into())
         }
     }
@@ -249,6 +248,9 @@ impl DataType {
             DataType::DataTypeString => {
                 return SIZEOF_ADDRESS_X64;
             }
+
+            // DataType::DataTypeVoid => 0,
+
             _ => {
                 todo!("{}", self);
             }
@@ -301,4 +303,68 @@ impl DataType {
 
         align
     }
+}
+
+pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> DataType {
+
+    // DEBUG
+    // if self.debug {
+        println!("[TCV] LHS-Type: {}", lhs_data_type);
+        println!("[TCV] RHS-Type: {}", rhs_data_type);
+    // }
+
+    if matches!(lhs_data_type, DataType::DataTypeUnknown) {
+        println!("test");
+    }
+    if matches!(rhs_data_type, DataType::DataTypeUnknown) {
+        println!("test");
+    }
+
+    assert_ne!(*lhs_data_type, DataType::DataTypeUnknown, "[Common] LHS: Need Type!");
+    assert_ne!(*rhs_data_type, DataType::DataTypeUnknown, "[Common] RHS: Need Type!");
+
+    // DESCRIPTION:
+    //
+    // Nora Sandler, page 254
+    if lhs_data_type == rhs_data_type {
+        return lhs_data_type.clone();
+    }
+
+    // WBI: signed + unsigned = signed
+    if *lhs_data_type == DataType::DataTypeInt && *rhs_data_type == DataType::DataTypeUnsignedInt {
+        return DataType::DataTypeInt;
+    }
+    if *lhs_data_type == DataType::DataTypeUnsignedInt && *rhs_data_type == DataType::DataTypeInt {
+        return DataType::DataTypeInt;
+    }
+    if *lhs_data_type == DataType::DataTypeShort && *rhs_data_type == DataType::DataTypeChar {
+        return DataType::DataTypeShort;
+    }
+    if *lhs_data_type == DataType::DataTypeInt && *rhs_data_type == DataType::DataTypeChar {
+        return DataType::DataTypeInt;
+    }
+    if *lhs_data_type == DataType::DataTypeShort && *rhs_data_type == DataType::DataTypeInt {
+        return DataType::DataTypeShort;
+    }
+    if *lhs_data_type == DataType::DataTypeInt && *rhs_data_type == DataType::DataTypeShort {
+        return DataType::DataTypeInt;
+    }
+    if *lhs_data_type == DataType::DataTypeChar && *rhs_data_type == DataType::DataTypeInt {
+        return DataType::DataTypeInt;
+    }
+    if *lhs_data_type == DataType::DataTypeUnsignedChar && *rhs_data_type == DataType::DataTypeInt {
+        return DataType::DataTypeInt;
+    }
+    if *lhs_data_type == DataType::DataTypeUnsignedChar && *rhs_data_type == DataType::DataTypeUnsignedInt {
+        return DataType::DataTypeUnsignedInt;
+    }
+    if *lhs_data_type == DataType::DataTypeInt && *rhs_data_type == DataType::DataTypeUnsignedChar {
+        return DataType::DataTypeInt;
+    }
+    if *lhs_data_type == DataType::DataTypeUnsignedInt && *rhs_data_type == DataType::DataTypeShort {
+        return DataType::DataTypeUnsignedInt;
+    }
+
+    panic!("[TCV::get_common_type()] Unhandled: LHS-DataType: {} and RHS-DataType: {}",
+        lhs_data_type, rhs_data_type);
 }

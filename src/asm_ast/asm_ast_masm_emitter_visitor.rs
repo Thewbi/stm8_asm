@@ -85,13 +85,19 @@ impl AsmAstMasmEmitterVisitor {
                     if self.print_to_console {
                         print!("byte ptr [rbp+{}]", stack_val);
                     }
-                    format!("byte ptr [{}+{}]", register.to_string(), stack_val)
+                    //format!("byte ptr [{}+{}]", register.to_string(), stack_val)
+                    format!("byte ptr [{}]", register.to_string())
                 } else {
                     // DEBUG
                     if self.print_to_console {
                         print!("byte ptr [rbp{}]", stack_val);
                     }
-                    format!("byte ptr [{}{}]", register.to_string(), stack_val)
+                    //format!("byte ptr [{}{}]", register.to_string(), stack_val)
+                    if *stack_val < 0 {
+                        format!("byte ptr [{}{}]", register.to_string(), stack_val)
+                    } else {
+                        format!("byte ptr [{}+{}]", register.to_string(), stack_val)
+                    }
                 }
             }
 
@@ -117,13 +123,18 @@ impl AsmAstMasmEmitterVisitor {
                     if self.print_to_console {
                         print!("dword ptr [rbp+{}]", stack_val);
                     }
-                    format!("dword ptr [{}+{}]", register.to_string(), stack_val)
+                    //format!("dword ptr [{}+{}]", register.to_string(), stack_val)
+                    format!("dword ptr [{}]", register.to_string())
                 } else {
                     // DEBUG
                     if self.print_to_console {
                         print!("dword ptr [rbp{}]", stack_val);
                     }
-                    format!("dword ptr [{}+{}]", register.to_string(), stack_val)
+                    if *stack_val < 0 {
+                        format!("dword ptr [{}{}]", register.to_string(), stack_val)
+                    } else {
+                        format!("dword ptr [{}+{}]", register.to_string(), stack_val)
+                    }
                 }
             }
 
@@ -133,16 +144,19 @@ impl AsmAstMasmEmitterVisitor {
                     if self.print_to_console {
                         print!("qword ptr [rbp+{}]", stack_val);
                     }
-                    format!("qword ptr [{}+{}]", register.to_string(), stack_val)
+                    //format!("qword ptr [{}+{}]", register.to_string(), stack_val)
+                    format!("qword ptr [{}]", register.to_string())
                 } else {
                     // DEBUG
                     if self.print_to_console {
                         print!("qword ptr [rbp{}]", stack_val);
                     }
-                    if *stack_val == -112 {
-                        println!("test");
+                    //format!("qword ptr [{}+{}]", register.to_string(), stack_val)
+                    if *stack_val < 0 {
+                        format!("qword ptr [{}{}]", register.to_string(), stack_val)
+                    } else {
+                        format!("qword ptr [{}+{}]", register.to_string(), stack_val)
                     }
-                    format!("qword ptr [{}+{}]", register.to_string(), stack_val)
                 }
             }
 

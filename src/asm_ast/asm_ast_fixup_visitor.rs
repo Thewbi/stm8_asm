@@ -798,6 +798,10 @@ impl AsmAstFixupVisitor {
                 let mut temp_reg = AsmAstReg::R10;
                 match asm_ast_instruction.dst_data_type.clone() {
 
+                    DataType::DataTypeChar | DataType::DataTypeUnsignedChar => {
+                        temp_reg = AsmAstReg::R10B;
+                    }
+
                     DataType::DataTypeShort | DataType::DataTypeUnsignedShort => {
                         temp_reg = AsmAstReg::R10W;
                     }

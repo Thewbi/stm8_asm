@@ -191,15 +191,15 @@ impl VariableNamingSource {
 
     pub fn new_temp_var(&mut self) -> String {
 
-        let temp = self.VAR_COUNTER.fetch_add(1, Ordering::SeqCst);
+        let temp_var_id = self.VAR_COUNTER.fetch_add(1, Ordering::SeqCst);
 
-        // // DEBUG
-        // if temp == 7 {
-        //     println!("[VarnameMapEntry::new_temp_var] 7");
-        // }
+        // DEBUG
+        if temp_var_id == 298 {
+            println!("[VarnameMapEntry::new_temp_var] {}", &temp_var_id);
+        }
 
         let mut t = String::from("tmp.");
-        t.push_str(temp.to_string().as_str());
+        t.push_str(temp_var_id.to_string().as_str());
 
         t
     }

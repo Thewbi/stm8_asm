@@ -187,11 +187,13 @@ impl TackyToIntermediateAsmConversionVisitor {
         println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
         println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
 
-        if lhs_type == rhs_type {
-            return lhs_type.clone();
-        }
+        // if lhs_type == rhs_type {
+        //     return lhs_type.clone();
+        // }
 
-        panic!();
+        // panic!();
+
+        return self.get_larger_ast_asm_type(lhs_type, rhs_type);
     }
 
     pub fn get_smaller_ast_asm_type(&self,
@@ -205,6 +207,22 @@ impl TackyToIntermediateAsmConversionVisitor {
         let rhs_type_size = rhs_type.get_size_in_bytes();
 
         if lhs_type_size < rhs_type_size {
+            return lhs_type.clone();
+        }
+        return rhs_type.clone();
+    }
+
+    pub fn get_larger_ast_asm_type(&self,
+        lhs_type: &AstAstAssemblyType,
+        rhs_type: &AstAstAssemblyType) -> AstAstAssemblyType
+    {
+        println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
+        println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
+
+        let lhs_type_size = lhs_type.get_size_in_bytes();
+        let rhs_type_size = rhs_type.get_size_in_bytes();
+
+        if lhs_type_size > rhs_type_size {
             return lhs_type.clone();
         }
         return rhs_type.clone();
@@ -2034,8 +2052,20 @@ impl TackyToIntermediateAsmConversionVisitor {
     {
         println!("sign_extend_instruction: {:?}", sign_extend_instruction);
 
-        assert_ne!(sign_extend_instruction.src_data_type, DataType::DataTypeUnknown);
-        assert_ne!(sign_extend_instruction.dst_data_type, DataType::DataTypeUnknown);
+        assert_ne!(sign_extend_instruction.src_data_type, DataType::DataTypeUnknown, "Source needs a type!");
+        assert_ne!(sign_extend_instruction.dst_data_type, DataType::DataTypeUnknown, "Dest needs a type!");
+
+        let src_data_type_size = sign_extend_instruction.src_data_type.get_size(&self.type_system.borrow_mut());
+        let dst_data_type_size = sign_extend_instruction.dst_data_type.get_size(&self.type_system.borrow_mut());
+
+        println!("sign_extend_instruction: src-type: {:?} size: {}, dst-type: {:?} size: {}",
+            sign_extend_instruction.src_data_type, src_data_type_size,
+            sign_extend_instruction.dst_data_type, dst_data_type_size);
+
+        //assert_ne!(sign_extend_instruction.src_data_type, sign_extend_instruction.dst_data_type,
+        //    "Types need to differ in size for sign extend!");
+        assert_ne!(src_data_type_size, dst_data_type_size,
+            "Types need to differ in size for sign extend!");
 
         // DESCRIPTION
         //
@@ -2851,6 +2881,35 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function.body.push(Box::new(jump));
     }
 
+    fn convert_numeric_literal(&mut self,
+        tacky_instruction: &Instruction,
+        constant_value: &String,
+        asm_ast_instruction: &mut AsmAstInstruction) -> AsmAstOperand
+    {
+        match tacky_instruction.data_type {
+            DataType::DataTypeChar | DataType::DataTypeShort | DataType::DataTypeSignedShort | DataType::DataTypeInt | DataType::DataTypeSignedInt => {
+                let converted_value: i32
+                    = i32::from_str_radix(&constant_value, 10)
+                        .expect(format!("[T2IASM] Cannot parse: {:?}", constant_value).as_str());
+                AsmAstOperand {
+                    operand_type: AsmAstOperandType::Imm(converted_value)
+                }
+            }
+            DataType::DataTypeUnsignedChar | DataType::DataTypeUnsignedShort | DataType::DataTypeUnsignedInt => {
+                let converted_value: u32
+                    = u32::from_str_radix(&constant_value, 10)
+                        .expect(format!("[T2IASM] Cannot parse: {:?} into Requested target type: {:?}",
+                            constant_value, tacky_instruction.data_type).as_str());
+                AsmAstOperand {
+                    operand_type: AsmAstOperandType::UnsignedImm(converted_value)
+                }
+            }
+            _ => {
+                todo!("[T2IASM] Handle type: {}", tacky_instruction.data_type);
+            }
+        }
+    }
+
     pub fn visit_tacky_copy(&mut self,
         asm_ast_function: &mut AsmAstFunction,
         tacky_node_copy: &Instruction)
@@ -2895,13 +2954,14 @@ impl TackyToIntermediateAsmConversionVisitor {
         let mut mov: AsmAstInstruction = AsmAstInstruction::new();
         mov.instruction_type = AsmAstInstructionType::Mov;
         mov.comment = tacky_node_copy.comment.clone();
-
-        //mov.assembly_type = AstAstAssemblyType::Doubleword;
         mov.assembly_type = AstAstAssemblyType::from_data_type(&tacky_node_copy.data_type);
 
         match &tacky_node_copy.src {
+
             ValueElement::Constant(constant_value) => {
+
                 if constant_value.starts_with("'") {
+
                     let constant_value = rem_first_and_last(constant_value);
                     let char_constant_value: char = constant_value.chars().next().unwrap();
                     let converted_value: i32 = char_constant_value as i32;
@@ -2909,12 +2969,14 @@ impl TackyToIntermediateAsmConversionVisitor {
                         AsmAstOperand {
                             operand_type: AsmAstOperandType::Imm(converted_value)
                         };
+
                 } else {
-                    let converted_value = i32::from_str_radix(&constant_value, 10).expect("REASON");
-                    mov.src =
-                        AsmAstOperand {
-                            operand_type: AsmAstOperandType::Imm(converted_value)
-                        };
+
+                    println!("[T2IASM] Requested target type: {:?}", tacky_node_copy.data_type);
+
+                    mov.src = self.convert_numeric_literal(tacky_node_copy, constant_value, &mut mov);
+
+
                 }
             }
             ValueElement::Variable(variable_name) => {
@@ -3465,13 +3527,16 @@ impl TackyToIntermediateAsmConversionVisitor {
                     // check for string constant
                     todo!();
                 } else {
-                    // numeric constant
-                    let converted_value: i32
-                        = i32::from_str_radix(&constant_value, 10).expect("REASON");
-                    // why is dst used here?
-                    cmp.dst = AsmAstOperand {
-                        operand_type: AsmAstOperandType::Imm(converted_value)
-                    };
+                    // DEBUG
+                    println!("[T2IASM] Requested target type: {:?}", tacky_node_binary.data_type);
+                    cmp.dst = self.convert_numeric_literal(tacky_node_binary, constant_value, &mut cmp);
+                    // // numeric constant
+                    // let converted_value: i32
+                    //     = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                    // // why is dst used here?
+                    // cmp.dst = AsmAstOperand {
+                    //     operand_type: AsmAstOperandType::Imm(converted_value)
+                    // };
                     data_type_src = AstAstAssemblyType::from_data_type(&DataType::DataTypeInt);
                 }
             }

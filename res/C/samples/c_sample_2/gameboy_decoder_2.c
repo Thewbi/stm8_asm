@@ -60,7 +60,7 @@ int print_string(char* s)
     return 0;
 }
 
-void print_unsigned_char_numeric_decimal(unsigned char data)
+int print_unsigned_char_numeric_decimal(unsigned char data)
 {
     unsigned char buffer[3];
     int text_len = 0;
@@ -79,9 +79,11 @@ void print_unsigned_char_numeric_decimal(unsigned char data)
          int vv = temp + 48;
          putchar(vv);
     }
+
+    return 0;
 }
 
-void print_unsigned_char_numeric_hexadecimal(unsigned char data)
+int print_unsigned_char_numeric_hexadecimal(unsigned char data)
 {
     unsigned char buffer[3];
     buffer[0] = 0;
@@ -212,9 +214,11 @@ void print_unsigned_char_numeric_hexadecimal(unsigned char data)
         print_string("putchar vv ..."); putchar(13); putchar(10);
         putchar(vv);
     }
+
+    return 0;
 }
 
-void print_cpu_state(unsigned char A, unsigned char F, int PC)
+int print_cpu_state(unsigned char A, unsigned char F, int PC)
 {
     /*
     print_string("AF: ");
@@ -224,7 +228,7 @@ void print_cpu_state(unsigned char A, unsigned char F, int PC)
     putchar(10);
     */
 
-    /**/
+    /*
     print_string("PC: ");
     unsigned char pc_hi = 0x00;
     unsigned char pc_lo = 0x00;
@@ -234,12 +238,15 @@ void print_cpu_state(unsigned char A, unsigned char F, int PC)
     print_unsigned_char_numeric_hexadecimal(pc_lo);
     putchar(13);
     putchar(10);
+    */
 
-    /**/
+    /*
     print_string("--------------------------------");
     putchar(13);
     putchar(10);
+    */
 
+    return 0;
 }
 
 int CreateFileA(char* lpFileName,
@@ -279,28 +286,15 @@ int main() {
         3               // hTemplateFile
     );
 
-    //unsigned char buffer[BYTE_BUFFER_SIZE];
-    char buffer[BYTE_BUFFER_SIZE];
-
-    //unsigned char buffer = malloc(BYTE_BUFFER_SIZE);
-    //char buffer = malloc(BYTE_BUFFER_SIZE);
+    unsigned char buffer[BYTE_BUFFER_SIZE];
 
     ReadFile(
         file_handle,    // hFile - file handle
         buffer,         // lpBuffer - the buffer to store read data into
         BYTE_BUFFER_SIZE,  // nNumberOfBytesToRead
-        //1000,
         0,              // lpNumberOfBytesRead
         0               // lpOverlapped
     );
-
-    /*
-        int test = 0;
-        int i = 0;
-        for (i = 0; i < BYTE_BUFFER_SIZE; i++) {
-            test = buffer[i];
-        }
-    */
 
     unsigned char op_code = 0;
     int temp_addr = 0;
@@ -344,12 +338,12 @@ int main() {
     for (i = 0; i < 20; i++) {
 
         // DEBUG
-        print_cpu_state(A, F, PC);
+        //print_cpu_state(A, F, PC);
 
         op_code = buffer[PC];
 
         // DEBUG
-        print_unsigned_char_numeric_hexadecimal(op_code);
+        //print_unsigned_char_numeric_hexadecimal(op_code);
         putchar(13);
         putchar(10);
 
@@ -357,13 +351,13 @@ int main() {
         switch (op_code) {
 
             case 0x00:
-                //print_string("[NOP]");
+                print_string("[NOP]");
 
                 PC = PC + 1;
                 break;
 
             case 0x20:
-                //print_string("[JR]");
+                print_string("[JR] Jump Relative");
 
                 // page 123, 2 Bytes, 3 machine cycles (cc=true), 2 machine cycles (cc=false)
 
@@ -371,12 +365,13 @@ int main() {
                 // JR cc, e: Relative jump (conditional)
 
                 a_idx = PC + 1;
+                int xyz = 557;
                 char jump_offset = buffer[a_idx];
 
                 PC = PC + 2;
                 if (z_flag == 0) {
                     // DEBUG
-                    print_string("jump"); putchar(13); putchar(10);
+                    print_string(". Taking jump"); putchar(13); putchar(10);
 
                     PC = PC + jump_offset;
                 }
@@ -389,6 +384,8 @@ int main() {
                 break;
 
             case 0x21:
+                print_string("[LD] 0x21");
+
                 // page 41, 3 Bytes, 3 Cycle
                 // Encoding: opcode + LSB(nn) + MSB(nn)
                 // LD rr, nn: Load 16-bit register / register pair rr with immediate nn
@@ -408,6 +405,8 @@ int main() {
                 break;
 
             case 0x31: // 49dec
+                print_string("[LD] 0x31");
+
                 //print_string("[LD] 7.3 16-bit load instructions\n");
 
                 // 7.3 16-bit load instructions
@@ -430,6 +429,8 @@ int main() {
                 break;
 
             case 0xAF:
+                print_string("[XOR]");
+
                 // page 72, 1 Byte, 1 Cycle
                 //print_string("Wurst");
                 //print_unsigned_char_numeric_hexadecimal(0xAF);
@@ -445,7 +446,7 @@ int main() {
                 break;
 
             case 0xC3: // 195dec
-                //print_string("[JP] JP");
+                print_string("[JP] 0xC3");
 
                 temp_addr = 0;
 
@@ -473,6 +474,8 @@ int main() {
                 break;
 
             case 0xE0:
+                print_string("[LD] 0xE0");
+
                 // page 36, 2 bytes, 3 cycles
 
                 // The name load h of the operation is misleading!
@@ -497,7 +500,7 @@ int main() {
                 break;
 
             case 0xF0:
-                //print_string("[LDH] LDH A, (n): Load accumulator (direct 0xFF00+n)");
+                print_string("[LDH] LDH A, (n): Load accumulator (direct 0xFF00+n)");
 
                 //
                 // reads one byte (n) from memory
@@ -526,7 +529,7 @@ int main() {
                 break;
 
             case 0xF3: // 243dec
-                //print_string("[HALT] Halt system clock");
+                print_string("[HALT] Halt system clock");
 
                 // TODO: what does this mean "Halt system clock"
                 // what is the emulator supposed to do here?
@@ -535,7 +538,7 @@ int main() {
                 break;
 
             case 0xFE: // 254dec
-                //print_string("[CP] Compare (immediate)");
+                print_string("[CP] Compare (immediate)");
 
                 // CP n: Compare (immediate)
 
