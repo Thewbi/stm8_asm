@@ -2050,7 +2050,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function: &mut AsmAstFunction,
         sign_extend_instruction: &Instruction)
     {
-        println!("sign_extend_instruction: {:?}", sign_extend_instruction);
+        // println!("sign_extend_instruction: {:?}", sign_extend_instruction);
 
         assert_ne!(sign_extend_instruction.src_data_type, DataType::DataTypeUnknown, "Source needs a type!");
         assert_ne!(sign_extend_instruction.dst_data_type, DataType::DataTypeUnknown, "Dest needs a type!");
@@ -2058,12 +2058,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         let src_data_type_size = sign_extend_instruction.src_data_type.get_size(&self.type_system.borrow_mut());
         let dst_data_type_size = sign_extend_instruction.dst_data_type.get_size(&self.type_system.borrow_mut());
 
-        println!("sign_extend_instruction: src-type: {:?} size: {}, dst-type: {:?} size: {}",
-            sign_extend_instruction.src_data_type, src_data_type_size,
-            sign_extend_instruction.dst_data_type, dst_data_type_size);
+        // println!("sign_extend_instruction: src-type: {:?} size: {}, dst-type: {:?} size: {}",
+        //     sign_extend_instruction.src_data_type, src_data_type_size,
+        //     sign_extend_instruction.dst_data_type, dst_data_type_size);
 
-        //assert_ne!(sign_extend_instruction.src_data_type, sign_extend_instruction.dst_data_type,
-        //    "Types need to differ in size for sign extend!");
         assert_ne!(src_data_type_size, dst_data_type_size,
             "Types need to differ in size for sign extend!");
 
@@ -2074,12 +2072,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         let mut movsx: AsmAstInstruction = AsmAstInstruction::new();
         movsx.instruction_type = AsmAstInstructionType::Movsx;
 
-        // let mut src_data_type: DataType = DataType::DataTypeUnknown;
         match &sign_extend_instruction.src {
             ValueElement::Variable(var_name) => {
                 movsx.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
                 let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
-                // src_data_type = symbol_table_entry_option.expect(format!("No symbol for '{}' found in symbol table!\n", var_name).as_str()).data_type;
             }
             ValueElement::Constant(constant_value) => {
                 movsx.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
@@ -2092,14 +2088,11 @@ impl TackyToIntermediateAsmConversionVisitor {
         // let mut dst_data_type: DataType = DataType::DataTypeUnknown;
         match &sign_extend_instruction.dst {
             ValueElement::Variable(var_name) => {
-                println!("var_name: {:?}", var_name);
+                // println!("var_name: {:?}", var_name);
                 movsx.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
                 let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
                 let symbol_table_entry = symbol_table_entry_option.expect(format!("No symbol for '{}' found in symbol table!\n", var_name).as_str());
-
-                println!("symbol_table_entry: {:?}", symbol_table_entry);
-
-                // dst_data_type = symbol_table_entry.data_type;
+                // println!("symbol_table_entry: {:?}", symbol_table_entry);
             }
             ValueElement::Constant(constant_value) => {
                 movsx.dst = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
@@ -2140,8 +2133,8 @@ impl TackyToIntermediateAsmConversionVisitor {
         //assert_ne!(movsx.assembly_type, AstAstAssemblyType::Unknown);
 
         //println!("source_data_type: {:?}, destination_data_type: {:?}", src_data_type, dst_data_type);
-        println!("source_data_type: {:?}, destination_data_type: {:?}",
-            sign_extend_instruction.src_data_type, sign_extend_instruction.dst_data_type);
+        // println!("source_data_type: {:?}, destination_data_type: {:?}",
+        //     sign_extend_instruction.src_data_type, sign_extend_instruction.dst_data_type);
 
         // convert from data type to data type
         //movsx.src_data_type = src_data_type;

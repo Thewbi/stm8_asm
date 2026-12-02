@@ -307,18 +307,16 @@ impl DataType {
 
 pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> DataType {
 
-    // DEBUG
-    // if self.debug {
-        println!("[TCV] LHS-Type: {}", lhs_data_type);
-        println!("[TCV] RHS-Type: {}", rhs_data_type);
-    // }
+    //// DEBUG
+    //println!("[TCV] LHS-Type: {}", lhs_data_type);
+    //println!("[TCV] RHS-Type: {}", rhs_data_type);
 
-    if matches!(lhs_data_type, DataType::DataTypeUnknown) {
-        println!("test");
-    }
-    if matches!(rhs_data_type, DataType::DataTypeUnknown) {
-        println!("test");
-    }
+    //if matches!(lhs_data_type, DataType::DataTypeUnknown) {
+    //    println!("test");
+    //}
+    //if matches!(rhs_data_type, DataType::DataTypeUnknown) {
+    //    println!("test");
+    //}
 
     assert_ne!(*lhs_data_type, DataType::DataTypeUnknown, "[Common] LHS: Need Type!");
     assert_ne!(*rhs_data_type, DataType::DataTypeUnknown, "[Common] RHS: Need Type!");

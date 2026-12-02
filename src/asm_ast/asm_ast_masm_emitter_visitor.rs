@@ -1006,8 +1006,8 @@ impl AsmAstMasmEmitterVisitor {
                     }
                     AsmAstUnaryOperator::Not => {
 
-                        println!("[AsmAstMasmEmitterVisitor] asm_ast_instruction:{:?}",
-                            asm_ast_instruction);
+                        // println!("[AsmAstMasmEmitterVisitor] asm_ast_instruction:{:?}",
+                        //     asm_ast_instruction);
 
                         // https://stackoverflow.com/questions/13844115/how-are-booleans-notted-in-assembly
 

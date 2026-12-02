@@ -608,7 +608,7 @@ impl AsmAstFixupVisitor {
         }
 
         // DEBUG - output the stack frame layout
-        // if self.debug {
+        if self.debug {
             println!("[ASM AST FIXUP Visitor] stack_offset_map for function: '{}' --------------", &asm_ast_function.name);
             let mut index = 0;
             for (key, value) in self.stack_offset_map.clone().into_iter() {
@@ -642,7 +642,7 @@ impl AsmAstFixupVisitor {
                 index = index + 1;
             }
             println!("---------------------------------------------------------------------------------");
-        // }
+        }
 
         asm_ast_function.body = new_body;
     }
@@ -789,7 +789,7 @@ impl AsmAstFixupVisitor {
 
             AsmAstInstructionType::Movsx => {
 
-                println!("asm_ast_instruction: {:?}", asm_ast_instruction);
+                // println!("[AsmAstFixupVisitor] asm_ast_instruction: {:?}", asm_ast_instruction);
 
                 // destination: only a register is allowed!
 
@@ -841,14 +841,14 @@ impl AsmAstFixupVisitor {
                 //asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
                 asm_ast_instruction.dst = asm_ast_operand.clone();
 
-                println!("test: {:?}", asm_ast_instruction);
+                // println!("test: {:?}", asm_ast_instruction);
 
                 new_body.push(Box::new(asm_ast_instruction));
 
                 if asm_ast_operand != original_dst {
 
                     let mut mov_asm_ast_instruction: AsmAstInstruction = AsmAstInstruction::new();
-                    println!("test: {}", mov_asm_ast_instruction.id);
+                    // println!("test: {}", mov_asm_ast_instruction.id);
                     mov_asm_ast_instruction.instruction_type = AsmAstInstructionType::Mov;
                     // mov_asm_ast_instruction.assembly_type = AstAstAssemblyType::Word;
                     mov_asm_ast_instruction.assembly_type = AstAstAssemblyType::from_data_type(&dst_dt);
@@ -856,7 +856,7 @@ impl AsmAstFixupVisitor {
                     mov_asm_ast_instruction.src = asm_ast_operand.clone();
                     mov_asm_ast_instruction.dst = original_dst.clone();
                     mov_asm_ast_instruction.prevent_fix = true;
-                    println!("test: {:?}", mov_asm_ast_instruction);
+                    // println!("test: {:?}", mov_asm_ast_instruction);
 
                     new_body.push(Box::new(mov_asm_ast_instruction));
                 }

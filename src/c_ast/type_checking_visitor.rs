@@ -436,10 +436,10 @@ impl TypeCheckingVisitor {
         let mut ast_node = node_map.get(&ast_node_id).unwrap().clone();
 
         // DEBUG
-        // if self.debug {
+        if self.debug {
             println!("[TCV][AstNodeType::Expression] ------------------------------------------------");
             println!("{} {:?}", ast_node.id, ast_node);
-        // }
+        }
 
         // this is inserted because lower down the code creates addrOf nodes
         // But this is the case where an existing addrOf node enters the handler.
@@ -479,7 +479,10 @@ impl TypeCheckingVisitor {
             // retrieve AST node by id
             right_node = node_map.get(&right_node_id).unwrap().clone();
 
-            println!("[TCV] right node: {:?}", right_node);
+            // DEBUG
+            if self.debug {
+                println!("[TCV] right node: {:?}", right_node);
+            }
 
             /*
             // early out for simple data types - WHY?? this prevents casts!!!!
@@ -520,7 +523,7 @@ impl TypeCheckingVisitor {
                     return DataType::DataTypeInt;
                 }
                 AstNodeType::Unary => {
-                    println!("[TCV] ASTNode: {:?}", right_node);
+                    // println!("[TCV] ASTNode: {:?}", right_node);
                     return right_node.get_analyzed_data_type();
                 }
                 AstNodeType::Binary => {
@@ -1353,9 +1356,9 @@ impl TypeCheckingVisitor {
                 = self.visit(left_node_id, node_map, expected_return_data_type);
 
             // DEBUG
-            // if self.debug {
+            if self.debug {
                 println!("[TCV] LHS: analyzed_type: {:?}", analyzed_type);
-            // }
+            }
 
             let mut left_node = node_map.get(&left_node_id).unwrap().clone();
             let left_node_symbol_name = left_node.string_val.clone();
@@ -1405,9 +1408,9 @@ impl TypeCheckingVisitor {
             let analyzed_type = self.visit(right_node_id.clone(), node_map, expected_return_data_type);
 
             // DEBUG
-            // if self.debug {
+            if self.debug {
                 println!("[TCV] RHS: analyzed_type: {:?}", analyzed_type);
-            // }
+            }
 
             let mut right_node = node_map.get(&right_node_id).unwrap().clone();
             let right_node_symbol_name = right_node.string_val.clone();
@@ -1443,10 +1446,10 @@ impl TypeCheckingVisitor {
         }
 
         // DEBUG
-        // if self.debug {
+        if self.debug {
             println!("[TCV] Node_ID: {}, LHS-Type: {}", left_node_id_retrieved, lhs_type);
             println!("[TCV] Node_ID: {}, RHS-Type: {}", right_node_id_retrieved, rhs_type);
-        // }
+        }
 
         let common_data_type;
 
@@ -1463,9 +1466,9 @@ impl TypeCheckingVisitor {
                 common_data_type = get_common_type(&lhs_type, &rhs_type);
 
                 // DEBUG
-                // if self.debug {
+                if self.debug {
                     println!("[TCV] common_data_type: {}", common_data_type);
-                // }
+                }
 
                 ast_node.set_analyzed_data_type(common_data_type.clone());
 

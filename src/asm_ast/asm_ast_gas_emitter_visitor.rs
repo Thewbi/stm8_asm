@@ -70,7 +70,10 @@ impl AsmAstGASEmitterVisitor {
 
     #[allow(unreachable_code)] // still under development, so enums will be extended and the match should catch unhandled options so the catch-all case needs to stay even if it throws warnings
     #[allow(unreachable_patterns)] // still under development, so enums will be extended and the match should catch unhandled options so the catch-all case needs to stay even if it throws warnings
-    pub fn visit_asm_ast_instruction(&mut self, asm_ast_instruction: &AsmAstInstruction, stack_frame_size: i32) {
+    pub fn visit_asm_ast_instruction(&mut self,
+        asm_ast_instruction: &AsmAstInstruction,
+        stack_frame_size: i32)
+    {
         // println!("[AsmAstGASEmitterVisitor::visit_asm_ast_instruction()] instruction={:?}", asm_ast_instruction);
 
         match asm_ast_instruction.instruction_type {
