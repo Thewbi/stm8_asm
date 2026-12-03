@@ -63,6 +63,10 @@ int print_string(char* s)
 int print_unsigned_char_numeric_decimal(unsigned char data)
 {
     unsigned char buffer[3];
+    buffer[0] = 0;
+    buffer[1] = 0;
+    buffer[2] = 0;
+
     int text_len = 0;
     while (data > 0) {
         buffer[text_len] = data % 10;
@@ -350,21 +354,20 @@ int main() {
         op_code = buffer[PC];
 
         // DEBUG
-        //print_unsigned_char_numeric_hexadecimal(op_code);
-        //putchar(13);
-        //putchar(10);
+        print_unsigned_char_numeric_decimal(op_code); putchar(13); putchar(10);
+        //print_unsigned_char_numeric_hexadecimal(op_code); putchar(13); putchar(10);
 
         // https://meganesu.github.io/generate-gb-opcodes/
         switch (op_code) {
 
             case 0x00:
-                print_string("[NOP]"); putchar(13); putchar(10);
+                print_string("[NOP] 0x00"); putchar(13); putchar(10);
 
                 PC = PC + 1;
                 break;
 
             case 0x11:
-                print_string("[LD rr, nn]"); putchar(13); putchar(10);
+                print_string("[LD rr, nn] 0x11"); putchar(13); putchar(10);
 
                 // page 41, 3 Bytes, 3 machine cycles
 
@@ -388,7 +391,7 @@ int main() {
                 break;
 
             case 0x20:
-                print_string("[JR] Jump Relative"); putchar(13); putchar(10);
+                print_string("[JR] 0x20, Jump Relative"); putchar(13); putchar(10);
 
                 // page 123, 2 Bytes, 3 machine cycles (cc=true), 2 machine cycles (cc=false)
 
@@ -459,8 +462,19 @@ int main() {
                 PC = PC + 3;
                 break;
 
+            case 0x7B: // 123dec
+
+                print_string("[LD r, r*] 0x7B, TODO"); putchar(13); putchar(10);
+
+                // LD r, r': Load register (register)
+                // copy the 8 bit source register r' into the destination register r
+
+                // page 22, 1 byte, 1 cycle
+
+                break;
+
             case 0xAF:
-                print_string("[XOR]"); putchar(13); putchar(10);
+                print_string("[XOR] 0xAF"); putchar(13); putchar(10);
 
                 // page 72, 1 Byte, 1 Cycle
                 //print_string("Wurst");
@@ -505,20 +519,11 @@ int main() {
                 break;
 
             case 0xC5:
-                print_string("[PUSH BC] 0xC5"); putchar(13); putchar(10);
-                break;
-            case 0xD5:
-                print_string("[PUSH DE] 0xD5"); putchar(13); putchar(10);
-                break;
-            case 0xE5:
-                print_string("[PUSH HL] 0xE5"); putchar(13); putchar(10);
-                break;
-            case 0xF5:
-                print_string("[PUSH AF] 0xF5"); putchar(13); putchar(10);
+                print_string("[PUSH BC] 0xC5, TODO!"); putchar(13); putchar(10);
                 break;
 
             case 0xCD:
-                print_string("[CD] call function"); putchar(13); putchar(10);
+                print_string("[CD] 0xCD, call function"); putchar(13); putchar(10);
 
                 // page 125, 3 bytes, 6 cycles
 
@@ -543,6 +548,10 @@ int main() {
                 buffer[SP] = (PC >> 0) & 0xFF;
 
                 PC = temp_addr;
+                break;
+
+            case 0xD5:
+                print_string("[PUSH DE] 0xD5 - TODO!"); putchar(13); putchar(10);
                 break;
 
             case 0xE0:
@@ -571,8 +580,12 @@ int main() {
                 PC = PC + 2;
                 break;
 
+            case 0xE5:
+                print_string("[PUSH HL] 0xE5 - TODO"); putchar(13); putchar(10);
+                break;
+
             case 0xF0:
-                print_string("[LDH] LDH A, (n): Load accumulator (direct 0xFF00+n)"); putchar(13); putchar(10);
+                print_string("[LDH] 0xF0, LDH A, (n): Load accumulator (direct 0xFF00+n)"); putchar(13); putchar(10);
 
                 // 2 bytes, 3 cycles
 
@@ -603,7 +616,7 @@ int main() {
                 break;
 
             case 0xF3: // 243dec
-                print_string("[DI] Disable Interrupts, [HALT] Halt system clock"); putchar(13); putchar(10);
+                print_string("[DI] 0xF3, Disable Interrupts, [HALT] Halt system clock"); putchar(13); putchar(10);
 
                 // page 132, 1 byte, 1 cycle
 
@@ -613,8 +626,27 @@ int main() {
                 PC = PC + 1;
                 break;
 
+            case 0xF5:
+                print_string("[PUSH AF] 0xF5"); putchar(13); putchar(10);
+
+                // page 44, 1 byte, 4 cycles
+
+                // SP = SP - 1
+                // write_memory(addr=SP, data=msb(AF));
+                // SP = SP - 1
+                // write_memory(addr=SP, data=lsb(AF));
+
+                SP = SP - 1;
+                buffer[SP] = A;
+
+                SP = SP - 1;
+                buffer[SP] = F;
+
+                PC = PC + 1;
+                break;
+
             case 0xFE: // 254dec
-                print_string("[CP] Compare (immediate)"); putchar(13); putchar(10);
+                print_string("[CP] 0xFE, Compare (immediate)"); putchar(13); putchar(10);
 
                 // 2 cycles, 2 bytes
 
@@ -652,7 +684,7 @@ int main() {
 
             default:
                 print_string("Unknown"); putchar(13); putchar(10);
-                //print_unsigned_char_numeric_decimal(op_code); putchar(13); putchar(10);
+                print_unsigned_char_numeric_decimal(op_code); putchar(13); putchar(10);
                 //print_unsigned_char_numeric_hexadecimal(op_code); putchar(13); putchar(10);
                 break;
         }

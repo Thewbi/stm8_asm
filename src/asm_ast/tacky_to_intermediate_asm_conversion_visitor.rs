@@ -1194,6 +1194,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         // src is the literal value or variable to transfer into the array
         match &tacky_instruction_subscript.src {
+
             ValueElement::Variable(var_name) => {
                 // DEBUG
                 if self.debug {
@@ -1210,12 +1211,12 @@ impl TackyToIntermediateAsmConversionVisitor {
                 mov_4.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::ECX) };
                 assert_ne!(mov_4.assembly_type, AsmAstAssemblyType::Unknown);
                 asm_ast_function.body.push(Box::new(mov_4));
+
                 mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::ECX) };
             }
+
             ValueElement::Constant(constant_value) => {
-
                 // println!("constant_value: '{}'", constant_value);
-
                 if constant_value.starts_with("'") {
                     let constant_value = rem_first_and_last(constant_value);
                     let char_constant_value: char = constant_value.chars().next().unwrap();
@@ -3729,15 +3730,16 @@ impl TackyToIntermediateAsmConversionVisitor {
         instruction_type: &AsmAstInstructionType)
     {
         // DEBUG
-        if self.debug {
+        // if self.debug {
             println!("[AsmAstConversionVisitor::visit_tacky_binary_division()]");
             println!("instruction_type: {:?}", instruction_type);
             println!("instruction_binary: {:?}", instruction_binary);
-        }
+        // }
 
         let mut dst_data_type: DataType = DataType::DataTypeUnknown;
 
-        match &instruction_binary.src_2 {
+        // match &instruction_binary.src_2 {
+        match &instruction_binary.dst {
 
             ValueElement::Variable(variable_name) => {
 
@@ -3748,17 +3750,19 @@ impl TackyToIntermediateAsmConversionVisitor {
                 let symbol_table_entry = symbol_tbl.retrieve(&variable_name);
                 dst_data_type = symbol_table_entry.data_type;
 
-                // DEBUG
-                if self.debug {
-                    println!("[TACKY_VISITOR] dst_data_type: {}", &dst_data_type);
-                    println!("[TACKY_VISITOR] unsigned char");
-                }
+
             }
 
             _ => {
                 panic!();
             }
         }
+
+
+        // DEBUG
+        // if self.debug {
+            println!("[TACKY_VISITOR] dst_data_type: {}", &dst_data_type);
+        // }
 
         //
         // MOV, Nora Sandler, page 63
@@ -3831,37 +3835,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                 }
                 let symbol_table_entry = symbol_tbl.retrieve(&variable_name);
                 let dst_data_type = symbol_table_entry.data_type;
-
-                //idiv.assembly_type = AsmAstAssemblyType::from_data_type(&dst_data_type);
-
-                // let mut unsigned = false;
-
-                // match idiv.assembly_type {
-                //     AsmAstAssemblyType::Byte |
-                //     AsmAstAssemblyType::Word |
-                //     AsmAstAssemblyType::Doubleword |
-                //     AsmAstAssemblyType::Quadword => {
-                //          unsigned = false;
-                //     }
-                //     AsmAstAssemblyType::UnsignedByte |
-                //     AsmAstAssemblyType::UnsignedWord |
-                //     AsmAstAssemblyType::UnsignedDoubleword |
-                //     AsmAstAssemblyType::UnsignedQuadword => {
-                //          unsigned = true;
-                //     }
-                //     _ => {
-                //         panic!();
-                //     }
-                // }
-
-                // if unsigned {
-                //     if instruction_type == AsmAstInstructionType::Div {
-                //         idiv.instruction_type = AsmAstInstructionType::UnsignedDiv
-                //     }
-                // }
-
-                // // for signed use idiv, for unsigned use div
-                // idiv.instruction_type = instruction_type.clone();
             }
             _ => {
                 panic!("{}", format!("Unhandled InstructionType {:?}!\n", instruction_binary.dst).as_str());
@@ -3884,8 +3857,9 @@ impl TackyToIntermediateAsmConversionVisitor {
         mov.instruction_type = AsmAstInstructionType::Mov;
 
         // the last move needs to move the data into the target/destination data type
-        mov.assembly_type = AsmAstAssemblyType::from_data_type(&instruction_binary.data_type);
-
+        //mov.assembly_type = AsmAstAssemblyType::from_data_type(&instruction_binary.data_type);
+        //mov.assembly_type = AsmAstAssemblyType::from_data_type(&DataType::DataTypeUnsignedChar);
+        mov.assembly_type = AsmAstAssemblyType::from_data_type(&dst_data_type);
         match instruction_type {
             AsmAstInstructionType::Div => {
                 mov.src = AsmAstOperand{ operand_type: AsmAstOperandType::Reg(AsmAstReg::AX) };

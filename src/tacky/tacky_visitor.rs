@@ -18,7 +18,6 @@ use crate::AstNodeType::FunctionDeclaration as ASTFunction;
 
 use crate::Instruction;
 
-use crate::common::data_type::DataType::DataTypeUnknown;
 use crate::common::data_type::get_common_type;
 use crate::common::struct_decl::StructDeclMember;
 use crate::common::symbol_table::SymbolTable;
@@ -496,8 +495,8 @@ impl TackyVisitor {
                         truncate.src_data_type = source_type.clone();
                         truncate.dst_data_type = target_type.clone();
 
-                        assert_ne!(truncate.src_data_type, DataTypeUnknown);
-                        assert_ne!(truncate.dst_data_type, DataTypeUnknown);
+                        assert_ne!(truncate.src_data_type, DataType::DataTypeUnknown);
+                        assert_ne!(truncate.dst_data_type, DataType::DataTypeUnknown);
 
                         // append instruction to latest top-level element of the program
                         let last = self.program.top_level.len() - 1;
@@ -554,8 +553,8 @@ impl TackyVisitor {
                                 copy.src_data_type = source_type.clone();
                                 copy.dst_data_type = target_type.clone();
 
-                                assert_ne!(copy.src_data_type, DataTypeUnknown);
-                                assert_ne!(copy.dst_data_type, DataTypeUnknown);
+                                assert_ne!(copy.src_data_type, DataType::DataTypeUnknown);
+                                assert_ne!(copy.dst_data_type, DataType::DataTypeUnknown);
 
                                 // append instruction to latest top-level element of the program
                                 let last = self.program.top_level.len() - 1;
@@ -1378,7 +1377,7 @@ impl TackyVisitor {
 
             parameter_data_types.push(argument.data_type.clone());
 
-            if argument.data_type == DataTypeUnknown {
+            if argument.data_type == DataType::DataTypeUnknown {
                 // parameter data type
                 if let Some(right_node_id) = param_ast_node.rhs {
 
@@ -1495,13 +1494,19 @@ impl TackyVisitor {
 
             AstNodeOperatorType::Assignment => {
                 // DEBUG
-                if self.debug {
+                // if self.debug {
                     println!("");
-                    println!("Assignment +++++++++++++++++++++++++++");
-                    println!("Assignment: {:?}", ast_node);
-                    println!("Assignment ---------------------------");
+                    println!("[TackyVisitor::Expresssion] Assignment +++++++++++++++++++++++++++");
+                    println!("[TackyVisitor::Expresssion] Assignment: {:?}", ast_node);
+                    println!("[TackyVisitor::Expresssion] Assignment ---------------------------");
                     println!("");
+                // }
+
+                if ast_node.id == 70 {
+                    println!("[TackyVisitor::Expresssion] test");
                 }
+
+                let mut destination_type: DataType = DataType::DataTypeUnknown;
 
                 // LHS can be
                 // - a variable
@@ -1509,8 +1514,13 @@ impl TackyVisitor {
                 // - an array subscript
                 if let Some(lhs_subnode_id) = ast_node.lhs {
 
-                    let lhs_sub = node_map.get(&lhs_subnode_id).unwrap().clone();
-                    match lhs_sub.node_type {
+                    let lhs_sub_ast_node = node_map.get(&lhs_subnode_id).unwrap().clone();
+
+                    println!("lhs_sub_ast_node: {:?}", lhs_sub_ast_node);
+
+                    destination_type = lhs_sub_ast_node.get_analyzed_data_type();
+
+                    match lhs_sub_ast_node.node_type {
 
                         AstNodeType::Subscript => {
                             let instruction = self.subscript_as_destination(node_map, &ast_node,
@@ -1526,24 +1536,24 @@ impl TackyVisitor {
 
                             let mut copy_instruction: Instruction = Instruction::new();
 
-                            match lhs_sub.node_type {
+                            match lhs_sub_ast_node.node_type {
 
                                 AstNodeType::Dot | AstNodeType::Arrow => {
                                     copy_instruction.instruction_type = InstructionType::CopyToOffset;
                                     let value_element
-                                        = self.ast_node_to_copy_from_offset_instruction(&lhs_sub,
+                                        = self.ast_node_to_copy_from_offset_instruction(&lhs_sub_ast_node,
                                             node_map,
                                             &mut copy_instruction);
                                     copy_instruction.dst = value_element;
                                 }
 
                                 _ => {
-                                    dst_name = lhs_sub.string_val.clone();
+                                    dst_name = lhs_sub_ast_node.string_val.clone();
 
                                     // ASSERT: needs a name
                                     assert!(dst_name.len() != 0,
                                         "[ERR] [tacky_visitor::Assignment]
-                                        No name discovered in Node: {} for destination!", lhs_sub.id);
+                                        No name discovered in Node: {} for destination!", lhs_sub_ast_node.id);
 
                                     // Copy - this is new for the init part of for loops!
                                     copy_instruction.instruction_type = InstructionType::Copy;
@@ -1635,7 +1645,7 @@ impl TackyVisitor {
                                         // ASSERT: needs a name
                                         assert!(dst_name.len() != 0,
                                             "[ERR] [tacky_visitor::Assignment]
-                                            No name discovered in Node: {} for destination!", lhs_sub.id);
+                                            No name discovered in Node: {} for destination!", lhs_sub_ast_node.id);
 
                                         let mut br_cnt = 0;
 
@@ -1766,7 +1776,7 @@ impl TackyVisitor {
                                 let data_type = DataType::DataTypeUnsignedLong;
                                 // let data_type = DataType::DataTypeUnknown;
 
-                                assert_ne!(data_type, DataTypeUnknown, "Needs type!");
+                                assert_ne!(data_type, DataType::DataTypeUnknown, "Needs type!");
 
                                 // DEBUG
                                 if self.debug {
@@ -3243,6 +3253,8 @@ impl TackyVisitor {
 
             AstNodeType::Binary => {
 
+                println!("ast_node: {:?}", ast_node);
+
                 let mut binary_instruction: Instruction = Instruction::new();
                 binary_instruction.instruction_type = InstructionType::Binary;
 
@@ -3328,8 +3340,8 @@ impl TackyVisitor {
                     binary_instruction.src = rhs_value_element;
                 }
 
-                assert_ne!(lhs_data_type, DataTypeUnknown, "{}", format!("lhs_id {:?} needs a type!", ast_node.lhs).as_str());
-                assert_ne!(rhs_data_type, DataTypeUnknown, "{}", format!("rhs_id {:?} needs a type!", ast_node.rhs).as_str());
+                assert_ne!(lhs_data_type, DataType::DataTypeUnknown, "{}", format!("lhs_id {:?} needs a type!", ast_node.lhs).as_str());
+                assert_ne!(rhs_data_type, DataType::DataTypeUnknown, "{}", format!("rhs_id {:?} needs a type!", ast_node.rhs).as_str());
 
                 // operator
                 if let Some(operator_id) = ast_node.operator {
@@ -3422,17 +3434,25 @@ impl TackyVisitor {
                 //let ts = self.type_system.borrow_mut();
                 //let dest_data_type = ts.get(dst_name).unwrap().clone();
 
-                let st = self.symbol_table.borrow_mut();
-                let symbol_table_entry = st.get(&dst_name).unwrap();
+                let symbol_table = self.symbol_table.borrow_mut();
+                let symbol_table_entry = symbol_table.get(&dst_name).unwrap();
+
+                println!("[TackyVisitor: dst-symbol_table_entry: {:?}]", symbol_table_entry);
 
                 // use data type of destination
                 //binary_instruction.data_type = symbol_table_entry.data_type;
 
+                println!("[TackyVisitor] lhs_data_type: {}", lhs_data_type);
+                println!("[TackyVisitor] rhs_data_type: {}", rhs_data_type);
+
                 // use common data type of LHS and RHS
                 // e.g. comparing a unsigned int to a unsigned int literal
                 // yields a boolean value
-                let dt = get_common_type(&lhs_data_type, &rhs_data_type);
-                binary_instruction.data_type = dt.clone();
+                let data_type = get_common_type(&lhs_data_type, &rhs_data_type);
+
+                println!("[TackyVisitor] result data_type: {}", data_type);
+
+                binary_instruction.data_type = data_type.clone();
 
                 // DEBUG
                 if self.debug {
@@ -3447,7 +3467,7 @@ impl TackyVisitor {
                 let last = self.program.top_level.len() - 1;
                 self.program.top_level[last].body.push(Box::new(binary_instruction));
 
-                return ( ValueElement::Variable(String::from(dst_name.to_string())), dt.clone() );
+                return ( ValueElement::Variable(String::from(dst_name.to_string())), data_type.clone() );
             }
 
             AstNodeType::ConstInt => {
@@ -3998,7 +4018,7 @@ impl TackyVisitor {
             println!("{:?}", subscript_instruction);
         }
 
-        assert_ne!(subscript_instruction.data_type, DataTypeUnknown);
+        assert_ne!(subscript_instruction.data_type, DataType::DataTypeUnknown);
 
         subscript_instruction
     }
@@ -4028,11 +4048,11 @@ impl TackyVisitor {
         self.declare_temporary_variable(&dst_name, DataType::DataTypeInt);
 
         let mut branch_counter = 0usize;
-        let ( lhs_value_element, data_type )
+        let ( rhs_value_element, data_type )
             = self.visit(rhs_node_id, node_map, &dst_name, &mut branch_counter,
                 continue_label, final_end_label);
 
-        subscript_instruction.src = lhs_value_element;
+        subscript_instruction.src = rhs_value_element;
 
         //
         // dst - LHS is the node of the subscript
