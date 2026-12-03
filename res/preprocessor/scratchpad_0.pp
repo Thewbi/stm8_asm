@@ -62,6 +62,12 @@ int print_string(char* s)
 
 int print_unsigned_char_numeric_decimal(unsigned char data)
 {
+    //if (data == 0) {
+    //    int vv = 48;
+    //    putchar(vv);
+    //    return 0;
+    //}
+
     unsigned char buffer[3];
     buffer[0] = 0;
     buffer[1] = 0;
@@ -87,141 +93,106 @@ int print_unsigned_char_numeric_decimal(unsigned char data)
     return 0;
 }
 
+/**/
 int print_unsigned_char_numeric_hexadecimal(unsigned char data)
 {
+    if (data == 0) {
+        putchar('0');
+        putchar('x');
+        putchar('0');
+        putchar('0');
+        return 0;
+    }
     unsigned char buffer[3];
     buffer[0] = 0;
     buffer[1] = 0;
     buffer[2] = 0;
 
-    //if ((buffer[0] == 0) && (buffer[1] == 0) && (buffer[2] == 0)) {
-    //    print_string("Buffer initialized!"); putchar(13); putchar(10);
-    //} else {
-    //    print_string("Buffer NOT initialized!"); putchar(13); putchar(10);
-    //    return 0;
-    //}
-
-    //unsigned char data = 1; // 0x01
-    //unsigned char data = 11; // 0x0B
-    //unsigned char data = 15; // 0x0F
-    //unsigned char data = 16; // 0x10
-    //unsigned char data = 17; // 0x11
-    //unsigned char data = 64; // 0x40
-    //unsigned char data = 127; // 0x7F
-    //unsigned char data = 128; // 0x80
-    //unsigned char data = 168; // 0xA8
-    //unsigned char data = 255; // 0xFF
-
-    unsigned char remainder = 0;
-    unsigned char quotient = 0;
-
     int text_len = 0;
-    //while (data > 0) {
-    while (data != 0) {
-
-        //print_string("Next iteration!"); putchar(13); putchar(10);
-
-        //int x = 559;
-
-        remainder = data % 16;
-
-        //if (remainder == 0x0F) {
-        //    print_string("Remainder OK!"); putchar(13); putchar(10);
-        //}
-
-        buffer[text_len] = remainder;
-
-        //int y = 123;
-
-        data = data / 16;
-        //data = data >> 4;
-
-        //if (data == 0x0F) {
-        //    print_string("Quotient 0x0F!"); putchar(13); putchar(10);
-        //}
-        //if (data == 0x00) {
-        //    print_string("Quotient 0x00!"); putchar(13); putchar(10);
-        //}
-
+    while (data > 0) {
+        buffer[text_len] = data % 16;
         text_len = text_len + 1;
-
+        data = data / 16;
         if (data == 0) {
-            //print_string("Div Iteration Break!"); putchar(13); putchar(10);
             break;
         }
     }
-
-    //print_string("Div iteration done!"); putchar(13); putchar(10);
-
-    //if (text_len == 0) {
-    //    print_string("text_len == 0"); putchar(13); putchar(10);
-    //} else if (text_len == 1) {
-    //    print_string("text_len == 1"); putchar(13); putchar(10);
-    //} else if (text_len == 2) {
-    //    print_string("text_len == 2"); putchar(13); putchar(10);
-    //} else if (text_len == 3) {
-    //    print_string("text_len == 3"); putchar(13); putchar(10);
-    //}
-
-    //print_string("Printing starts ..."); putchar(13); putchar(10);
-
-    int vv = 0;
-
-    // in reverse order, walk through the buffer
+    putchar('0');
+    putchar('x');
+    text_len = text_len - 1;
     int i = 0;
-    for (i = text_len; i > 0; i--) {
+    for (i = text_len; i >= 0; i--) {
+         int temp = buffer[i];
 
-        //print_string("Printing iteration ..."); putchar(13); putchar(10);
+         //int vv = temp + 48;
+         //putchar(vv);
 
-        //if (i == 0) {
-        //    print_string("i == 0"); putchar(13); putchar(10);
-        //} else if (i == 1) {
-        //    print_string("i == 1"); putchar(13); putchar(10);
-        //} else if (i == 2) {
-        //    print_string("i == 2"); putchar(13); putchar(10);
-        //} else if (i == 3) {
-        //    print_string("i == 3"); putchar(13); putchar(10);
-        //}
+         //if (temp < 10) {
+         //   putchar('a');
+         //} else {
+         //   putchar('b');
+         //}
 
-        // retrieve the number to output
-        //int z = 765;
-        int j = i - 1;
-        unsigned char char_data = buffer[j];
-        vv = 0;
+         switch (temp) {
+            case 0: putchar('0'); break;
+            case 1: putchar('1'); break;
+            case 2: putchar('2'); break;
+            case 3: putchar('3'); break;
+            case 4: putchar('4'); break;
+            case 5: putchar('5'); break;
+            case 6: putchar('6'); break;
+            case 7: putchar('7'); break;
+            case 8: putchar('8'); break;
+            case 9: putchar('9'); break;
+            case 10: putchar('A'); break;
+            case 11: putchar('B'); break;
+            case 12: putchar('C'); break;
+            case 13: putchar('D'); break;
+            case 14: putchar('E'); break;
+            case 15: putchar('F'); break;
+            default: break;
+         }
 
-        // convert decimal number to hex digit
-        if ((char_data >= 0) && (char_data <= 9)) {
-
-            //print_string("option A"); putchar(13); putchar(10);
-
-            vv = char_data + 48;
-
-        } else if ((char_data >= 10) && (char_data <= 15)) {
-
-            // 65 is the ASCII code for 'A'
-            // As we want to map the number 10 to 'A'
-            // first subtract 10 to arrive at an offset from zero,
-            // then add 65 to arrive at an offset from 'A'
-
-            //vv = char_data - 10 + 65; // this does not work!
-
-            //print_string("option B"); putchar(13); putchar(10);
-
-            vv = char_data + 55; // this works!
-
-        } else {
-
-            //print_string("option C"); putchar(13); putchar(10);
-
-        }
-
-        //print_string("putchar vv ..."); putchar(13); putchar(10);
-
-        putchar(vv);
+/*
+         if (temp == 0) {
+            putchar('0');
+         } else if (temp == 1) {
+            putchar('1');
+         } else if (temp == 2) {
+            putchar('2');
+         } else if (temp == 3) {
+            putchar('3');
+         } else if (temp == 4) {
+            putchar('4');
+         } else if (temp == 5) {
+            putchar('5');
+         } else if (temp == 6) {
+            putchar('6');
+         } else if (temp == 7) {
+            putchar('7');
+         } else if (temp == 8) {
+            putchar('8');
+         } else if (temp == 9) {
+            putchar('9');
+         } else if (temp == 10) {
+            putchar('A');
+         } else if (temp == 11) {
+            putchar('B');
+         } else if (temp == 12) {
+            putchar('C');
+         } else if (temp == 13) {
+            putchar('D');
+         } else if (temp == 14) {
+            putchar('E');
+         } else if (temp == 15) {
+            putchar('F');
+         }
+*/
     }
 
     return 0;
 }
+
 
 int print_cpu_state(unsigned char A, unsigned char F, int PC)
 {
@@ -342,6 +313,8 @@ int main() {
 
     for (i = 0; i < 30; i++) {
 
+        print_string("-----------------------------------------------"); putchar(13); putchar(10);
+
         // DEBUG
         //print_cpu_state(A, F, PC);
 
@@ -354,8 +327,9 @@ int main() {
         op_code = buffer[PC];
 
         // DEBUG
-        print_unsigned_char_numeric_decimal(op_code); putchar(13); putchar(10);
-        //print_unsigned_char_numeric_hexadecimal(op_code); putchar(13); putchar(10);
+        print_string("op_code: ");
+        //print_unsigned_char_numeric_decimal(op_code); putchar(13); putchar(10);
+        print_unsigned_char_numeric_hexadecimal(op_code); putchar(13); putchar(10);
 
         // https://meganesu.github.io/generate-gb-opcodes/
         switch (op_code) {
