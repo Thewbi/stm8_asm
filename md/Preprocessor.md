@@ -472,6 +472,75 @@ When a #if symbol is detected in the token stream,
 
 ### Parsing pragma PPI
 
+The preprocessor parser handles pragmas in it's process() method.
+The idea is that the preprocessor parser first needs to enter the
+PreprocessorOperatingMode::Pragma because it starts out in
+PreprocessorOperatingMode::Normal. Once in PreprocessorOperatingMode::Pragma
+it executes code to handle the pragma.
+
+First, the preprocessor is in PreprocessorOperatingMode::Normal.
+
+```
+match preprocessor_operating_mode {
+
+    PreprocessorOperatingMode::Normal => {
+        ...
+```
+It will consume a ```#pragma``` token in Normal-Mode.
+
+Inside the handler for PreprocessorOperatingMode::Normal in process()
+it matches the consumed token's id to ```PP_PRAGMA_TOKEN_ID``` and
+if it has a match, it changes the parser mode to PreprocessorOperatingMode::Pragma.
+
+```
+// Pragma
+//
+//
+PP_PRAGMA_TOKEN_ID => {
+    preprocessor_operating_mode = PreprocessorOperatingMode::Pragma;
+}
+```
+
+At this point the '#pragma' token is consumed and the parser mode has been
+set to PreprocessorOperatingMode::Pragma.
+
+The next token is consumed by the preprocessor parser. Because the mode
+is PreprocessorOperatingMode::Pragma, the pragma handler now has to handle
+that token.
+
+```
+match preprocessor_operating_mode {
+
+    ...
+
+    PreprocessorOperatingMode::Pragma => {
+        ...
+```
+
+As a sidenote, the preprocessor parser leaves pragma mode and enters normal mode
+if it parses a newline character since preprocessor directives are only a single
+line (except when using the \ concatenation operator to combine two lines.)
+
+Imagine the pragma-directive ```#pragma pack (1)```
+
+This pragma makes the pragma-handler see to following sequence of token:
+
+```
+Token { token_id: 46, text: " ", terminal: WHITESPACE }
+Token { token_id: 500, text: "pack", terminal: IDENTIFIER }
+Token { token_id: 46, text: " ", terminal: WHITESPACE }
+Token { token_id: 28, text: "(", terminal: OPENING_BRACKET }
+Token { token_id: 600, text: "1", terminal: NUMERIC }
+Token { token_id: 29, text: ")", terminal: CLOSING_BRACKET }
+Token { token_id: 47, text: "\r\n", terminal: NEWLINE }
+```
+
+
+
+It does so when it sees
+
+preprocessor_operating_mode
+
 Just consume the text to the end of the line.
 
 Format

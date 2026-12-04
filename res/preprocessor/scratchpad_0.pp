@@ -1,5 +1,7 @@
 // res\C\samples\c_samples\fwrite_3.c
 
+#pragma pack (1)
+
 #include <stdint.h>
 
 int CreateFileA(char* lpFileName,
@@ -25,11 +27,11 @@ struct Date {
 
 // size: 14 byte
 struct BmpHeader {
-	char bitmapSignatureBytes_0;    // = { 'B', 'M' };
-    char bitmapSignatureBytes_1;
-	uint32_t sizeOfBitmapFile;      // = 54 + 786432; // total size of bitmap file
-	uint32_t reservedBytes;         // = 0;
-	uint32_t pixelDataOffset;       // = 54;
+	char bitmapSignatureBytes_0;        // = { 'B', 'M' };
+    char bitmapSignatureBytes_1;        // = { 'B', 'M' };
+	uint32_t sizeOfBitmapFile;          // = 54 + 786432; // total size of bitmap file
+	uint32_t reservedBytes;             // = 0;
+	uint32_t pixelDataOffset;           // = 54;
 };
 
 // size: 40 byte
@@ -49,9 +51,9 @@ struct BmpInfoHeader {
 
 // size: 3 byte
 struct Pixel {
-	uint8_t blue; // = 0; // = 255;
-	uint8_t green; // = 0; //  = 255;
-	uint8_t red; // = 255;
+	uint8_t blue;                       // = 0; // = 255;
+	uint8_t green;                      // = 0; //  = 255;
+	uint8_t red;                        // = 255;
 };
 
 int main() {
@@ -68,19 +70,12 @@ int main() {
         4               // hTemplateFile
     );
 
-    // struct Date date_1;
-    // date_1.year = 0x03;
-    // date_1.month = 0x02;
-    // date_1.day = 0x01;
-
-    // unsigned char* lpBuffer = &date_1;
-
     struct BmpHeader bmp_header_1;
-    bmp_header_1.bitmapSignatureBytes_0 = 'B';
-    bmp_header_1.bitmapSignatureBytes_1 = 'M';
-    bmp_header_1.sizeOfBitmapFile = 786486;
-    bmp_header_1.reservedBytes = 0;
-    bmp_header_1.pixelDataOffset = 54;
+    bmp_header_1.bitmapSignatureBytes_0     = 'B';
+    bmp_header_1.bitmapSignatureBytes_1     = 'M';
+    bmp_header_1.sizeOfBitmapFile           = 786486;
+    bmp_header_1.reservedBytes              = 0;
+    bmp_header_1.pixelDataOffset            = 54;
 
     unsigned char* lpBuffer = &bmp_header_1;
 
@@ -124,14 +119,14 @@ int main() {
 
     // writing pixel data
 	//size_t numberOfPixels = bmpInfoHeader.width * bmpInfoHeader.height;
-/**/
+
     // 512 x 512 == 262144
     int i = 0;
 	for (i = 0; i < 262144; i++) {
         result = WriteFile(
             file_handle,        // hFile - file handle
             lpBuffer,           // buffer
-            3,                 // nNumberOfBytesToRead
+            3,                  // nNumberOfBytesToRead
             0,                  // lpNumberOfBytesRead
             0                   // lpOverlapped
         );

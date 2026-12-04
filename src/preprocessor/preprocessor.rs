@@ -1,14 +1,12 @@
 use std::{
     collections::{ BTreeMap, HashMap }, fmt, fs::{self, File}, io::{
         BufRead, BufReader, BufWriter, Write,
-    }, panic::AssertUnwindSafe, path::Path, result,
+    }, num::FpCategory::Normal, panic::AssertUnwindSafe, path::Path, result,
 };
 
 use crate::{
-        PpIfFrame, common::string_handling::rem_first_and_last, example_lexers::preprocessor_lexer::PP_COMMA_TOKEN_ID, lexer::lexer::{Lexer, Token}, parser::rule::RuleElement::Terminal, preprocessor::{
-            define_symbol::DefineSymbol,
-            expression_parser::ExpressionParser,
-            preprocessor_operating_mode::PreprocessorOperatingMode
+        PpIfFrame, common::string_handling::rem_first_and_last, example_lexers::{c_lexer::IDENTIFIER_TOKEN_ID, preprocessor_lexer::PP_COMMA_TOKEN_ID}, lexer::lexer::{Lexer, Token}, parser::rule::RuleElement::Terminal, preprocessor::{
+            define_symbol::DefineSymbol, expression_parser::ExpressionParser, preprocessor_operating_mode::PreprocessorOperatingMode, preprocessor_pragma_operating_mode::PreprocessorPragmaOperatingMode
         }, regex::{
             arena::{Arena, Node, NodeId, VisitMode, recurse_arena_dot},
             enfa::{EpsilonNfa, State},
@@ -70,6 +68,11 @@ pub struct Preprocessor<'a> {
     pub filename: String,
     pub preprocessor_dfa: &'a EpsilonNfa<State, RegexBuildingBlock>,
     pub include_path: &'a Vec<String>,
+
+    // pragmas
+    //
+    pub pragma_pack: bool,
+
     pub debug: bool,
 }
 
@@ -83,11 +86,14 @@ impl<'a> Preprocessor<'a> {
             preprocessor_dfa: preprocessor_dfa_param,
             filename: filename_param,
             include_path: include_path_param,
+
+            pragma_pack: false,
+
             debug: false,
         }
     }
 
-    pub fn process(&self,
+    pub fn process(&mut self,
         writer: &mut BufWriter<File>,
         defined_symbol_map: &mut HashMap<String, DefineSymbol>)
     {
@@ -109,6 +115,7 @@ impl<'a> Preprocessor<'a> {
         // be well-formed
         let mut expression_parser = ExpressionParser::new();
         let mut preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
+        let mut preprocessor_pragma_operating_mode = PreprocessorPragmaOperatingMode::Normal;
         let mut buffered_token_option: Option<Token> = None;
         let mut definition_string_buffer: String = String::new();
         let mut ignore_next_newline: bool = false;
@@ -380,15 +387,15 @@ impl<'a> Preprocessor<'a> {
                                 preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
                             }
 
-                            //
                             // Pragma
+                            //
                             //
                             PP_PRAGMA_TOKEN_ID => {
                                 preprocessor_operating_mode = PreprocessorOperatingMode::Pragma;
                             }
 
-                            //
                             // Include
+                            //
                             //
                             PP_INCLUDE_TOKEN_ID => {
                                 preprocessor_operating_mode = PreprocessorOperatingMode::Include;
@@ -1655,16 +1662,59 @@ impl<'a> Preprocessor<'a> {
                     }
 
                     PreprocessorOperatingMode::Pragma => {
-                        match token.token_id {
-                            PP_WHITESPACE_TOKEN_ID => {
-                                // ignore
+
+                        // example:
+                        // #pragma pack (1)
+
+                        // example:
+                        // #pragma pack(push, 1)
+                        // struct PaketHeader {
+                        //     uint8_t  typ;
+                        //     uint32_t laenge;
+                        // };
+                        // #pragma pack(pop)
+
+                        println!("{:?} ", token);
+
+                        match preprocessor_pragma_operating_mode {
+
+                            PreprocessorPragmaOperatingMode::Normal => {
+                                match token.token_id {
+                                    PP_NEWLINE_TOKEN_ID => {
+                                        // back to NORMAL mode because the #if has been consumed
+                                        preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
+                                        preprocessor_pragma_operating_mode = PreprocessorPragmaOperatingMode::Normal;
+                                    }
+                                    PP_IDENTIFIER_TOKEN_ID => {
+                                        if token.text == "pack" {
+                                            preprocessor_pragma_operating_mode = PreprocessorPragmaOperatingMode::Pack;
+                                        } else {
+                                            todo!("Handle pragma command: '{}'", token.text);
+                                        }
+                                    }
+                                    _ => { /* ignore */ }
+                                }
                             }
-                            PP_NEWLINE_TOKEN_ID => {
-                                // back to NORMAL mode because the #if has been consumed
-                                preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
-                            }
-                            _ => {
-                                // ignoring pragmas for now
+
+                            PreprocessorPragmaOperatingMode::Pack => {
+                                match token.token_id {
+                                    PP_NEWLINE_TOKEN_ID => {
+                                        // back to NORMAL mode because the #if has been consumed
+                                        preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
+                                        preprocessor_pragma_operating_mode = PreprocessorPragmaOperatingMode::Normal;
+                                    }
+                                    PP_NUMERIC_TOKEN_ID => {
+                                        println!("[Preprocessor] pack-size: {}", token.text);
+                                        let pack_size = i32::from_str_radix(&token.text, 10).expect("REASON");
+                                        if pack_size != 1 {
+                                            // it is possible to specify #pragma pack (4) for example!
+                                            todo!("Pack size {} not implemented yet!", pack_size);
+                                        }
+                                        // enable packing
+                                        self.pragma_pack = true;
+                                    }
+                                    _ => { /* ignore */ }
+                                }
                             }
                         }
                     }
@@ -1887,7 +1937,7 @@ impl<'a> Preprocessor<'a> {
                                         }
                                     }
 
-                                    let preprocessor: Preprocessor = Preprocessor::new(
+                                    let mut preprocessor: Preprocessor = Preprocessor::new(
                                         &self.preprocessor_dfa,
                                         &self.include_path,
                                         String::from(final_include_filename));
@@ -1900,7 +1950,6 @@ impl<'a> Preprocessor<'a> {
                                 preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
                             }
                             _ => {
-                                // println!("Token: {}", token.text);
                                 include_file_buffer.push_str(token.text.clone().trim());
                             }
                         }
