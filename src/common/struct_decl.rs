@@ -41,7 +41,6 @@ impl StructDecl {
 
     // fn reload_data_type(&self, dt: &DataType, type_system: &HashMap::<String, DataType>) -> DataType {
     //     // reload data type from type system because it's size might have been updated
-
     //     let mut data_type_from_type_system = DataType::DataTypeUnknown;
     //     match &member.data_type {
     //         DataType::DataTypeStruct(struct_decl) => {
@@ -51,7 +50,6 @@ impl StructDecl {
     //             data_type_from_type_system = member.data_type.clone();
     //         }
     //     }
-
     //     return data_type_from_type_system;
     // }
 
@@ -69,13 +67,22 @@ impl StructDecl {
     /// Debugging:
     /// https://www.embedcalc.com/structalign/#structalign
     /// https://nothingleaves.com/tools/memory-layout-visualizer/
-    pub fn compute_memory_layout(&mut self, type_system: &HashMap::<String, DataType>) -> bool
+    pub fn compute_memory_layout(&mut self,
+        type_system: &HashMap::<String, DataType>,
+        perform_packing: bool) -> bool
     {
         // DEBUG
         if self.debug {
             println!("compute_memory_layout() for struct_decl.tag: '{}'", self.tag);
         }
 
+        // align is the byte border at with this structure needs to be aligned
+        // in memory. A struct needs to be aligned so that it satisfies the
+        // largest alignment of all of it's member!
+        //
+        // e.g. if a struct contains a long long field, it needs to be aligned
+        // to a 8-byte boundary! Because the largest field dictates the entire
+        // struct's alignment
         let mut align = 0;
 
         let len = self.members.len();
@@ -95,8 +102,8 @@ impl StructDecl {
 
             // distinguish between elementary data type and arrays
             // the alignment of an array is the alignment of the element type
-            //match &member.data_type {
             match &data_type_from_type_system {
+
                 DataType::DataTypeArray(element_data_type, size_option) => {
                     if let Some(size) = size_option {
                         // println!("size: {}, data_type: {}", size, data_type);
@@ -108,7 +115,7 @@ impl StructDecl {
                             // the size of a nested struct is not available yet,
                             // it has not been computed yet!
 
-                            // Cannot compute the size if this struct! Aborting!
+                            // cannot compute the size if this struct! Aborting!
                             return false;
                         }
 
@@ -120,13 +127,14 @@ impl StructDecl {
                         panic!("size: unspecified, data_type: {}", element_data_type);
                     }
                 }
+
                 DataType::DataTypeStruct(struct_decl_tag) => {
                     let data_type_size = data_type_from_type_system.get_size(type_system);
                     if data_type_size == 0 {
                         // the size of a nested struct is not available yet,
                         // it has not been computed yet!
 
-                        // Cannot compute the size if this struct! Aborting!
+                        // cannot compute the size if this struct! Aborting!
                         return false;
                     }
 
@@ -135,6 +143,7 @@ impl StructDecl {
                         align = temp_align;
                     }
                 }
+
                 _ => {
                     let temp_align = data_type_from_type_system.get_align(type_system);
                     if align < temp_align {
@@ -143,10 +152,6 @@ impl StructDecl {
                 }
             }
         }
-
-        // find largest size / alignment of each member
-        //let align = self.members.iter().map(|m| m.data_type.get_align(type_system)).max().unwrap();
-        // println!("compute_memory_layout() align: {}", align);
 
         let mut offset: usize = 0;
 
@@ -174,8 +179,11 @@ impl StructDecl {
             // Instead each field is aligned to a multiple of it's
             // own size!
             let old_offset = offset;
-            while offset % dt_align != 0 {
-                offset = offset + 1;
+            // if the user does not want to pack the struct, insert offsets
+            if !perform_packing {
+                while offset % dt_align != 0 {
+                    offset = offset + 1;
+                }
             }
             wasted_bytes = wasted_bytes + (offset - old_offset);
 
@@ -185,8 +193,11 @@ impl StructDecl {
         }
 
         let old_offset = offset;
-        while offset % align != 0 {
-            offset = offset + 1;
+        // if the user does not want to pack the struct, insert offsets
+        if !perform_packing {
+            while offset % align != 0 {
+                offset = offset + 1;
+            }
         }
         wasted_bytes = wasted_bytes + (offset - old_offset);
 

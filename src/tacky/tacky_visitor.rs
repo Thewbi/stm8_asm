@@ -1139,9 +1139,9 @@ impl TackyVisitor {
         let ast_node = node_map.get(&ast_node_id).unwrap();
 
         // DEBUG
-        // if self.debug {
-            println!("ast_node_id: {} file: {}, line: {}", ast_node_id, ast_node.file, ast_node.line);
-        // }
+        if self.debug {
+            println!("[TackyVisitor::find_base_variable] ast_node_id: {} file: {}, line: {}", ast_node_id, ast_node.file, ast_node.line);
+        }
 
         match &ast_node.node_type {
 
@@ -1494,17 +1494,18 @@ impl TackyVisitor {
 
             AstNodeOperatorType::Assignment => {
                 // DEBUG
-                // if self.debug {
+                if self.debug {
                     println!("");
                     println!("[TackyVisitor::Expresssion] Assignment +++++++++++++++++++++++++++");
                     println!("[TackyVisitor::Expresssion] Assignment: {:?}", ast_node);
                     println!("[TackyVisitor::Expresssion] Assignment ---------------------------");
                     println!("");
-                // }
-
-                if ast_node.id == 70 {
-                    println!("[TackyVisitor::Expresssion] test");
                 }
+
+                //// DEBUG
+                //if ast_node.id == 70 {
+                //    println!("[TackyVisitor::Expresssion] test");
+                //}
 
                 let mut destination_type: DataType = DataType::DataTypeUnknown;
 
@@ -1516,7 +1517,10 @@ impl TackyVisitor {
 
                     let lhs_sub_ast_node = node_map.get(&lhs_subnode_id).unwrap().clone();
 
-                    println!("lhs_sub_ast_node: {:?}", lhs_sub_ast_node);
+                    // DEBUG
+                    if self.debug {
+                        println!("lhs_sub_ast_node: {:?}", lhs_sub_ast_node);
+                    }
 
                     destination_type = lhs_sub_ast_node.get_analyzed_data_type();
 
@@ -1961,7 +1965,10 @@ impl TackyVisitor {
         continue_label: &str,
         final_end_label: &str) -> ( ValueElement, DataType )
     {
-        println!("[TackyVisitor] ast_node.id: {}", ast_node.id);
+        // DEBUG
+        if self.debug {
+            println!("[TackyVisitor] ast_node.id: {}", ast_node.id);
+        }
 
         let mut node_as_string = String::from("");
         node_as_string.push_str("[");
@@ -1994,12 +2001,12 @@ impl TackyVisitor {
 
         // println!("{:?}", ast_node);
 
-        //
         // Create variable declaration
         //
-
         //
+
         // RHS - variable identifier
+        //
         //
 
         let mut variable_identifier = String::from("ERROR 6");
@@ -2009,7 +2016,7 @@ impl TackyVisitor {
 
             // DEBUG
             if self.debug {
-                print!("Id: {}, {:?}", right_node.id, right_node);
+                println!("[TackyVisitor] Id: {}, {:?}", right_node.id, right_node);
             }
 
             variable_identifier = right_node.string_val.clone();
@@ -2022,8 +2029,8 @@ impl TackyVisitor {
 
         let mut explicit_array_element_count: i32 = -1;
 
-        //
         // LHS - variable data type
+        //
         //
 
         let mut data_type_as_string = String::from("ERROR 7");
@@ -2061,6 +2068,9 @@ impl TackyVisitor {
                     if let Some(rhs_node_id) = left_node.rhs {
                         let lhs_rhs_node = node_map.get(&rhs_node_id).unwrap();
                         data_type_as_string = lhs_rhs_node.string_val.clone();
+
+                        let ts = self.type_system.borrow_mut();
+                        lhs_data_type = ts.get(data_type_as_string.to_lowercase().as_str()).unwrap().clone();
                     }
                 }
 
@@ -3231,8 +3241,13 @@ impl TackyVisitor {
                                         if self.debug {
                                             println!("AddrOf {:?}", ast_node);
                                         }
+
                                         // unary_instruction.unary_operator = UnaryOperator::AddrOf;
-                                        panic!("The addrof operator is turned into TACKY: GetAddress()");
+
+                                        unary_instruction.unary_operator = UnaryOperator::AddrOf;
+                                        unary_instruction.dst = ValueElement::Variable(dst_name.to_string());
+
+                                        //todo!("The addrof operator is turned into TACKY: GetAddress()");
                                     }
 
                                     _ => {
@@ -3245,7 +3260,11 @@ impl TackyVisitor {
                             let last = self.program.top_level.len() - 1;
                             self.program.top_level[last].body.push(Box::new(unary_instruction));
 
-                            return ( ValueElement::Variable(String::from(dst_name.to_string())), DataType::DataTypeUnknown );
+                            // return touple
+                            return (
+                                ValueElement::Variable(String::from(dst_name.to_string())),
+                                DataType::DataTypeUnknown
+                            );
                         }
                     }
                 }
@@ -3253,7 +3272,10 @@ impl TackyVisitor {
 
             AstNodeType::Binary => {
 
-                println!("ast_node: {:?}", ast_node);
+                // DEBUG
+                if self.debug {
+                    println!("ast_node: {:?}", ast_node);
+                }
 
                 let mut binary_instruction: Instruction = Instruction::new();
                 binary_instruction.instruction_type = InstructionType::Binary;
@@ -3437,20 +3459,29 @@ impl TackyVisitor {
                 let symbol_table = self.symbol_table.borrow_mut();
                 let symbol_table_entry = symbol_table.get(&dst_name).unwrap();
 
-                println!("[TackyVisitor: dst-symbol_table_entry: {:?}]", symbol_table_entry);
+                // DEBUG
+                if self.debug {
+                    println!("[TackyVisitor: dst-symbol_table_entry: {:?}]", symbol_table_entry);
+                }
 
                 // use data type of destination
                 //binary_instruction.data_type = symbol_table_entry.data_type;
 
-                println!("[TackyVisitor] lhs_data_type: {}", lhs_data_type);
-                println!("[TackyVisitor] rhs_data_type: {}", rhs_data_type);
+                // DEBUG
+                if self.debug {
+                    println!("[TackyVisitor] lhs_data_type: {}", lhs_data_type);
+                    println!("[TackyVisitor] rhs_data_type: {}", rhs_data_type);
+                }
 
                 // use common data type of LHS and RHS
                 // e.g. comparing a unsigned int to a unsigned int literal
                 // yields a boolean value
                 let data_type = get_common_type(&lhs_data_type, &rhs_data_type);
 
-                println!("[TackyVisitor] result data_type: {}", data_type);
+                // DEBUG
+                if self.debug {
+                    println!("[TackyVisitor] result data_type: {}", data_type);
+                }
 
                 binary_instruction.data_type = data_type.clone();
 

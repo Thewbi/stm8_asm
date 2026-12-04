@@ -4840,7 +4840,7 @@ impl Parser<String> {
                                                             // update node after change
                                                             node_map.insert(data_type_ast_node.id, data_type_ast_node);
                                                         } else {
-                                                            todo!("Handle: {:?}", specifier_value);
+                                                            //todo!("Handle: {:?}", specifier_value);
                                                         }
                                                     }
                                                     _ => {
@@ -5321,7 +5321,9 @@ impl Parser<String> {
                                             if self.construct_ast {
 
                                                 let ast_node_id = self.get_ast_node_id();
-                                                println!("ast_node_id: {}", ast_node_id);
+
+                                                // println!("ast_node_id: {}", ast_node_id);
+
                                                 let mut ast_node: AstNode = AstNode::new(ast_node_id);
                                                 ast_node.node_type = AstNodeType::DataType;
                                                 ast_node.string_val = String::from("char");
@@ -8319,10 +8321,10 @@ impl Parser<String> {
                                                 // TYPE
                                                 //
 
-                                                // let analyzed_data_type = data_type_ast_node.get_analyzed_data_type();
-                                                // parameter_declaration_ast_node.set_analyzed_data_type(analyzed_data_type);
-
-                                                println!("id: {}, {:?}", data_type_ast_node.id, data_type_ast_node);
+                                                // DEBUG
+                                                if debug {
+                                                    println!("id: {}, {:?}", data_type_ast_node.id, data_type_ast_node);
+                                                }
 
                                                 let analyzed_data_type = data_type_ast_node.get_analyzed_data_type();
                                                 match identifier_ast_node.node_type {

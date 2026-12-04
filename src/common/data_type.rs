@@ -80,6 +80,8 @@ impl FromStr for DataType {
             Ok(DataType::DataTypeUnsignedChar)
         } else if s == "short" {
             Ok(DataType::DataTypeShort)
+        } else if s == "ushort" {
+            Ok(DataType::DataTypeUnsignedShort)
         } else if s == "long" {
             Ok(DataType::DataTypeLong)
         } else if s == "ulong" {
@@ -233,9 +235,11 @@ impl DataType {
                 }
             }
             DataType::DataTypeStruct(data_type) => {
-                // reload the type from the type system becaue it could
-                // have been udpdate in the type system
-                let dt = type_system.get(&data_type.tag).unwrap().clone();
+                // reload the type from the type system because it
+                // could have been udpdated in the type system
+                let type_system_entry_option = type_system.get(&data_type.tag.to_lowercase());
+                assert!(type_system_entry_option.is_some(), "Could not load type system entry for: '{}'", data_type.tag);
+                let dt = type_system_entry_option.unwrap().clone();
                 match dt {
                     DataType::DataTypeStruct(st_decl) => {
                         return st_decl.size;

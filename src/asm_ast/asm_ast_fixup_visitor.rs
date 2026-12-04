@@ -325,11 +325,12 @@ impl AsmAstFixupVisitor {
                             // The data type of an array datatype !?!? is it the size of the array
                             // Meaning sizeof(type) * element_count or only the inner element type?
 
-                            // Askaban!
-
-                            println!("self.stack_offset: {}", self.stack_offset);
-                            println!("self.data_type_size: {}", data_type_size);
-                            println!("array_element_count: {}", array_element_count);
+                            // DEBUG
+                            if self.debug {
+                                println!("self.stack_offset: {}", self.stack_offset);
+                                println!("self.data_type_size: {}", data_type_size);
+                                println!("array_element_count: {}", array_element_count);
+                            }
 
                             // THIS LINE WORKS FOR res\C\samples\c_samples\bubblesort_3.c
                             self.stack_offset = self.stack_offset - data_type_size * array_element_count;
@@ -365,6 +366,7 @@ impl AsmAstFixupVisitor {
 
             _ => {
                 println!("[ASM Fixup Visitor] asm_ast_operand: {:?}", asm_ast_operand);
+
                 panic!("{}",
                     format!("ASM Fixup Visitor] Unhandled operand_type {:?}!\n",
                         asm_ast_operand.operand_type).as_str());

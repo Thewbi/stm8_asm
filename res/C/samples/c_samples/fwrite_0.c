@@ -40,8 +40,6 @@ int main() {
         4           // hTemplateFile
     );
 
-
-
     // https://learn.microsoft.com/de-de/windows/win32/api/fileapi/nf-fileapi-writefile
     //
     // BOOL WriteFile(

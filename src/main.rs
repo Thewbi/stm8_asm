@@ -1167,11 +1167,11 @@ fn main() {
         // for inifinitly sized datastructures. Every stack item
         // has to have finite space requirements.
         {
-            // println!("[Main] ompute_memory_layout() ...");
+            // println!("[Main] compute_memory_layout() ...");
 
             // DEBUG
             if debug {
-                println!("[Main] compute_memory_layout()");
+                println!("[Main] compute_memory_layout() ...");
                 println!("[Main] struct_decl_vector.len(): {}", struct_decl_vector.len());
             }
 
@@ -1195,10 +1195,15 @@ fn main() {
                 for i in 0..struct_decl_vector.len() {
                     let ( key, struct_decl_var ) = &mut struct_decl_vector[i];
 
-                    // println!("[Main] compute_memory_layout() key: '{}'", key);
+                    // DEBUG
+                    // if debug {
+                        println!("[Main] compute_memory_layout() key: '{}'", key);
+                    // }
 
                     let ts = &mut type_system_rc_4.borrow_mut();
-                    let size_computed_successfully = struct_decl_var.compute_memory_layout(ts);
+                    // TODO pragma pack
+                    let pragma_pack: bool = true;
+                    let size_computed_successfully = struct_decl_var.compute_memory_layout(ts, pragma_pack);
                     if !size_computed_successfully {
 
                         // println!("[Main] CANNOT compute_memory_layout() key: {}", key);
