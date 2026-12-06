@@ -93,12 +93,11 @@ int print_unsigned_char_numeric_decimal(unsigned char data)
     return 0;
 }
 
-/**/
 int print_unsigned_char_numeric_hexadecimal(unsigned char data)
 {
     if (data == 0) {
-        putchar('0');
-        putchar('x');
+        //putchar('0');
+        //putchar('x');
         putchar('0');
         putchar('0');
         return 0;
@@ -117,8 +116,8 @@ int print_unsigned_char_numeric_hexadecimal(unsigned char data)
             break;
         }
     }
-    putchar('0');
-    putchar('x');
+    //putchar('0');
+    //putchar('x');
     text_len = text_len - 1;
     int i = 0;
     for (i = text_len; i >= 0; i--) {
@@ -193,8 +192,7 @@ int print_unsigned_char_numeric_hexadecimal(unsigned char data)
     return 0;
 }
 
-
-int print_cpu_state(unsigned char A, unsigned char F, int PC)
+int print_cpu_state(unsigned char A, unsigned char F, unsigned int PC)
 {
     /*
     print_string("AF: ");
@@ -204,17 +202,18 @@ int print_cpu_state(unsigned char A, unsigned char F, int PC)
     putchar(10);
     */
 
-    /*
+    /**/
     print_string("PC: ");
-    unsigned char pc_hi = 0x00;
-    unsigned char pc_lo = 0x00;
-    //pc_hi = (PC >> 8) & 0xFF;
-    //pc_lo = (PC >> 0) & 0xFF;
+    //unsigned char pc_hi = 0x00;
+    //unsigned char pc_lo = 0x00;
+    unsigned char pc_hi = (PC >> 8) & 0xFF;
+    unsigned char pc_lo = (PC >> 0) & 0xFF;
+    putchar('0');
+    putchar('x');
     print_unsigned_char_numeric_hexadecimal(pc_hi);
     print_unsigned_char_numeric_hexadecimal(pc_lo);
     putchar(13);
     putchar(10);
-    */
 
     /*
     print_string("--------------------------------");
@@ -247,7 +246,6 @@ int ReadFile(
     long lpNumberOfBytesRead,
     long lpOverlapped);
 
-
 int main() {
 
     int file_handle = 0;
@@ -277,6 +275,8 @@ int main() {
     int temp_compute = 0;
     int i = 0;
 
+    char temp_signed_byte = 0;
+
     int a_idx = 0;
     int b_idx = 0;
 
@@ -299,24 +299,24 @@ int main() {
     unsigned char F = 0xB0;
     //unsigned char F = ((z_flag << 3) | (n_flag << 2) | (h_flag << 1) | (c_flag << 0)) << 4;
     //
-    char B = 0x00;
-    char C = 0x13;
+    unsigned char B = 0x00;
+    unsigned char C = 0x13;
     //
-    char D = 0x00;
-    char E = 0xD8;
+    unsigned char D = 0x00;
+    unsigned char E = 0xD8;
     //
-    int HL = 0x014D;
+    unsigned int HL = 0x014D;
     // Stack Pointer register, 16-bit register
-    int SP = 0xFFFE; // initially uninitialized, but here it is set to zero
+    unsigned int SP = 0xFFFE; // initially uninitialized, but here it is set to zero
     // Program Counter
-    int PC = 0x0100;
+    unsigned int PC = 0x0100;
 
     for (i = 0; i < 30; i++) {
 
         print_string("-----------------------------------------------"); putchar(13); putchar(10);
 
         // DEBUG
-        //print_cpu_state(A, F, PC);
+        print_cpu_state(A, F, PC);
 
         // DEBUG
         if (i == 15) {
@@ -327,9 +327,9 @@ int main() {
         op_code = buffer[PC];
 
         // DEBUG
-        print_string("op_code: ");
+        //print_string("op_code: ");
         //print_unsigned_char_numeric_decimal(op_code); putchar(13); putchar(10);
-        print_unsigned_char_numeric_hexadecimal(op_code); putchar(13); putchar(10);
+        //print_unsigned_char_numeric_hexadecimal(op_code); putchar(13); putchar(10);
 
         // https://meganesu.github.io/generate-gb-opcodes/
         switch (op_code) {
@@ -412,6 +412,47 @@ int main() {
                 PC = PC + 3;
                 break;
 
+            case 0x28: // 40dec
+                print_string("[JR Z, e] 0x28"); putchar(13); putchar(10);
+
+                // page 123, 2 byte, 3 cycle (true), 2 cycle (false)
+
+                // Conditional jump to the relative address specified
+                // by the signed 8-bit operand e, depending on the condition cc.
+                // Note that the operand (relative address offset) is read even
+                // when the condition is false
+
+                // JR Z, e - jump if Zero-Flag is 1 (true)
+
+                //// DEBUG
+                //if (z_flag == 1) {
+                //    print_string("z_flag is 1"); putchar(13); putchar(10);
+                //} else {
+                //    print_string("z_flag is 0"); putchar(13); putchar(10);
+                //}
+
+                PC = PC + 1; // first increment
+
+                // load the e-byte and interpret it as signed u8
+                //a_idx = PC; // signed int a_idx, unsigned int PC
+                temp_signed_byte = buffer[PC];
+
+                // DEBUG
+                putchar('0');
+                putchar('x');
+                print_unsigned_char_numeric_hexadecimal(temp_signed_byte);
+                putchar(13);
+                putchar(10);
+
+                PC = PC + 1; // second increment
+                if (z_flag == 1) {
+                    PC = PC + temp_signed_byte;
+                }
+                //// else {
+                //    // PC = PC + 1;
+                //// }
+                break;
+
             case 0x31: // 49dec
                 print_string("[LD] 0x31"); putchar(13); putchar(10);
 
@@ -438,16 +479,20 @@ int main() {
 
             case 0x7B: // 123dec
 
-                print_string("[LD r, r*] 0x7B, TODO"); putchar(13); putchar(10);
-
-                // LD r, r': Load register (register)
-                // copy the 8 bit source register r' into the destination register r
+                print_string("[LD r, r*] 0x7B"); putchar(13); putchar(10);
 
                 // page 22, 1 byte, 1 cycle
 
+                // LD r, r*: Load register (register)
+                // copy the 8 bit source register r* into the destination register r
+
+                // HERE: LD A, E
+                A = E;
+
+                PC = PC + 1;
                 break;
 
-            case 0xAF:
+            case 0xAF: // 175dec
                 print_string("[XOR] 0xAF"); putchar(13); putchar(10);
 
                 // page 72, 1 Byte, 1 Cycle
@@ -460,6 +505,26 @@ int main() {
 
                 // XOR A            Sets A to $00.
                 A = 0;
+
+                PC = PC + 1;
+                break;
+
+            case 0xB7: // 183dec
+                print_string("[OR] 0xB7"); putchar(13); putchar(10);
+
+                // OR A
+                // page 69, 1 byte, 1 cycle
+
+                // Performs a bitwise OR operation between the 8-bit A register
+                // and the 8-bit register r, and stores the result back into the A register.
+
+                A = A | B;
+                z_flag = A == 0 ? 1 : 0;
+                n_flag = 0;
+                h_flag = 0;
+                c_flag = 0;
+
+                F = ((z_flag << 3) | (n_flag << 2) | (h_flag << 1) | (c_flag << 0)) << 4;
 
                 PC = PC + 1;
                 break;

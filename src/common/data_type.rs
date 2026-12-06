@@ -332,7 +332,17 @@ pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> Da
         return lhs_data_type.clone();
     }
 
-    // WBI: signed + unsigned = signed
+    // RULE: signed + unsigned = signed
+
+    if *lhs_data_type == DataType::DataTypeUnsignedChar && *rhs_data_type == DataType::DataTypeChar {
+        return DataType::DataTypeChar;
+    }
+
+    if *lhs_data_type == DataType::DataTypeUnsignedInt && *rhs_data_type == DataType::DataTypeChar {
+        return DataType::DataTypeUnsignedInt;
+    }
+
+
     if *lhs_data_type == DataType::DataTypeInt && *rhs_data_type == DataType::DataTypeUnsignedInt {
         return DataType::DataTypeInt;
     }

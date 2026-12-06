@@ -485,41 +485,12 @@ impl TypeCheckingVisitor {
                 println!("[TCV] right node: {:?}", right_node);
             }
 
-            /*
-            // early out for simple data types - WHY?? this prevents casts!!!!
-            match rhs_data_type {
-                DataType::DataTypeChar |
-                DataType::DataTypeUnsignedChar |
-                DataType::DataTypeInt |
-                DataType::DataTypeSignedInt |
-                DataType::DataTypeUnsignedInt |
-                DataType::DataTypeShort |
-                DataType::DataTypeSignedShort |
-                DataType::DataTypeUnsignedShort |
-                DataType::DataTypeLong |
-                DataType::DataTypeUnsignedLong |
-                DataType::DataTypeFloat |
-                DataType::DataTypeDouble |
-                DataType::DataTypeVoid => {
-                    // early out for simple data types - WHY?? this prevents casts!!!!
-                    return rhs_data_type;
-                }
-                DataType::DataTypePointer(_) => {
-                    // early out for simple data types - WHY?? this prevents casts!!!!
-                    return rhs_data_type;
-                }
-                DataType::DataTypeString => {
-                    todo!();
-                }
-                _ => {
-                    // todo!();
-                }
-            }
-            */
-
             // process variable name or literal and resolve it's data type
             rhs_variable_name = right_node.string_val.clone();
             match right_node.node_type {
+
+                // Const
+                //
                 AstNodeType::ConstChar => {
                     return DataType::DataTypeChar;
                 }
@@ -532,8 +503,39 @@ impl TypeCheckingVisitor {
                 AstNodeType::ConstUInt => {
                     return DataType::DataTypeUnsignedInt;
                 }
+
+                AstNodeType::Conditional => {
+                    //let rhs_data_type = right_node.get_analyzed_data_type();
+
+                    let mut lhs_data_type: DataType = DataType::DataTypeUnknown;
+                    let mut rhs_data_type: DataType = DataType::DataTypeUnknown;
+
+                    if let Some(lhs_sub_node_id) = right_node.lhs {
+                        let lhs_sub_node = node_map.get(&lhs_sub_node_id).unwrap().clone();
+                        lhs_data_type = lhs_sub_node.get_analyzed_data_type();
+                    }
+                    if let Some(rhs_sub_node_id) = right_node.rhs {
+                        let rhs_sub_node = node_map.get(&rhs_sub_node_id).unwrap().clone();
+                        rhs_data_type = rhs_sub_node.get_analyzed_data_type();
+                    }
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[TCV][AstNodeType::Expression] lhs_data_type: {:?}", lhs_data_type);
+                        println!("[TCV][AstNodeType::Expression] rhs_data_type: {:?}", rhs_data_type);
+                    }
+
+                    let common_data_type = get_common_type(&lhs_data_type, &rhs_data_type);
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[TCV][AstNodeType::Expression] common_data_type: {:?}", common_data_type);
+                    }
+
+                    return common_data_type;
+                }
+
                 AstNodeType::Unary => {
-                    // println!("[TCV] ASTNode: {:?}", right_node);
                     return right_node.get_analyzed_data_type();
                 }
                 AstNodeType::Binary => {
@@ -543,258 +545,235 @@ impl TypeCheckingVisitor {
                     //return right_node.get_analyzed_data_type();
                 }
                 AstNodeType::Expression => {
-                    //return right_node.get_analyzed_data_type();
                     return right_node.get_analyzed_data_type();
                 }
                 AstNodeType::Subscript => {
-                    //return right_node.get_analyzed_data_type();
                     return right_node.get_analyzed_data_type();
                 }
                 _=> {
-                    println!("[TCV] ASTNode: {:?}", right_node);
+                    println!("[TCV] right_node.node_type: {:?}", right_node.node_type);
                     println!("[TCV] rhs_data_type: {}", rhs_data_type);
+                    println!("[TCV] ASTNode: {:?}", right_node);
 
                     todo!("[TCV] right_node.node_type: {:?}", right_node.node_type);
                 }
             }
         }
+
         // DEBUG
         // println!("[TCV][AstNodeType::Expression] rhs_data_type: \n\n{:?}", rhs_data_type);
 
-        /*
-        //
-        // check types and insert cast if needed
-        //
+        if ast_node.operator_type == AstNodeOperatorType::FunctionCall && ast_node.rhs.is_none() {
 
-        match lhs_data_type {
+            // if the expression consists of a function all and the function's
+            // prototype has a void return type, do not add any cast nodes
 
-            DataType::DataTypeChar |
-            DataType::DataTypeUnsignedChar |
-            DataType::DataTypeInt |
-            DataType::DataTypeSignedInt |
-            DataType::DataTypeUnsignedInt |
-            DataType::DataTypeShort |
-            DataType::DataTypeSignedShort |
-            DataType::DataTypeUnsignedShort |
-            DataType::DataTypeLong |
-            DataType::DataTypeUnsignedLong |
-            DataType::DataTypeFloat |
-            DataType::DataTypeDouble |
-            DataType::DataTypeVoid => {
-                return rhs_data_type;
+        } else if ast_node.lhs.is_some() && ast_node.rhs.is_none() {
+
+            if matches!(lhs_data_type, DataTypePointer(_))
+                && matches!(*expected_return_data_type, DataTypePointer(_))
+            {
+                // if both types are pointers, do not add a cast!
             }
-            _ => {
-*/
+            else if lhs_data_type != *expected_return_data_type {
 
-            if ast_node.lhs.is_some() && ast_node.rhs.is_none() {
+                // insert a cast node into the AST!
+                let cast_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
 
-                if matches!(lhs_data_type, DataTypePointer(_))
-                    && matches!(*expected_return_data_type, DataTypePointer(_))
-                {
-                    // if both types are pointers, do not add a cast!
+                let mut cast_ast_node = AstNode::new(cast_ast_node_id);
+                cast_ast_node.node_type = AstNodeType::Cast;
+                cast_ast_node.lhs = Some(ast_node.lhs.unwrap()); // LHS is the variable or literal (value element) which needs casting
+                cast_ast_node.set_analyzed_data_type(lhs_data_type.clone()); // analyzed_data_type is the type to cast into
+                cast_ast_node.parent_id = Some(ast_node.id);
+
+                // TODO insert correct file and line
+                cast_ast_node.file = String::from("test.c");
+                cast_ast_node.line = 999;
+                cast_ast_node.string_val = String::from(format!("{} -> {}", lhs_data_type, expected_return_data_type));
+
+                cast_ast_node.src_data_type = lhs_data_type.clone();
+                cast_ast_node.dst_data_type = expected_return_data_type.clone();
+
+                assert_ne!(cast_ast_node.src_data_type, DataType::DataTypeUnknown);
+                assert_ne!(cast_ast_node.src_data_type, DataType::DataTypeVoid);
+
+                assert_ne!(cast_ast_node.dst_data_type, DataType::DataTypeUnknown);
+                assert_ne!(cast_ast_node.dst_data_type, DataType::DataTypeVoid);
+
+                node_map.insert(cast_ast_node_id, cast_ast_node);
+
+                // the left node becomes child of the new middle node
+                left_node.parent_id = Some(cast_ast_node_id);
+                // update left node
+                node_map.insert(left_node.id, left_node);
+
+                // // DEBUG
+                // if self.debug {
+                //     println!("{}", cast_ast_node_id);
+                //     println!("{:?}", ast_node); // parent
+                //     println!("{:?}", cast_ast_node); // new middle
+                //     println!("{:?}", left_node); // child
+                // }
+
+                // clone parent, insert new LHS, update parent in hashmap
+                let mut ast_node_clone = ast_node.clone();
+                ast_node_clone.lhs = Some(cast_ast_node_id);
+                node_map.insert(ast_node_clone.id, ast_node_clone);
+
+            }
+
+        } else if ast_node.lhs.is_some() && ast_node.rhs.is_some() {
+
+            // only if there are nodes on both sides
+
+            // DEBUG
+            if self.debug {
+                println!("[TCV] ------------------------------------------------");
+                println!("{} {:?}", ast_node.id, ast_node);
+            }
+
+            // DEBUG
+            if self.debug {
+                println!("[TCV] lhs_type: {:?}, rhs_type: {:?}", lhs_data_type, rhs_data_type);
+            }
+
+            if lhs_data_type == DataType::DataTypeUnknown {
+                todo!();
+            }
+            if rhs_data_type == DataType::DataTypeUnknown {
+                todo!();
+            }
+
+            //
+            // Check for and insert CAST node into AST if the types differ
+            //
+
+            if rhs_data_type != DataType::DataTypeUnknown && lhs_data_type != rhs_data_type
+            {
+                // DEBUG
+                if self.debug {
+                    println!("[TCV][AstNodeType::Expression]
+                    \n\n lhs_type: \n\n{:?},
+                    \n\n rhs_type: \n\n{:?} \n\n", lhs_data_type, rhs_data_type);
                 }
-                else if lhs_data_type != *expected_return_data_type {
 
-                    // insert a cast node into the AST!
-                    let cast_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
-
-                    let mut cast_ast_node = AstNode::new(cast_ast_node_id);
-                    cast_ast_node.node_type = AstNodeType::Cast;
-                    cast_ast_node.lhs = Some(ast_node.lhs.unwrap()); // LHS is the variable or literal (value element) which needs casting
-                    cast_ast_node.set_analyzed_data_type(lhs_data_type.clone()); // analyzed_data_type is the type to cast into
-                    cast_ast_node.parent_id = Some(ast_node.id);
-
-                    // TODO insert correct file and line
-                    cast_ast_node.file = String::from("test.c");
-                    cast_ast_node.line = 999;
-                    cast_ast_node.string_val = String::from(format!("{} -> {}", lhs_data_type, expected_return_data_type));
-
-                    cast_ast_node.src_data_type = lhs_data_type.clone();
-                    cast_ast_node.dst_data_type = expected_return_data_type.clone();
-
-                    assert_ne!(cast_ast_node.src_data_type, DataType::DataTypeUnknown);
-                    assert_ne!(cast_ast_node.src_data_type, DataType::DataTypeVoid);
-
-                    assert_ne!(cast_ast_node.dst_data_type, DataType::DataTypeUnknown);
-                    assert_ne!(cast_ast_node.dst_data_type, DataType::DataTypeVoid);
-
-                    node_map.insert(cast_ast_node_id, cast_ast_node);
-
-                    // the left node becomes child of the new middle node
-                    left_node.parent_id = Some(cast_ast_node_id);
-                    // update left node
-                    node_map.insert(left_node.id, left_node);
-
-                    // // DEBUG
-                    // if self.debug {
-                    //     println!("{}", cast_ast_node_id);
-                    //     println!("{:?}", ast_node); // parent
-                    //     println!("{:?}", cast_ast_node); // new middle
-                    //     println!("{:?}", left_node); // child
-                    // }
-
-                    // clone parent, insert new LHS, update parent in hashmap
-                    let mut ast_node_clone = ast_node.clone();
-                    ast_node_clone.lhs = Some(cast_ast_node_id);
-                    node_map.insert(ast_node_clone.id, ast_node_clone);
-
-                }
-
-            } else if ast_node.lhs.is_some() && ast_node.rhs.is_some() {
-
-                // only if there are nodes on both sides
+                // insert a cast node into the AST!
+                let cast_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
 
                 // DEBUG
                 if self.debug {
-                    println!("[TCV] ------------------------------------------------");
-                    println!("{} {:?}", ast_node.id, ast_node);
+                    println!("{}", cast_ast_node_id);
                 }
 
-                // DEBUG
+                let mut cast_ast_node = AstNode::new(cast_ast_node_id);
+                cast_ast_node.node_type = AstNodeType::Cast;
+                cast_ast_node.lhs = Some(ast_node.rhs.unwrap()); // LHS is the variable or literal (value element) which needs casting
+                cast_ast_node.set_analyzed_data_type(lhs_data_type.clone()); // analyzed_data_type is the type to cast into
+                cast_ast_node.parent_id = Some(ast_node.id);
+
+                cast_ast_node.src_data_type = lhs_data_type.clone();
+                cast_ast_node.dst_data_type = rhs_data_type.clone();
+
+                assert_ne!(cast_ast_node.src_data_type, DataType::DataTypeUnknown);
+                assert_ne!(cast_ast_node.dst_data_type, DataType::DataTypeUnknown);
+
+                node_map.insert(cast_ast_node_id, cast_ast_node);
+
+                // the left node becomes child of the new middle node
+                right_node.parent_id = Some(cast_ast_node_id);
+                node_map.insert(right_node.id, right_node);
+
+                // // DEBUG
                 // if self.debug {
-                    println!("[TCV] lhs_type: {:?}, rhs_type: {:?}", lhs_data_type, rhs_data_type);
+                //     println!("{}", cast_ast_node_id);
+                //     println!("{:?}", ast_node); // parent
+                //     println!("{:?}", cast_ast_node); // new middle
+                //     println!("{:?}", left_node); // child
                 // }
 
-                if lhs_data_type == DataType::DataTypeUnknown {
-                    todo!();
-                }
-                if rhs_data_type == DataType::DataTypeUnknown {
-                    todo!();
-                }
-
-                //
-                // Check for and insert CAST node into AST if the types differ
-                //
-
-                if rhs_data_type != DataType::DataTypeUnknown && lhs_data_type != rhs_data_type
-                {
-                    // DEBUG
-                    if self.debug {
-                        println!("[TCV][AstNodeType::Expression]
-                        \n\n lhs_type: \n\n{:?},
-                        \n\n rhs_type: \n\n{:?} \n\n", lhs_data_type, rhs_data_type);
-                    }
-
-                    // insert a cast node into the AST!
-                    let cast_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
-
-                    // DEBUG
-                    if self.debug {
-                        println!("{}", cast_ast_node_id);
-                    }
-
-                    let mut cast_ast_node = AstNode::new(cast_ast_node_id);
-                    cast_ast_node.node_type = AstNodeType::Cast;
-                    cast_ast_node.lhs = Some(ast_node.rhs.unwrap()); // LHS is the variable or literal (value element) which needs casting
-                    cast_ast_node.set_analyzed_data_type(lhs_data_type.clone()); // analyzed_data_type is the type to cast into
-                    cast_ast_node.parent_id = Some(ast_node.id);
-
-                    cast_ast_node.src_data_type = lhs_data_type.clone();
-                    cast_ast_node.dst_data_type = rhs_data_type.clone();
-
-                    assert_ne!(cast_ast_node.src_data_type, DataType::DataTypeUnknown);
-                    assert_ne!(cast_ast_node.dst_data_type, DataType::DataTypeUnknown);
-
-                    node_map.insert(cast_ast_node_id, cast_ast_node);
-
-                    // the left node becomes child of the new middle node
-                    right_node.parent_id = Some(cast_ast_node_id);
-                    node_map.insert(right_node.id, right_node);
-
-                    // // DEBUG
-                    // if self.debug {
-                    //     println!("{}", cast_ast_node_id);
-                    //     println!("{:?}", ast_node); // parent
-                    //     println!("{:?}", cast_ast_node); // new middle
-                    //     println!("{:?}", left_node); // child
-                    // }
-
-                    // clone parent, insert new LHS, replace parent in hashmap
-                    let mut ast_node_clone = ast_node.clone();
-                    ast_node_clone.rhs = Some(cast_ast_node_id);
-                    node_map.insert(ast_node_clone.id, ast_node_clone);
-                }
-
-                //
-                // if there is a right-hand side (RHS), then process it
-                //
-
-                // for variable declarations including initializers where
-                // the value for initialization is a function-call, the
-                // RHS node is empty! So check if the RHS node is present.
-                //
-                // e.g. int i = add_func(1, 2);
-                if let Some(right_node_id) = ast_node.rhs {
-
-                    let symbol_table_entry_lhs_option
-                        = self.symbol_table.borrow_mut().get(&rhs_variable_name);
-
-                    let symbol_table_entry_lhs
-                        = symbol_table_entry_lhs_option.expect(
-                            format!("[TCV] No symbol for '{}' found in symbol table!\n", rhs_variable_name).as_str());
-
-                    // DEBUG
-                    if self.debug {
-                        println!("[TCV] symbol_table_entry_lhs: {:?}", symbol_table_entry_lhs);
-                    }
-
-                    // Nora Sandler, page 399
-                    //
-                    // if the RHS of the assignment is an Array, then the type checker has to insert
-                    // a new AddrOf node into the AST!
-                    //
-                    // The AddrOf node has to have the type "Pointer to Array-Element-Type"
-                    // and the purpose of this node is to implicitly convert an array to a pointer to the first
-                    // element of said array, when the array is used in a pointer assignment like so:
-                    //
-                    // array_4.c
-                    // "int *my_pointer = my_array;"
-
-                    //
-                    // insert ADDR OF operator
-                    //
-
-                    if symbol_table_entry_lhs.is_array {
-
-                        let insert_node: bool = false;
-                        if insert_node {
-
-                            // insert a AddrOf node into the AST!
-                            let addrof_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
-                            let mut addrof_ast_node = AstNode::new(addrof_ast_node_id);
-                            addrof_ast_node.node_type = AstNodeType::Expression;
-                            addrof_ast_node.operator_type = AstNodeOperatorType::AddrOf;
-                            addrof_ast_node.lhs = Some(ast_node.lhs.unwrap()); // LHS is the variable or literal (value element) which needs casting
-                            addrof_ast_node.set_analyzed_data_type(DataType::DataTypePointer(Box::new(symbol_table_entry_lhs.data_type))); // analyzed_data_type is the type to cast into
-                            addrof_ast_node.parent_id = Some(ast_node.id);
-                            node_map.insert(addrof_ast_node_id, addrof_ast_node);
-
-                            // the left node becomes child of the new middle node
-                            left_node.parent_id = Some(addrof_ast_node_id);
-                            node_map.insert(left_node.id, left_node);
-
-                            // clone parent, insert new LHS, replace parent in hashmap
-                            let mut ast_node_clone = ast_node.clone();
-                            ast_node_clone.lhs = Some(addrof_ast_node_id);
-
-                            // update changed, cloned node in node_map
-                            node_map.insert(ast_node_clone.id, ast_node_clone);
-
-                        } else {
-
-                            ast_node.operator_type = AstNodeOperatorType::AddrOf;
-                            ast_node.set_analyzed_data_type(DataType::DataTypePointer(Box::new(symbol_table_entry_lhs.data_type)));
-
-                            // update changed, cloned node in node_map
-                            node_map.insert(ast_node.id, ast_node);
-                        }
-                    }
-                }
+                // clone parent, insert new LHS, replace parent in hashmap
+                let mut ast_node_clone = ast_node.clone();
+                ast_node_clone.rhs = Some(cast_ast_node_id);
+                node_map.insert(ast_node_clone.id, ast_node_clone);
             }
-/*
+
+            //
+            // if there is a right-hand side (RHS), then process it
+            //
+
+            // for variable declarations including initializers where
+            // the value for initialization is a function-call, the
+            // RHS node is empty! So check if the RHS node is present.
+            //
+            // e.g. int i = add_func(1, 2);
+            if let Some(right_node_id) = ast_node.rhs {
+
+                let symbol_table_entry_lhs_option
+                    = self.symbol_table.borrow_mut().get(&rhs_variable_name);
+
+                let symbol_table_entry_lhs
+                    = symbol_table_entry_lhs_option.expect(
+                        format!("[TCV] No symbol for '{}' found in symbol table!\n", rhs_variable_name).as_str());
+
+                // DEBUG
+                if self.debug {
+                    println!("[TCV] symbol_table_entry_lhs: {:?}", symbol_table_entry_lhs);
+                }
+
+                // Nora Sandler, page 399
+                //
+                // if the RHS of the assignment is an Array, then the type checker has to insert
+                // a new AddrOf node into the AST!
+                //
+                // The AddrOf node has to have the type "Pointer to Array-Element-Type"
+                // and the purpose of this node is to implicitly convert an array to a pointer to the first
+                // element of said array, when the array is used in a pointer assignment like so:
+                //
+                // array_4.c
+                // "int *my_pointer = my_array;"
+
+                //
+                // insert ADDR OF operator
+                //
+
+                if symbol_table_entry_lhs.is_array {
+
+                    let insert_node: bool = false;
+                    if insert_node {
+
+                        // insert a AddrOf node into the AST!
+                        let addrof_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
+                        let mut addrof_ast_node = AstNode::new(addrof_ast_node_id);
+                        addrof_ast_node.node_type = AstNodeType::Expression;
+                        addrof_ast_node.operator_type = AstNodeOperatorType::AddrOf;
+                        addrof_ast_node.lhs = Some(ast_node.lhs.unwrap()); // LHS is the variable or literal (value element) which needs casting
+                        addrof_ast_node.set_analyzed_data_type(DataType::DataTypePointer(Box::new(symbol_table_entry_lhs.data_type))); // analyzed_data_type is the type to cast into
+                        addrof_ast_node.parent_id = Some(ast_node.id);
+                        node_map.insert(addrof_ast_node_id, addrof_ast_node);
+
+                        // the left node becomes child of the new middle node
+                        left_node.parent_id = Some(addrof_ast_node_id);
+                        node_map.insert(left_node.id, left_node);
+
+                        // clone parent, insert new LHS, replace parent in hashmap
+                        let mut ast_node_clone = ast_node.clone();
+                        ast_node_clone.lhs = Some(addrof_ast_node_id);
+
+                        // update changed, cloned node in node_map
+                        node_map.insert(ast_node_clone.id, ast_node_clone);
+
+                    } else {
+
+                        ast_node.operator_type = AstNodeOperatorType::AddrOf;
+                        ast_node.set_analyzed_data_type(DataType::DataTypePointer(Box::new(symbol_table_entry_lhs.data_type)));
+
+                        // update changed, cloned node in node_map
+                        node_map.insert(ast_node.id, ast_node);
+                    }
+                }
             }
         }
-*/
+
         return lhs_data_type;
     }
 
@@ -1076,7 +1055,9 @@ impl TypeCheckingVisitor {
                 = self.visit(left_node_id, node_map, expected_return_data_type);
 
             // DEBUG
-            println!("[TCV] visit_data_type: {:?}", visit_data_type);
+            if self.debug {
+                println!("[TCV] visit_data_type: {:?}", visit_data_type);
+            }
 
             //let left_node = node_map.get(&left_node_id).unwrap();
             //lhs_data_type = self.retrieve_data_type_from_node_type(left_node, node_map);
@@ -1098,7 +1079,9 @@ impl TypeCheckingVisitor {
                 = self.visit(right_node_id, node_map, expected_return_data_type);
 
             // DEBUG
-            println!("[TCV] visit_data_type: {:?}", visit_data_type);
+            if self.debug {
+                println!("[TCV] visit_data_type: {:?}", visit_data_type);
+            }
 
             let right_node = node_map.get(&right_node_id).unwrap();
             rhs_data_type = self.retrieve_data_type_from_node_type(right_node, node_map);
@@ -2314,24 +2297,6 @@ impl TypeCheckingVisitor {
                 let param_name: String = ast_node.string_val;
                 let initial_param_name: String = ast_node.initial_string_val;
 
-                // // LHS - parameter name
-                // if let Some(left_node_id) = ast_node.lhs {
-
-                //     println!("left_node_id: {}", left_node_id);
-
-                //     let left_node = node_map.get(&left_node_id).unwrap();
-
-                //     // DEBUG
-                //     // if self.debug {
-                //         println!("LHS: {} {:?} file:{}, line:{}", left_node.id, left_node, left_node.file, left_node.line);
-                //     // }
-
-                //     let temp_param_name = left_node.initial_string_val.clone();
-                //     let temp_replaced_param_name = left_node.string_val.clone();
-
-                //     println!("param_name: '{}', replaced_param_name: '{}'", temp_param_name, temp_replaced_param_name);
-                // }
-
                 let mut data_type: DataType = DataType::DataTypeUnknown;
 
                 // RHS
@@ -2611,6 +2576,7 @@ impl TypeCheckingVisitor {
                                             panic!("Symbol Table does not contain the key: '{:?}'", string_val);
                                         }
                                         let symbol_table_entry = symbol_tbl.retrieve(&string_val);
+
                                         // println!("[TypeCheckingVisitor] symbol_table_entry: {:?}", &symbol_table_entry);
 
                                         actual_parameter_datatype = symbol_table_entry.data_type;
@@ -2637,6 +2603,13 @@ impl TypeCheckingVisitor {
                                     }
                                 }
 
+                                // cast char -> unsigned char
+                                if actual_parameter_datatype == DataType::DataTypeChar {
+                                    if formal_parameter_datatype == DataType::DataTypeUnsignedChar {
+                                        actual_parameter_datatype = formal_parameter_datatype.clone();
+                                    }
+                                }
+
                                 // cast unsigned char -> int
                                 if actual_parameter_datatype == DataType::DataTypeUnsignedChar {
                                     if formal_parameter_datatype == DataType::DataTypeInt {
@@ -2644,7 +2617,7 @@ impl TypeCheckingVisitor {
                                     }
                                 }
 
-                                // cast char -> int
+                                // cast (signed) char -> int
                                 if actual_parameter_datatype == DataType::DataTypeChar {
                                     if formal_parameter_datatype == DataType::DataTypeInt {
                                         actual_parameter_datatype = formal_parameter_datatype.clone();
@@ -2866,15 +2839,11 @@ impl TypeCheckingVisitor {
                     println!("[TypeCheckingVisitor::pub fn visit][AstNodeType::Typedef] lhs_node.string_val: '{:?}'", lhs_node.string_val);
                 }
 
-                //let mut touple: (type_name, rest) = ("", "");
-
                 let split_result = lhs_node.string_val.split_once(char::is_whitespace);
                 if let Some(split_result_touple) = split_result {
 
                     let ts = self.type_system.borrow_mut();
                     let data_type = ts.get(split_result_touple.1);
-
-                    // println!("{:?}", data_type);
 
                     return data_type.unwrap().clone();
 
@@ -2885,11 +2854,6 @@ impl TypeCheckingVisitor {
 
                     return data_type.unwrap().clone();
                 }
-
-                // let type_name = lhs_node.string_val.split(' ').collect::<Vec<_>>().get(0).unwrap();
-                //let (type_name, rest) = lhs_node.string_val.split_once(char::is_whitespace).unwrap();
-
-                // return DataType::DataTypeUnknown;
             }
 
             AstNodeType::TypeSpecifier(type_name) => {
@@ -2908,3 +2872,81 @@ impl TypeCheckingVisitor {
         }
     }
 }
+
+
+/*
+            // early out for simple data types - WHY?? this prevents casts!!!!
+            match rhs_data_type {
+                DataType::DataTypeChar |
+                DataType::DataTypeUnsignedChar |
+                DataType::DataTypeInt |
+                DataType::DataTypeSignedInt |
+                DataType::DataTypeUnsignedInt |
+                DataType::DataTypeShort |
+                DataType::DataTypeSignedShort |
+                DataType::DataTypeUnsignedShort |
+                DataType::DataTypeLong |
+                DataType::DataTypeUnsignedLong |
+                DataType::DataTypeFloat |
+                DataType::DataTypeDouble |
+                DataType::DataTypeVoid => {
+                    // early out for simple data types - WHY?? this prevents casts!!!!
+                    return rhs_data_type;
+                }
+                DataType::DataTypePointer(_) => {
+                    // early out for simple data types - WHY?? this prevents casts!!!!
+                    return rhs_data_type;
+                }
+                DataType::DataTypeString => {
+                    todo!();
+                }
+                _ => {
+                    // todo!();
+                }
+            }
+            */
+
+// // LHS - parameter name
+                // if let Some(left_node_id) = ast_node.lhs {
+
+                //     println!("left_node_id: {}", left_node_id);
+
+                //     let left_node = node_map.get(&left_node_id).unwrap();
+
+                //     // DEBUG
+                //     // if self.debug {
+                //         println!("LHS: {} {:?} file:{}, line:{}", left_node.id, left_node, left_node.file, left_node.line);
+                //     // }
+
+                //     let temp_param_name = left_node.initial_string_val.clone();
+                //     let temp_replaced_param_name = left_node.string_val.clone();
+
+                //     println!("param_name: '{}', replaced_param_name: '{}'", temp_param_name, temp_replaced_param_name);
+                // }
+
+                /*
+        //
+        // check types and insert cast if needed
+        //
+
+        match lhs_data_type {
+
+            DataType::DataTypeChar |
+            DataType::DataTypeUnsignedChar |
+            DataType::DataTypeInt |
+            DataType::DataTypeSignedInt |
+            DataType::DataTypeUnsignedInt |
+            DataType::DataTypeShort |
+            DataType::DataTypeSignedShort |
+            DataType::DataTypeUnsignedShort |
+            DataType::DataTypeLong |
+            DataType::DataTypeUnsignedLong |
+            DataType::DataTypeFloat |
+            DataType::DataTypeDouble |
+            DataType::DataTypeVoid => {
+                return rhs_data_type;
+            }
+            _ => {
+            }
+        }
+*/

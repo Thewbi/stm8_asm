@@ -817,10 +817,10 @@ impl AsmAstReg {
 
                 // append suffix for data type
                 match data_type {
-                    AsmAstAssemblyType::Doubleword => {
+                    AsmAstAssemblyType::UnsignedDoubleword | AsmAstAssemblyType::Doubleword => {
                         string_buffer.push_str("d");
                     }
-                    AsmAstAssemblyType::Quadword => {
+                    AsmAstAssemblyType::UnsignedQuadword | AsmAstAssemblyType::Quadword => {
                         string_buffer.push_str("");
                     }
                     AsmAstAssemblyType::Unknown => {

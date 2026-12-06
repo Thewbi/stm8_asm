@@ -184,8 +184,11 @@ impl TackyToIntermediateAsmConversionVisitor {
         lhs_type: &AsmAstAssemblyType,
         rhs_type: &AsmAstAssemblyType) -> AsmAstAssemblyType
     {
-        println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
-        println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
+        // DEBUG
+        if self.debug {
+            println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
+            println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
+        }
 
         // if lhs_type == rhs_type {
         //     return lhs_type.clone();
@@ -200,8 +203,11 @@ impl TackyToIntermediateAsmConversionVisitor {
         lhs_type: &AsmAstAssemblyType,
         rhs_type: &AsmAstAssemblyType) -> AsmAstAssemblyType
     {
-        println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
-        println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
+        // DEBUG
+        if self.debug {
+            println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
+            println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
+        }
 
         let lhs_type_size = lhs_type.get_size_in_bytes();
         let rhs_type_size = rhs_type.get_size_in_bytes();
@@ -216,8 +222,11 @@ impl TackyToIntermediateAsmConversionVisitor {
         lhs_type: &AsmAstAssemblyType,
         rhs_type: &AsmAstAssemblyType) -> AsmAstAssemblyType
     {
-        println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
-        println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
+        // DEBUG
+        if self.debug {
+            println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
+            println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
+        }
 
         let lhs_type_size = lhs_type.get_size_in_bytes();
         let rhs_type_size = rhs_type.get_size_in_bytes();
@@ -253,9 +262,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         // The option B) yields the correct result. This means apply the shift
         // in the original data type and only convert during assignment later.
 
-        //todo!();
-
-        println!("{:?}", tacky_instruction);
+        // DEBUG
+        if self.debug {
+            println!("{:?}", tacky_instruction);
+        }
 
         // retrieve data type
         //
@@ -275,7 +285,10 @@ impl TackyToIntermediateAsmConversionVisitor {
                 todo!();
             }
         }
-        println!("intermediate_data_type: {:?}", intermediate_data_type);
+        // DEBUG
+        if self.debug {
+            println!("intermediate_data_type: {:?}", intermediate_data_type);
+        }
 
         // create temp variable
         //
@@ -2119,6 +2132,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         assert_ne!(src_data_type_size, dst_data_type_size,
             "Types need to differ in size for sign extend!");
 
+        //if src_data_type_size == dst_data_type_size {
+        //    return;
+        //}
+
         // DESCRIPTION
         //
         // page 263
@@ -3911,11 +3928,11 @@ impl TackyToIntermediateAsmConversionVisitor {
         instruction_type: &AsmAstInstructionType)
     {
         // DEBUG
-        // if self.debug {
+        if self.debug {
             println!("[AsmAstConversionVisitor::visit_tacky_binary_division()]");
             println!("instruction_type: {:?}", instruction_type);
             println!("instruction_binary: {:?}", instruction_binary);
-        // }
+        }
 
         let mut dst_data_type: DataType = DataType::DataTypeUnknown;
 
@@ -3941,9 +3958,9 @@ impl TackyToIntermediateAsmConversionVisitor {
 
 
         // DEBUG
-        // if self.debug {
+        if self.debug {
             println!("[TACKY_VISITOR] dst_data_type: {}", &dst_data_type);
-        // }
+        }
 
         //
         // MOV, Nora Sandler, page 63

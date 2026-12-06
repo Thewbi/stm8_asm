@@ -536,13 +536,6 @@ impl TackyVisitor {
                                 // println!("[TackyVisitor] Copy / Mov");
 
                                 let mut copy: Instruction = Instruction::new();
-
-                                // if self.is_signed_type(&target_type) {
-                                //     copy.instruction_type = InstructionType::SignExtend;
-                                // } else {
-                                //     copy.instruction_type = InstructionType::Copy;
-                                // }
-
                                 copy.instruction_type = InstructionType::Copy;
 
                                 copy.comment = String::from("    ; [TackyVisitor::cast_handler()] - copy");
@@ -553,13 +546,14 @@ impl TackyVisitor {
                                 copy.src_data_type = source_type.clone();
                                 copy.dst_data_type = target_type.clone();
 
+                                // ASSERT
+                                assert_ne!(copy.data_type, DataType::DataTypeUnknown);
                                 assert_ne!(copy.src_data_type, DataType::DataTypeUnknown);
                                 assert_ne!(copy.dst_data_type, DataType::DataTypeUnknown);
 
                                 // append instruction to latest top-level element of the program
                                 let last = self.program.top_level.len() - 1;
                                 self.program.top_level[last].body.push(Box::new(copy));
-
                             }
 
                             _ => {
@@ -1564,7 +1558,17 @@ impl TackyVisitor {
                                     copy_instruction.dst = ValueElement::Variable(dst_name.clone());
 
                                     // DEBUG
-                                    // println!("analyzed_data_type: {:?}", ast_node.get_analyzed_data_type());
+                                    if self.debug {
+                                        println!("[TackyVisitor] analyzed_data_type: {:?}", ast_node.get_analyzed_data_type());
+                                    }
+
+                                    //copy_instruction.data_type = ast_node.get_analyzed_data_type();
+                                    copy_instruction.data_type = destination_type;
+
+                                    // ASSERT
+                                    assert_ne!(copy_instruction.data_type, DataType::DataTypeUnknown);
+                                    // assert_ne!(copy_instruction.src_data_type, DataType::DataTypeUnknown);
+                                    // assert_ne!(copy_instruction.dst_data_type, DataType::DataTypeUnknown);
 
                                     let st = self.symbol_table.borrow_mut();
                                     let symbol_table_entry = st.get(&dst_name).unwrap();
@@ -2035,6 +2039,7 @@ impl TackyVisitor {
 
         let mut data_type_as_string = String::from("ERROR 7");
         let mut lhs_data_type = DataType::DataTypeUnknown;
+        let mut rhs_data_type = DataType::DataTypeUnknown;
         let mut is_array: bool = false;
 
         let mut left_node = &AstNode::new(0);
@@ -2111,6 +2116,15 @@ impl TackyVisitor {
         // DEBUG
         if self.debug {
             println!("[TackyVisitor::variable_declaration_handler()] lhs_data_type: {:?}", lhs_data_type);
+        }
+
+        if let Some(right_node_id) = ast_node.rhs {
+            let mut br_cnt = 0;
+            let ( value_element, data_type )
+                = self.visit(right_node_id, node_map, &variable_identifier, &mut br_cnt,
+                    continue_label, final_end_label);
+
+            rhs_data_type = data_type;
         }
 
         let mut implicit_array_element_count: i32 = -1;
@@ -2322,9 +2336,8 @@ impl TackyVisitor {
                         // use the data type of the destination variable
                         copy_instruction.data_type = lhs_data_type.clone();
 
-                        // ASSERT need a data type
-                        assert_ne!(copy_instruction.data_type, DataType::DataTypeUnknown);
-
+                        // LHS
+                        //
                         match &left_node.node_type {
 
                             AstNodeType::Expression => {
@@ -2375,6 +2388,15 @@ impl TackyVisitor {
                         copy_instruction.dst = ValueElement::Variable(variable_identifier);
 
                         if copy_instruction.src != copy_instruction.dst {
+
+                            copy_instruction.src_data_type = lhs_data_type;
+                            copy_instruction.dst_data_type = rhs_data_type;
+
+                            // ASSERT need a data type
+                            assert_ne!(copy_instruction.data_type, DataType::DataTypeUnknown);
+                            assert_ne!(copy_instruction.src_data_type, DataType::DataTypeUnknown);
+                            assert_ne!(copy_instruction.dst_data_type, DataType::DataTypeUnknown);
+
                             // append instruction to latest top-level element
                             // of the program
                             let last = self.program.top_level.len() - 1;
@@ -2678,6 +2700,12 @@ impl TackyVisitor {
                     let lhs_value_element_data_type
                         = self.visit(lhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
                     copy_instruction.src = lhs_value_element_data_type.0;
+                    copy_instruction.data_type = lhs_value_element_data_type.1;
+
+                    // ASSERT
+                    assert_ne!(copy_instruction.data_type, DataType::DataTypeUnknown);
+                    //assert_ne!(copy_instruction.src_data_type, DataType::DataTypeUnknown);
+                    //assert_ne!(copy_instruction.dst_data_type, DataType::DataTypeUnknown);
 
                     // append instruction to latest top-level element of the program
                     let last = self.program.top_level.len() - 1;
@@ -2740,6 +2768,12 @@ impl TackyVisitor {
                     let rhs_value_element_data_type
                         = self.visit(rhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
                     copy_instruction.src = rhs_value_element_data_type.0;
+                    copy_instruction.data_type = rhs_value_element_data_type.1;
+
+                    // ASSERT
+                    assert_ne!(copy_instruction.data_type, DataType::DataTypeUnknown);
+                    // assert_ne!(copy_instruction.src_data_type, DataType::DataTypeUnknown);
+                    // assert_ne!(copy_instruction.dst_data_type, DataType::DataTypeUnknown);
 
                     // append instruction to latest top-level element of the program
                     let last = self.program.top_level.len() - 1;
@@ -3905,8 +3939,11 @@ impl TackyVisitor {
 
                 let dst_data_type = subscript_instruction.dst_data_type.clone();
 
-                println!("[TackyVisitor] src_data_type: {:?}", subscript_instruction.src_data_type);
-                println!("[TackyVisitor] dst_data_type: {:?}", dst_data_type);
+                // DEBUG
+                if self.debug {
+                    println!("[TackyVisitor] src_data_type: {:?}", subscript_instruction.src_data_type);
+                    println!("[TackyVisitor] dst_data_type: {:?}", dst_data_type);
+                }
 
                 // append instruction to latest top-level element of the program
                 let last = self.program.top_level.len() - 1;
@@ -3950,6 +3987,9 @@ impl TackyVisitor {
                 if self.debug {
                     println!("{:?}", current_data_type);
                 }
+
+                // ASSERT
+                assert_ne!(copy_instruction.data_type, DataType::DataTypeUnknown);
 
                 // append instruction to latest top-level element of the program
                 let last = self.program.top_level.len() - 1;
@@ -4122,7 +4162,8 @@ impl TackyVisitor {
             }
         }
 
-        let symbol_table_entry: SymbolTableEntry = self.symbol_table.borrow_mut().get(&lhs_lhs_node.string_val).unwrap();
+        let symbol_table_entry: SymbolTableEntry
+            = self.symbol_table.borrow_mut().get(&lhs_lhs_node.string_val).unwrap();
         subscript_instruction.data_type = symbol_table_entry.data_type.clone();
 
         // DEBUG
