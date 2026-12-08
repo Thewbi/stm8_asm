@@ -498,6 +498,9 @@ impl TypeCheckingVisitor {
                 AstNodeType::ConstUInt => {
                     return DataType::DataTypeUnsignedInt;
                 }
+                AstNodeType::ConstString => {
+                    return DataType::DataTypeString;
+                }
                 AstNodeType::Conditional => {
                     //let rhs_data_type = right_node.get_analyzed_data_type();
 
@@ -1683,11 +1686,8 @@ impl TypeCheckingVisitor {
                 // DEBUG
                 if self.debug {
                     // DEBUG
-                    println!("[TCV] [OK] Symbol {} is a declared function!
-                        Checking arguments next!", &function_name);
-
+                    println!("[TCV] [OK] Symbol {} is a declared function! Checking arguments next!", &function_name);
                     println!("existing_symbol_table_entry: {:?}", existing_symbol_table_entry);
-
                     // PARAMETERS / ARGUMENTS
                     for i in 0..ast_node.parameters.len() {
                         let parameter_ast_node_id = &ast_node.parameters[ast_node.parameters.len()-1-i];
@@ -1783,10 +1783,20 @@ impl TypeCheckingVisitor {
                                 actual_parameter_datatype = DataType::DataTypeString;
                             }
                             AstNodeType::Unary => {
-                                println!("[TCV] unary ast_node: {:?}", actual_parameter_ast_node);
+                                // DEBUG
+                                if self.debug {
+                                    println!("[TCV] unary ast_node: {:?}", actual_parameter_ast_node);
+                                }
+                                match actual_parameter_ast_node.operator_type {
+                                    AstNodeOperatorType::AddrOf => {
+                                        actual_parameter_datatype = DataType::DataTypeUnsignedLong;
+                                    }
+                                    _ => {
+
+                                    }
+                                }
                             }
                             _ => {
-
                                 let string_val = actual_parameter_ast_node.string_val;
 
                                 // DEBUG
@@ -1898,7 +1908,7 @@ impl TypeCheckingVisitor {
                                     println!("test");
 
                                     let mut is_character_object = false;
-                                    match (actual_parameter_datatype) {
+                                    match actual_parameter_datatype {
                                         DataType::DataTypeString => {
                                             is_character_object = true;
                                         }
@@ -2928,8 +2938,15 @@ impl TypeCheckingVisitor {
             }
 
             AstNodeType::TypeSpecifier(type_name) => {
+                // DEBUG
+                if self.debug {
+                    println!("[TCV] type_name: '{}'", type_name);
+                }
                 let ts = self.type_system.borrow_mut();
-                ts.get(&type_name).unwrap().clone()
+                if !ts.contains_key(&type_name.to_lowercase()) {
+                    panic!("[TCV] Type is not known: {:?}", &type_name);
+                }
+                ts.get(&type_name.to_lowercase()).unwrap().clone()
             }
 
             AstNodeType::InlineAssembly => {

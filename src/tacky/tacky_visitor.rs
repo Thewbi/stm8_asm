@@ -1782,11 +1782,9 @@ impl TackyVisitor {
                             }
                             AstNodeType::Expression => {
 
-                                //let data_type = ast_node.get_analyzed_data_type();
-                                // let data_type = DataType::DataTypeDouble;
                                 let data_type = DataType::DataTypeUnsignedLong;
-                                // let data_type = DataType::DataTypeUnknown;
 
+                                // ASSERT
                                 assert_ne!(data_type, DataType::DataTypeUnknown, "Needs type!");
 
                                 // DEBUG
@@ -1797,14 +1795,38 @@ impl TackyVisitor {
                                 let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
                                 self.declare_temporary_variable(&temp_var_name, data_type);
 
-                                // let last = self.program.top_level.len() - 1;
-                                // self.program.top_level[last].body.push(Box::new(function_call_instruction));
+                                let mut br_cnt = 0;
+                                let ( value_element, data_type )
+                                    = self.visit(parameter_ast_node.id, node_map, &temp_var_name,
+                                        &mut br_cnt, &continue_label, &final_end_label);
+
+                                // DEBUG
+                                if self.debug {
+                                    println!("[TackyVisitor] value_element: {:?}", value_element);
+                                    println!("[TackyVisitor] data_type: {:?}", data_type);
+                                }
+
+                                function_call_instruction.parameters.push(Box::new(value_element));
+                            }
+                            AstNodeType::Unary => {
+
+                                let data_type = DataType::DataTypeUnsignedLong;
+
+                                // ASSERT
+                                assert_ne!(data_type, DataType::DataTypeUnknown, "Needs type!");
+
+                                // DEBUG
+                                if self.debug {
+                                    println!("[TackyVisitor] data_type: {}", data_type);
+                                }
+
+                                let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
+                                self.declare_temporary_variable(&temp_var_name, data_type);
 
                                 let mut br_cnt = 0;
-                                let (value_element, data_type )
-                                    = self.visit(parameter_ast_node.id, node_map, &temp_var_name, &mut br_cnt, &continue_label, &final_end_label);
-
-                                //self.declare_temporary_variable(&temp_var_name, data_type.clone());
+                                let ( value_element, data_type )
+                                    = self.visit(parameter_ast_node.id, node_map, &temp_var_name,
+                                        &mut br_cnt, &continue_label, &final_end_label);
 
                                 // DEBUG
                                 if self.debug {
@@ -3572,6 +3594,12 @@ impl TackyVisitor {
                 return (
                     ValueElement::Constant(ast_node.string_val.clone()),
                     DataType::DataTypeChar
+                );
+            }
+            AstNodeType::ConstString => {
+                return (
+                    ValueElement::Constant(ast_node.string_val.clone()),
+                    DataType::DataTypeString
                 );
             }
 
