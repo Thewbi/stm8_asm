@@ -427,7 +427,7 @@ impl Parser<String> {
                     //
 
                     // Inline Assembly AST node
-                    self.inline_assembly_ast_node = AstNode::new(self.get_ast_node_id());
+                    self.inline_assembly_ast_node = AstNode::new(self.get_new_ast_node_id());
                     self.inline_assembly_ast_node.node_type = AstNodeType::InlineAssembly;
                     self.inline_assembly_ast_node.file = file.clone();
                     self.inline_assembly_ast_node.line = line;
@@ -703,9 +703,10 @@ impl Parser<String> {
 
                         ParseStackElementType::StateId(current_state_id) => {
 
+                            // DEBUG
                             // print the type system for debugging
-                            let ts = self.type_system.borrow_mut();
                             if debug {
+                                let ts = self.type_system.borrow_mut();
                                 println!("[Parser] TYPE SYSTEM ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^");
                                 for (key, value) in ts.clone().into_iter() {
                                     println!("key: {}, \t\tvalue: {}", key, value);
@@ -1221,13 +1222,13 @@ impl Parser<String> {
                                                 // println!("{:?}", value);
 
                                                 // page 252 - every expression needs a type
-                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::DataType;
                                                 data_type_ast_node.string_val = String::from("Double");
                                                 data_type_ast_node.file = file.clone();
                                                 data_type_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::ConstDouble;
                                                 ast_node.string_val = value;
                                                 ast_node.data_type = Some(data_type_ast_node.id);
@@ -1273,7 +1274,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut literal_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut literal_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 literal_ast_node.node_type = AstNodeType::ConstChar;
                                                 literal_ast_node.string_val = value;
 
@@ -1326,7 +1327,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut literal_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut literal_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 literal_ast_node.node_type = AstNodeType::ConstString;
                                                 literal_ast_node.string_val = original_value;
 
@@ -1403,7 +1404,7 @@ impl Parser<String> {
 
                                                 let pointer_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut subscript_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut subscript_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 subscript_ast_node.node_type = AstNodeType::Subscript;
                                                 subscript_ast_node.lhs = Some(pointer_ast_node);
                                                 subscript_ast_node.rhs = Some(index_numeric_ast_node);
@@ -1430,13 +1431,13 @@ impl Parser<String> {
 
                                                 let primary_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut function_call_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut function_call_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_call_ast_node.node_type = AstNodeType::FunctionCall;
                                                 function_call_ast_node.string_val = node_map.get(&primary_ast_node).unwrap().string_val.clone();
                                                 function_call_ast_node.file = file.clone();
                                                 function_call_ast_node.line = line;
 
-                                                let mut exp_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut exp_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 exp_ast_node.node_type = AstNodeType::Expression;
                                                 exp_ast_node.operator_type = AstNodeOperatorType::FunctionCall;
                                                 exp_ast_node.lhs = Some(function_call_ast_node.id);
@@ -1482,7 +1483,7 @@ impl Parser<String> {
 
                                                 // see also rule 9 for function calls without parameters
 
-                                                let mut function_call_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut function_call_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_call_ast_node.node_type = AstNodeType::FunctionCall;
                                                 function_call_ast_node.file = file.clone();
                                                 function_call_ast_node.line = line;
@@ -1510,7 +1511,7 @@ impl Parser<String> {
                                                 let identifier_ast_node = self.ast_stack_pop().unwrap();
                                                 function_call_ast_node.string_val = node_map.get(&identifier_ast_node).unwrap().string_val.clone();
 
-                                                let mut exp_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut exp_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 exp_ast_node.node_type = AstNodeType::Expression;
                                                 exp_ast_node.operator_type = AstNodeOperatorType::FunctionCall;
                                                 exp_ast_node.lhs = Some(function_call_ast_node.id);
@@ -1572,12 +1573,12 @@ impl Parser<String> {
                                                 let struct_identifier_ast_node = self.ast_stack_pop().unwrap();
 
                                                 // // page 496 - Dot(exp structure, identifier member)
-                                                // let mut dot_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                // let mut dot_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 // dot_ast_node.node_type = AstNodeType::Dot;
                                                 // // data_type_ast_node.string_val = String::from("undefined_type:unary_expression");
 
                                                 // // operator
-                                                // let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                // let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 // operator_ast_node.node_type = AstNodeType::Operator;
                                                 // operator_ast_node.operator_type = AstNodeOperatorType::Increment;
 
@@ -1669,24 +1670,24 @@ impl Parser<String> {
                                                 let struct_identifier_ast_node = self.ast_stack_pop().unwrap();
 
                                                 // // page 496 - Dot(exp structure, identifier member)
-                                                // let mut dot_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                // let mut dot_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 // dot_ast_node.node_type = AstNodeType::Dot;
                                                 // // data_type_ast_node.string_val = String::from("undefined_type:unary_expression");
 
                                                 // // operator
-                                                // let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                // let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 // operator_ast_node.node_type = AstNodeType::Operator;
                                                 // operator_ast_node.operator_type = AstNodeOperatorType::Increment;
 
                                                 // field - e.g. age of struct person
-                                                let mut member_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut member_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 member_ast_node.node_type = AstNodeType::Identifier;
                                                 member_ast_node.operator_type = AstNodeOperatorType::Arrow;
                                                 member_ast_node.string_val = value.clone();
                                                 member_ast_node.file = file.clone();
                                                 member_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Arrow;
                                                 ast_node.operator_type = AstNodeOperatorType::Arrow;
                                                 ast_node.lhs = Some(struct_identifier_ast_node); // structure
@@ -1739,20 +1740,20 @@ impl Parser<String> {
                                                 let expression_ast_node_id = self.ast_stack_pop().unwrap();
 
                                                 // page 252 - every expression needs a type
-                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::DataType;
                                                 data_type_ast_node.string_val = String::from("undefined_type:unary_expression");
                                                 data_type_ast_node.file = file.clone();
                                                 data_type_ast_node.line = line;
 
                                                 // operator
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Increment;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Unary;
                                                 ast_node.operator_type = AstNodeOperatorType::Increment;
                                                 ast_node.operator = Some(operator_ast_node.id); // operator
@@ -1805,18 +1806,18 @@ impl Parser<String> {
                                                 let expression_ast_node_id = self.ast_stack_pop().unwrap();
 
                                                 // page 252 - every expression needs a type
-                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::DataType;
                                                 data_type_ast_node.string_val = String::from("undefined_type:postfix_expression");
                                                 data_type_ast_node.file = file.clone();
                                                 data_type_ast_node.line = line;
 
                                                 // operator
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Decrement;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Unary;
                                                 ast_node.operator_type = AstNodeOperatorType::Decrement;
                                                 ast_node.operator = Some(operator_ast_node.id); // operator
@@ -1926,7 +1927,7 @@ impl Parser<String> {
 
                                                 let expression_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::PrefixOperator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::PrefixIncrement;
                                                 operator_ast_node.string_val = String::from("++");
@@ -1934,13 +1935,13 @@ impl Parser<String> {
                                                 operator_ast_node.line = line;
 
                                                 // page 252 - every expression needs a type
-                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::DataType;
                                                 data_type_ast_node.string_val = String::from("undefined_type:unary_expression");
                                                 data_type_ast_node.file = file.clone();
                                                 data_type_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Unary;
                                                 ast_node.operator_type = AstNodeOperatorType::Increment;
                                                 ast_node.operator = Some(operator_ast_node.id); // operator
@@ -1991,7 +1992,7 @@ impl Parser<String> {
 
                                                 let expression_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::PrefixOperator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::PrefixDecrement;
                                                 operator_ast_node.string_val = String::from("--");
@@ -1999,13 +2000,13 @@ impl Parser<String> {
                                                 operator_ast_node.line = line;
 
                                                 // page 252 - every expression needs a type
-                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::DataType;
                                                 data_type_ast_node.string_val = String::from("undefined_type:unary_expression");
                                                 data_type_ast_node.file = file.clone();
                                                 data_type_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Unary;
                                                 ast_node.operator_type = AstNodeOperatorType::Decrement;
                                                 ast_node.operator = Some(operator_ast_node.id); // operator
@@ -2059,13 +2060,13 @@ impl Parser<String> {
                                                 // println!("{:?}", operator_ast_node);
 
                                                 // page 252 - every expression needs a type
-                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::DataType;
                                                 data_type_ast_node.string_val = String::from("undefined_type:unary_expression");
                                                 data_type_ast_node.file = file.clone();
                                                 data_type_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Unary;
                                                 ast_node.operator_type = node_map.get(&operator_ast_node).unwrap().operator_type.clone();
                                                 ast_node.operator = Some(operator_ast_node); // operator
@@ -2119,7 +2120,7 @@ impl Parser<String> {
 
                                                 let expression_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Operator;
                                                 ast_node.operator_type = AstNodeOperatorType::SizeOf;
                                                 ast_node.expression = Some(expression_ast_node);
@@ -2178,7 +2179,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Operator;
                                                 ast_node.operator_type = AstNodeOperatorType::SizeOf;
                                                 ast_node.file = file.clone();
@@ -2216,7 +2217,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Operator;
                                                 ast_node.operator_type = AstNodeOperatorType::AddrOf;
                                                 ast_node.file = file.clone();
@@ -2254,7 +2255,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Operator;
                                                 ast_node.operator_type = AstNodeOperatorType::Dereference;
                                                 ast_node.file = file.clone();
@@ -2298,7 +2299,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Operator;
                                                 ast_node.operator_type = AstNodeOperatorType::Negate;
                                                 ast_node.file = file.clone();
@@ -2336,7 +2337,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Operator;
                                                 ast_node.operator_type = AstNodeOperatorType::Complement;
                                                 ast_node.file = file.clone();
@@ -2375,7 +2376,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Operator;
                                                 ast_node.operator_type = AstNodeOperatorType::Not;
                                                 // Nora Sandler, page 254, Not operator ends up being a int datatype
@@ -2438,13 +2439,13 @@ impl Parser<String> {
                                                 let type_ast_node = node_map.get(&type_ast_node_id).unwrap();
 
                                                 // page 252 - every expression needs a type
-                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::DataType;
                                                 data_type_ast_node.string_val = String::from("undefined_type:primary_expression");
                                                 data_type_ast_node.file = file.clone();
                                                 data_type_ast_node.line = line;
 
-                                                let mut cast_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut cast_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 cast_ast_node.node_type = AstNodeType::Expression;
                                                 cast_ast_node.operator_type = AstNodeOperatorType::Cast;
                                                 cast_ast_node.set_analyzed_data_type(DataType::from_str(&type_ast_node.string_val).unwrap());
@@ -2507,13 +2508,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Multiplication;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -2566,13 +2567,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Division;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -2625,13 +2626,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Remainder;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -2692,13 +2693,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Addition;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -2756,13 +2757,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Subtraction;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -2824,7 +2825,7 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::LeftShift;
                                                 operator_ast_node.string_val = String::from("<<");
@@ -2833,7 +2834,7 @@ impl Parser<String> {
 
                                                 // println!("operator_ast_node: {:?}", operator_ast_node);
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -2891,13 +2892,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::RightShift;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -2956,13 +2957,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::LessThan;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3016,13 +3017,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::GreaterThan;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3075,13 +3076,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::LessThanOrEqual;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3134,13 +3135,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::GreaterThanOrEqual;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3198,13 +3199,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Equal;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3257,13 +3258,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::NotEqual;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3325,13 +3326,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::And;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3393,13 +3394,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Xor;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3461,13 +3462,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::Or;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3523,13 +3524,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::LogicalAnd;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3586,13 +3587,13 @@ impl Parser<String> {
                                                 let rhs_ast_node = self.ast_stack_pop().unwrap();
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut operator_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 operator_ast_node.node_type = AstNodeType::Operator;
                                                 operator_ast_node.operator_type = AstNodeOperatorType::LogicalOr;
                                                 operator_ast_node.file = file.clone();
                                                 operator_ast_node.line = line;
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Binary;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3664,7 +3665,7 @@ impl Parser<String> {
                                                 let second_ast_node = self.ast_stack_pop().unwrap(); // true-statement
                                                 let third_ast_node = self.ast_stack_pop().unwrap(); // expression-statement
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Conditional;
                                                 ast_node.lhs = Some(second_ast_node); // true-statement
                                                 ast_node.rhs = Some(first_ast_node); // false-statement
@@ -3725,7 +3726,7 @@ impl Parser<String> {
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
                                                 // create new expression AST Node
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Expression;
                                                 ast_node.lhs = Some(lhs_ast_node);
                                                 ast_node.rhs = Some(rhs_ast_node);
@@ -3778,7 +3779,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::Assignment;
                                                 ast_node.string_val = String::from("=");
@@ -3817,7 +3818,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::MulAssignment;
                                                 ast_node.string_val = String::from("*=");
@@ -3856,7 +3857,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::DivAssignment;
                                                 ast_node.string_val = String::from("/=");
@@ -3895,7 +3896,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::ModAssignment;
                                                 ast_node.string_val = String::from("%=");
@@ -3934,7 +3935,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::AddAssignment;
                                                 ast_node.string_val = String::from("+=");
@@ -3973,7 +3974,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::SubAssignment;
                                                 ast_node.string_val = String::from("-=");
@@ -4012,7 +4013,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::LeftShiftAssignment;
                                                 ast_node.string_val = String::from("<<=");
@@ -4051,7 +4052,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::RightShiftAssignment;
                                                 ast_node.string_val = String::from(">>=");
@@ -4090,7 +4091,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::BinaryAndAssignment;
                                                 ast_node.string_val = String::from("&=");
@@ -4129,7 +4130,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::BinaryXorAssignment;
                                                 ast_node.string_val = String::from("|=");
@@ -4168,7 +4169,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::AssignmentOperator;
                                                 ast_node.operator_type = AstNodeOperatorType::BinaryOrAssignment;
                                                 ast_node.string_val = String::from("|=");
@@ -4228,32 +4229,11 @@ impl Parser<String> {
                                             // push new node to stack
                                             debug_node_stack.push(debug_node);
 
-                                            // println!("debug_node_id: {}", debug_node_id);
-
                                             //
                                             // TYPEDEF HANDLING
                                             //
 
-                                            // if self.is_typedef_active() {
-                                            //     println!("is_typedef_active");
-                                            // }
-
-                                            // if self.typedef_found {
-                                            //     println!("typedef_found");
-                                            // }
-
                                             if self.typedef_found {
-
-                                                // insert a new type mapping into the types table
-                                                //self.defined_types.push(self.last_type_specifier.clone());
-
-                                                //let type_name = self.last_type_specifier.clone();
-                                                //self.type_ system.push(type_name, DataType);
-
-                                                //println!("type_name: '{}'", type_name);
-
-                                                // DEBUG
-                                                // self.print_ast_stack(node_map);
 
                                                 // reset
                                                 self.set_typedef_active(false);
@@ -4310,12 +4290,11 @@ impl Parser<String> {
                                                     let new_type_name = new_type_ast_node.string_val.clone();
 
                                                     // DEBUG
-                                                    if debug {
+                                                    // if debug {
                                                         println!("[TYPE-SYSTEM-1] Typedeffing: '{}' -> '{}'", old_type_name.to_lowercase(), new_type_name );
-                                                    }
+                                                    // }
 
-                                                    // TODO: handle type system here
-                                                    //let old_data_type = DataType::from_str(&old_type_name).expect("Need DataType");
+                                                    // handle type system here
 
                                                     {
                                                         let mut ts = self.type_system.borrow_mut();
@@ -4325,19 +4304,19 @@ impl Parser<String> {
 
                                                     // insert the typedef back into the AST
 
-                                                    let mut old_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut old_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     old_type_ast_node.node_type = AstNodeType::Identifier;
                                                     old_type_ast_node.string_val = String::from(old_type_name);
                                                     old_type_ast_node.file = file.clone();
                                                     old_type_ast_node.line = line;
 
-                                                    let mut new_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut new_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     new_type_ast_node.node_type = AstNodeType::Identifier;
                                                     new_type_ast_node.string_val = String::from(new_type_name);
                                                     new_type_ast_node.file = file.clone();
                                                     new_type_ast_node.line = line;
 
-                                                    let mut typedef_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut typedef_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     typedef_ast_node.node_type = AstNodeType::Typedef;
                                                     typedef_ast_node.string_val = String::from("TYPEDEF");
                                                     typedef_ast_node.lhs = Some(old_type_ast_node.id.clone());
@@ -4384,7 +4363,7 @@ impl Parser<String> {
                                                     let data_type_ast_node = node_map.get(&data_type_ast_node_id).unwrap();
                                                     // println!("data_type_ast_node:\n{:?}", data_type_ast_node);
 
-                                                    let mut object_declaration_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut object_declaration_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     match declarator_ast_node.node_type {
 
                                                         AstNodeType::FunctionDeclaration => {
@@ -4479,14 +4458,14 @@ impl Parser<String> {
                                                                 }
                                                             }
 
-                                                            let mut declaration_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                            let mut declaration_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                             declaration_ast_node.node_type = AstNodeType::Declaration;
                                                             declaration_ast_node.lhs = Some(object_declaration_ast_node.id);
                                                             declaration_ast_node.file = file.clone();
                                                             declaration_ast_node.line = line;
 
                                                             // wrap declaration into block_item
-                                                            let mut block_item_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                            let mut block_item_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                             block_item_ast_node.node_type = AstNodeType::BlockItem;
                                                             block_item_ast_node.lhs = Some(declaration_ast_node.id);
                                                             block_item_ast_node.file = file.clone();
@@ -4537,29 +4516,23 @@ impl Parser<String> {
                                             debug_node_stack.push(debug_node);
 
                                             //
-                                            // TYPEDEF HANDLING
+                                            // TYPEDEF HANDLING - this code is executed for case 2
                                             //
 
-                                            // if self.is_typedef_active() {
-                                            //     println!("is_typedef_active");
-                                            // }
+                                            // case 1:
+                                            //
+                                            // typedef struct point {
+                                            //     int x;
+                                            // } point_t;
 
-                                            // if self.typedef_found {
-                                            //     println!("typedef_found");
-                                            // }
+                                            // case 2:
+                                            //
+                                            // struct point {
+                                            //     int x;
+                                            // };
+                                            // typedef struct point point_t;
 
                                             if self.typedef_found {
-
-                                                // insert a new type mapping into the types table
-                                                //self.defined_types.push(self.last_type_specifier.clone());
-
-                                                //let type_name = self.last_type_specifier.clone();
-                                                //self.type_ system.push(type_name, DataType);
-
-                                                //println!("type_name: '{}'", type_name);
-
-                                                // DEBUG
-                                                // self.print_ast_stack(node_map);
 
                                                 // reset
                                                 self.set_typedef_active(false);
@@ -4569,33 +4542,54 @@ impl Parser<String> {
 
                                                 if self.construct_ast {
 
-                                                    // Rule 78 is executed for typedefs of structs only
+                                                    // Rule 79 is executed for typedefs of structs only
 
+                                                    // DEBUG
+                                                    self.print_ast_stack(node_map);
+
+                                                    /*
                                                     // take the identifier from the ast stack
                                                     let new_type_ast_node_id = self.ast_stack_pop().unwrap();
                                                     let new_type_ast_node = node_map.get(&new_type_ast_node_id).unwrap().clone();
-                                                    // println!("new_type_ast_node: '{}'", &new_type_ast_node.string_val);
-
-                                                    // take the struct/union node from the ast stack
-                                                    let struct_ast_node_id = self.ast_stack_pop().unwrap();
-                                                    let struct_ast_node = node_map.get(&struct_ast_node_id).unwrap().clone();
-                                                    // println!("struct_ast_node: id:'{}', '{}'", &struct_ast_node.id, &struct_ast_node.string_val);
-
-                                                    // STRUCT-keyword
-                                                    let lhs_struct_ast_node = node_map.get(&struct_ast_node.lhs.unwrap()).unwrap().clone();
-                                                    // println!("lhs_struct_ast_node: '{}'", &lhs_struct_ast_node.string_val);
+                                                    // DEBUG
+                                                    println!("new_type_ast_node: '{}'", &new_type_ast_node.string_val);
+                                                    */
 
                                                     // new type name
-                                                    let rhs_struct_ast_node = node_map.get(&struct_ast_node.rhs.unwrap()).unwrap().clone();
-                                                    // println!("new type name / rhs_struct_ast_node: '{}'", &rhs_struct_ast_node.string_val);
+                                                    let new_type_ast_node_id = self.ast_stack_pop().unwrap();
+                                                    let new_type_ast_node = node_map.get(&new_type_ast_node_id).unwrap().clone();
+                                                    // DEBUG
+                                                    println!("'{}'", &new_type_ast_node.string_val);
+
+                                                    /*
+                                                    // STRUCT-keyword
+                                                    let lhs_struct_ast_node = node_map.get(&struct_ast_node.lhs.unwrap()).unwrap().clone();
+                                                    // DEBUG
+                                                    println!("lhs_struct_ast_node: '{}'", &lhs_struct_ast_node.string_val);
+                                                     */
 
                                                     // take the TYPEDEF node from the ast stack
                                                     let typedef_ast_node_id = self.ast_stack_pop().unwrap();
                                                     let typedef_ast_node = node_map.get(&typedef_ast_node_id).unwrap().clone();
-                                                    // println!("'{}'", &typedef_ast_node.string_val);
+                                                    // DEBUG
+                                                    println!("'{}'", &typedef_ast_node.string_val);
+
+                                                    // take the struct/union node from the ast stack
+                                                    let struct_ast_node_id = self.ast_stack_pop().unwrap();
+                                                    let struct_ast_node = node_map.get(&struct_ast_node_id).unwrap().clone();
+                                                    // DEBUG
+                                                    println!("struct_ast_node: id:'{}', '{}'", &struct_ast_node.id, &struct_ast_node.string_val);
+
+                                                    /*
+                                                    // take the TYPEDEF node from the ast stack
+                                                    let typedef_ast_node_id = self.ast_stack_pop().unwrap();
+                                                    let typedef_ast_node = node_map.get(&typedef_ast_node_id).unwrap().clone();
+                                                    // DEBUG
+                                                    println!("'{}'", &typedef_ast_node.string_val);
+                                                    */
 
                                                     // take the new type name node from the ast stack
-                                                    let new_type_node_id = self.ast_stack_pop().unwrap();
+                                                    //let new_type_node_id = self.ast_stack_pop().unwrap();
 
                                                     // DEBUG
                                                     // self.print_ast_stack(node_map);
@@ -4604,42 +4598,56 @@ impl Parser<String> {
                                                     // TYPE-SYSTEM
                                                     //
 
-                                                    let mut old_type_name = rhs_struct_ast_node.string_val.clone();
-                                                    old_type_name.push_str(" ");
-                                                    old_type_name.push_str(lhs_struct_ast_node.string_val.clone().as_str());
+                                                    // let mut old_type_name = rhs_struct_ast_node.string_val.clone();
+                                                    // old_type_name.push_str(" ");
+                                                    // old_type_name.push_str(lhs_struct_ast_node.string_val.clone().as_str());
 
-                                                    let new_type_name = new_type_ast_node.string_val.clone();
+                                                    // let new_type_name = new_type_ast_node.string_val.clone();
+
+                                                    let new_type_name = new_type_ast_node.string_val;
+                                                    let old_type_name = struct_ast_node.string_val;
 
                                                     // DEBUG
-                                                    if debug {
+                                                    println!("new type name: '{}'", &new_type_name);
+                                                    // DEBUG
+                                                    println!("old type name: '{}'", &old_type_name);
+
+                                                    // DEBUG
+                                                    // if debug {
                                                         println!("[TYPE-SYSTEM-2] Typedeffing: '{}' -> '{}'",
-                                                            old_type_name.to_lowercase(), new_type_name
-                                                        );
+                                                            old_type_name.to_lowercase(), new_type_name);
                                                         println!("struct: {:?}", self.struct_decl);
-                                                    }
+                                                    // }
 
                                                     // println!("new_type_name: '{:?}'", new_type_name);
 
                                                     // handle type system here
-                                                    self.type_system.borrow_mut().insert(
-                                                        new_type_name.clone().to_lowercase(),
-                                                        DataType::DataTypeStruct(self.struct_decl.clone()));
+                                                    {
+                                                        let mut ts = self.type_system.borrow_mut();
+                                                        ts.insert(
+                                                            new_type_name.clone().to_lowercase(),
+                                                            DataType::DataTypeStruct(self.struct_decl.clone()));
+                                                    }
 
+                                                    //
                                                     // insert the typedef back into the AST
+                                                    //
 
-                                                    let mut old_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    /*
+
+                                                    let mut old_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     old_type_ast_node.node_type = AstNodeType::Identifier;
                                                     old_type_ast_node.string_val = String::from(old_type_name);
                                                     old_type_ast_node.file = file.clone();
                                                     old_type_ast_node.line = line;
 
-                                                    let mut new_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut new_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     new_type_ast_node.node_type = AstNodeType::Identifier;
                                                     new_type_ast_node.string_val = String::from(new_type_name);
                                                     new_type_ast_node.file = file.clone();
                                                     new_type_ast_node.line = line;
 
-                                                    let mut typedef_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut typedef_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     typedef_ast_node.node_type = AstNodeType::Typedef;
                                                     typedef_ast_node.string_val = String::from("TYPEDEF");
                                                     typedef_ast_node.lhs = Some(new_type_ast_node.id.clone());
@@ -4651,6 +4659,8 @@ impl Parser<String> {
 
                                                     node_map.insert(new_type_ast_node.id, new_type_ast_node);
                                                     node_map.insert(old_type_ast_node.id, old_type_ast_node);
+
+                                                    */
                                                 }
                                             }
                                         }
@@ -4744,7 +4754,7 @@ impl Parser<String> {
                                                             println!("[Parser] LHS: '{}'", &lhs_ast_node.string_val);
                                                         }
 
-                                                        let mut typedef_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                        let mut typedef_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                         typedef_ast_node.node_type = AstNodeType::Typedef;
                                                         typedef_ast_node.string_val = String::from("typedef");
                                                         typedef_ast_node.lhs = Some(lhs_node_id);
@@ -4771,7 +4781,7 @@ impl Parser<String> {
                                             self.node_to_node("declaration_specifiers", found_rule.original_id, string_buffer, debug_node_stack);
                                         }
 
-                                        // declaration_specifiers -> type_specifier declaration_specifiers
+                                        // Rule 82; declaration_specifiers -> type_specifier declaration_specifiers
                                         // example:
                                         // unsigned char a;
                                         82 => {
@@ -4833,15 +4843,40 @@ impl Parser<String> {
                                                             let temp_string = data_type_ast_node.string_val.clone();
                                                             let mut new_type_string = String::from("u");
                                                             new_type_string.push_str(&temp_string);
+
                                                             let new_data_type = DataType::from_str(new_type_string.as_str()).expect("");
                                                             data_type_ast_node.string_val = new_type_string;
                                                             data_type_ast_node.node_type = from_data_type(&new_data_type); // ConstUChar;
                                                             data_type_ast_node.set_analyzed_data_type(new_data_type);
+
                                                             // update node after change
                                                             node_map.insert(data_type_ast_node.id, data_type_ast_node);
                                                         } else {
                                                             //todo!("Handle: {:?}", specifier_value);
                                                         }
+                                                    }
+                                                    AstNodeType::StructureDeclaration => {
+                                                        //let temp_string = data_type_ast_node.string_val.clone();
+                                                        //println!("temp_string: {}", temp_string);
+                                                        //panic!();
+
+                                                        // struct specifier as in
+                                                        // typedef struct tagWNDCLASSW WNDCLASSW
+                                                    }
+                                                    AstNodeType::Structure => {
+                                                        // struct specifier as in
+                                                        // typedef struct tagWNDCLASSW WNDCLASSW
+
+                                                        //let temp_string = data_type_ast_node.string_val.clone();
+                                                        //println!("temp_string: {}", temp_string);
+
+                                                        //let new_data_type = DataType::from_str(temp_string.as_str()).expect("");
+                                                        //data_type_ast_node.string_val = temp_string;
+                                                        //data_type_ast_node.node_type = from_data_type(&new_data_type); // ConstUChar;
+                                                        //data_type_ast_node.set_analyzed_data_type(new_data_type);
+
+                                                        //// update node after change
+                                                        //node_map.insert(data_type_ast_node.id, data_type_ast_node);
                                                     }
                                                     _ => {
                                                         todo!("Handle: {:?}", type_specifier_ast_node.node_type);
@@ -5006,7 +5041,7 @@ impl Parser<String> {
 
                                                 if self.direct_declarator_counter > 1 {
 
-                                                    let mut compound_init_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut compound_init_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     compound_init_ast_node.node_type = AstNodeType::CompoundInit;
                                                     compound_init_ast_node.file = file.clone();
                                                     compound_init_ast_node.line = line;
@@ -5064,14 +5099,14 @@ impl Parser<String> {
 
                                                     let initializer_ast_node = self.ast_stack_pop().unwrap();
 
-                                                    let mut expr_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut expr_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     expr_ast_node.node_type = AstNodeType::Expression;
                                                     expr_ast_node.lhs = Some(initializer_ast_node);
                                                     expr_ast_node.file = file.clone();
                                                     expr_ast_node.line = line;
                                                     // println!("{:?}", expr_ast_node);
 
-                                                    let mut single_init_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut single_init_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     single_init_ast_node.node_type = AstNodeType::SingleInit;
                                                     single_init_ast_node.lhs = Some(expr_ast_node.id);
                                                     single_init_ast_node.file = file.clone();
@@ -5143,7 +5178,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::StorageClassSpecifier;
                                                 ast_node.string_val = String::from("TYPEDEF");
                                                 ast_node.file = file.clone();
@@ -5176,7 +5211,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::StorageClassSpecifier;
                                                 ast_node.string_val = String::from("EXTERN");
                                                 ast_node.file = file.clone();
@@ -5209,7 +5244,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::StorageClassSpecifier;
                                                 ast_node.string_val = String::from("STATIC");
                                                 ast_node.file = file.clone();
@@ -5252,7 +5287,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::DataType;
                                                 ast_node.string_val = String::from("void");
                                                 ast_node.set_analyzed_data_type(DataType::from_str("void").unwrap());
@@ -5286,7 +5321,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::DataType;
                                                 ast_node.string_val = String::from("_Bool");
                                                 ast_node.set_analyzed_data_type(DataType::from_str("_Bool").unwrap());
@@ -5320,7 +5355,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let ast_node_id = self.get_ast_node_id();
+                                                let ast_node_id = self.get_new_ast_node_id();
 
                                                 // println!("ast_node_id: {}", ast_node_id);
 
@@ -5336,47 +5371,7 @@ impl Parser<String> {
                                                 node_map.insert(ast_node.id, ast_node);
                                             }
 
-                                            /*
-                                            //
-                                            // TYPEDEF HANDLING
-                                            //
 
-                                            if self.is_typedef_active() {
-
-                                                // the parser has reduced the TYPEDEF keyword earlier.
-                                                // This means the next token after Rule 96: type_specifier -> SHORT
-                                                // must now return a TYPE_NAME token from the lexer in order
-                                                // to satisfy the grammar rule which explicitly contains
-                                                // a TYPE_NAME token!
-                                                self.lexer_produce_type_name = true;
-
-                                                // self.is_typedef_active = false;
-                                                // self.set_typedef_active(false);
-                                            }
-
-                                            self.last_source_type = String::from("char");
-
-                                            //
-                                            // AST - type_specifier -> DOUBLE
-                                            //
-
-                                            if self.construct_ast {
-
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
-                                                ast_node.node_type = AstNodeType::DataType;
-                                                ast_node.string_val = String::from("char");
-
-                                                //
-                                                // TYPE
-                                                //
-                                                // Nora Sandler, page 252, add datatype to AST nodes
-                                                ast_node.analyzed_data_type = DataType::from_str("char").unwrap();
-
-                                                self.ast_stack.push(ast_node.id);
-
-                                                node_map.insert(ast_node.id, ast_node);
-                                            }
-                                            */
                                         }
 
                                         // type_specifier -> SHORT
@@ -5400,7 +5395,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::DataType;
                                                 ast_node.string_val = String::from("short");
                                                 ast_node.set_analyzed_data_type(DataType::from_str("short").unwrap());
@@ -5411,43 +5406,6 @@ impl Parser<String> {
 
                                                 node_map.insert(ast_node.id, ast_node);
                                             }
-
-                                            /*
-                                            //
-                                            // TYPEDEF HANDLING
-                                            //
-
-                                            if self.is_typedef_active() {
-
-                                                // the parser has reduced the TYPEDEF keyword earlier.
-                                                // This means the next token after Rule 96: type_specifier -> SHORT
-                                                // must now return a TYPE_NAME token from the lexer in order
-                                                // to satisfy the grammar rule which explicitly contains
-                                                // a TYPE_NAME token!
-                                                self.lexer_produce_type_name = true;
-
-                                                // self.is_typedef_active = false;
-                                                // self.set_typedef_active(false);
-                                            }
-
-                                            self.last_source_type = String::from("short");
-
-                                            //
-                                            // AST - type_specifier -> SHORT
-                                            //
-
-                                            if self.construct_ast {
-
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
-                                                ast_node.node_type = AstNodeType::DataType;
-                                                ast_node.string_val = String::from("short");
-                                                ast_node.analyzed_data_type = DataType::from_str("short").unwrap();
-
-                                                self.ast_stack.push(ast_node.id);
-
-                                                node_map.insert(ast_node.id, ast_node);
-                                            }
-                                            */
                                         }
 
                                         // type_specifier -> INT
@@ -5474,7 +5432,7 @@ impl Parser<String> {
 
                                                 // self.print_ast_stack(node_map);
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::DataType;
                                                 ast_node.string_val = String::from("int");
                                                 ast_node.set_analyzed_data_type(DataType::from_str("int").unwrap());
@@ -5485,42 +5443,6 @@ impl Parser<String> {
 
                                                 node_map.insert(ast_node.id, ast_node);
                                             }
-/*
-                                            //
-                                            // TYPEDEF HANDLING
-                                            //
-
-                                            if self.is_typedef_active() {
-
-                                                // the parser has reduced the TYPEDEF keyword earlier.
-                                                // This means the next token after Rule 96: type_specifier -> SHORT
-                                                // must now return a TYPE_NAME token from the lexer in order
-                                                // to satisfy the grammar rule which explicitly contains
-                                                // a TYPE_NAME token!
-                                                self.lexer_produce_type_name = true;
-
-                                                // self.is_typedef_active = false;
-                                                // self.set_typedef_active(false);
-                                            }
-
-                                            self.last_source_type = String::from("int");
-
-                                            //
-                                            // AST - type_specifier -> INT
-                                            //
-
-                                            if self.construct_ast {
-
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
-                                                ast_node.node_type = AstNodeType::DataType;
-                                                ast_node.string_val = String::from("int");
-                                                ast_node.analyzed_data_type = DataType::from_str("int").unwrap();
-
-                                                self.ast_stack.push(ast_node.id);
-
-                                                node_map.insert(ast_node.id, ast_node);
-                                            }
-                                            */
                                         }
 
                                         // type_specifier -> LONG
@@ -5543,7 +5465,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::DataType;
                                                 ast_node.string_val = String::from("long");
                                                 ast_node.set_analyzed_data_type(DataType::from_str("long").unwrap());
@@ -5554,46 +5476,6 @@ impl Parser<String> {
 
                                                 node_map.insert(ast_node.id, ast_node);
                                             }
-/*
-                                            //
-                                            // TYPEDEF HANDLING
-                                            //
-
-                                            if self.is_typedef_active() {
-
-                                                // the parser has reduced the TYPEDEF keyword earlier.
-                                                // This means the next token after Rule 96: type_specifier -> SHORT
-                                                // must now return a TYPE_NAME token from the lexer in order
-                                                // to satisfy the grammar rule which explicitly contains
-                                                // a TYPE_NAME token!
-                                                self.lexer_produce_type_name = true;
-
-                                                // self.is_typedef_active = false;
-                                                // self.set_typedef_active(false);
-                                            }
-
-                                            self.last_source_type = String::from("long");
-
-                                            //
-                                            // AST - type_specifier -> LONG
-                                            //
-
-                                            if self.construct_ast {
-
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
-                                                ast_node.node_type = AstNodeType::DataType;
-                                                ast_node.string_val = String::from("long");
-                                                //
-                                                // TYPE
-                                                //
-                                                // Nora Sandler, page 252, add datatype to AST nodes
-                                                ast_node.analyzed_data_type = DataType::from_str("long").unwrap();
-
-                                                self.ast_stack.push(ast_node.id);
-
-                                                node_map.insert(ast_node.id, ast_node);
-                                            }
-                                             */
                                         }
 
                                         // type_specifier -> FLOAT
@@ -5617,7 +5499,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::DataType;
                                                 ast_node.string_val = String::from("float");
                                                 ast_node.set_analyzed_data_type(DataType::from_str("float").unwrap());
@@ -5628,50 +5510,6 @@ impl Parser<String> {
 
                                                 node_map.insert(ast_node.id, ast_node);
                                             }
-
-                                            /*
-                                            //
-                                            // TYPEDEF HANDLING - if a typedef is used over a type, the parser needs to
-                                            // insert the new type into the list of user-defined types and it needs to
-                                            // turn IDENTIFIER lookahead token into TYPE_NAME token to satisfy the grammar.
-                                            //
-
-                                            if self.is_typedef_active() {
-
-                                                // the parser has reduced the TYPEDEF keyword earlier.
-                                                // This means the next token after Rule 96: type_specifier -> SHORT
-                                                // must now return a TYPE_NAME token from the lexer in order
-                                                // to satisfy the grammar rule which explicitly contains
-                                                // a TYPE_NAME token!
-                                                self.lexer_produce_type_name = true;
-
-                                                // self.is_typedef_active = false;
-                                                // self.set_typedef_active(false);
-                                            }
-
-                                            self.last_source_type = String::from("float");
-
-                                            //
-                                            // AST - type_specifier -> FLOAT
-                                            //
-
-                                            if self.construct_ast {
-
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
-                                                ast_node.node_type = AstNodeType::DataType;
-                                                ast_node.string_val = String::from("float");
-
-                                                //
-                                                // TYPE
-                                                //
-                                                // Nora Sandler, page 252, add datatype to AST nodes
-                                                ast_node.analyzed_data_type = DataType::from_str("float").unwrap();
-
-                                                self.ast_stack.push(ast_node.id);
-
-                                                node_map.insert(ast_node.id, ast_node);
-                                            }
-                                             */
                                         }
 
                                         // type_specifier -> DOUBLE
@@ -5695,7 +5533,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::DataType;
                                                 ast_node.string_val = String::from("double");
                                                 ast_node.set_analyzed_data_type(DataType::from_str("double").unwrap());
@@ -5706,48 +5544,6 @@ impl Parser<String> {
 
                                                 node_map.insert(ast_node.id, ast_node);
                                             }
-
-                                            /*
-                                            //
-                                            // TYPEDEF HANDLING
-                                            //
-
-                                            if self.is_typedef_active() {
-
-                                                // the parser has reduced the TYPEDEF keyword earlier.
-                                                // This means the next token after Rule 96: type_specifier -> SHORT
-                                                // must now return a TYPE_NAME token from the lexer in order
-                                                // to satisfy the grammar rule which explicitly contains
-                                                // a TYPE_NAME token!
-                                                self.lexer_produce_type_name = true;
-
-                                                // self.is_typedef_active = false;
-                                                // self.set_typedef_active(false);
-                                            }
-
-                                            self.last_source_type = String::from("double");
-
-                                            //
-                                            // AST - type_specifier -> DOUBLE
-                                            //
-
-                                            if self.construct_ast {
-
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
-                                                ast_node.node_type = AstNodeType::DataType;
-                                                ast_node.string_val = String::from("double");
-
-                                                //
-                                                // TYPE
-                                                //
-                                                // Nora Sandler, page 252, add datatype to AST nodes
-                                                ast_node.analyzed_data_type = DataType::from_str("double").unwrap();
-
-                                                self.ast_stack.push(ast_node.id);
-
-                                                node_map.insert(ast_node.id, ast_node);
-                                            }
-                                             */
                                         }
 
                                         // type_specifier -> SIGNED
@@ -5780,7 +5576,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 type_ast_node.node_type = AstNodeType::TypeSpecifier(String::from("signed"));
                                                 type_ast_node.string_val = value.clone();
                                                 type_ast_node.file = file.clone();
@@ -5824,7 +5620,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 type_ast_node.node_type = AstNodeType::TypeSpecifier(String::from("unsigned"));
                                                 type_ast_node.string_val = value.clone();
                                                 type_ast_node.file = file.clone();
@@ -5922,7 +5718,7 @@ impl Parser<String> {
                                                     // };
                                                     // typedef struct point point_t;
 
-                                                    let ast_node_id = self.get_ast_node_id();
+                                                    let ast_node_id = self.get_new_ast_node_id();
                                                     let mut type_ast_node: AstNode = AstNode::new(ast_node_id);
 
                                                     // println!("value: '{}'", value);
@@ -5968,7 +5764,7 @@ impl Parser<String> {
 
                                                     // for the case where a struct member is created
 
-                                                    let mut type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     type_ast_node.node_type = AstNodeType::TypeSpecifier(value.clone());
                                                     type_ast_node.string_val = value.clone();
                                                     type_ast_node.file = file.clone();
@@ -6065,7 +5861,7 @@ impl Parser<String> {
                                                     self.print_ast_stack(node_map);
                                                 }
 
-                                                let mut struct_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut struct_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 struct_ast_node.node_type = AstNodeType::StructureDeclaration;
                                                 struct_ast_node.string_val = value.clone();
                                                 struct_ast_node.file = file.clone();
@@ -6342,14 +6138,15 @@ impl Parser<String> {
                                                 }
 
                                                 // DEBUG
-                                                if debug {
+                                                // if debug {
                                                     println!("[TYPE-SYSTEM-3] Inserting Struct Type: '{}'", &struct_tag.to_lowercase());
-                                                }
+                                                // }
 
                                                 let struct_declaration_ast_node = self.ast_stack_pop().unwrap();
                                                 let struct_tag_clone = struct_tag.clone();
                                                 let struct_decl_clone = self.struct_decl.clone();
                                                 let temp_data_type = DataType::DataTypeStruct(struct_decl_clone);
+
                                                 // insert the struct into the type-system
                                                 let mut ts = self.type_system.borrow_mut();
                                                 ts.insert(struct_tag_clone.to_lowercase(), temp_data_type);
@@ -6358,7 +6155,6 @@ impl Parser<String> {
                                                 self.struct_field_counter = 0;
 
                                                 // struct declaration
-                                                // let struct_declaration_ast_node = self.ast_stack_pop().unwrap();
                                                 struct_ast_node.lhs = Some(struct_declaration_ast_node);
 
                                                 self.ast_stack.push(struct_ast_node.id);
@@ -6442,13 +6238,13 @@ impl Parser<String> {
 
                                                 // println!("{:?}", type_ast_node_id);
 
-                                                let mut identifier_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut identifier_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 identifier_ast_node.node_type = AstNodeType::Identifier;
                                                 identifier_ast_node.string_val = value.clone();
                                                 identifier_ast_node.file = file.clone();
                                                 identifier_ast_node.line = line;
 
-                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::Structure;
                                                 data_type_ast_node.lhs = Some(type_ast_node_id);
                                                 data_type_ast_node.rhs = Some(identifier_ast_node.id);
@@ -6521,9 +6317,6 @@ impl Parser<String> {
                                                 // to satisfy the grammar rule which explicitly contains
                                                 // a TYPE_NAME token!
                                                 self.lexer_produce_type_name = true;
-
-                                                // self.is_typedef_active = false;
-                                                // self.set_typedef_active(false);
                                             }
 
                                             self.last_source_type = value.clone();
@@ -6540,13 +6333,13 @@ impl Parser<String> {
 
                                                 // println!("{:?}", type_ast_node_id);
 
-                                                let mut identifier_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut identifier_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 identifier_ast_node.node_type = AstNodeType::Identifier;
                                                 identifier_ast_node.string_val = value.clone();
                                                 identifier_ast_node.file = file.clone();
                                                 identifier_ast_node.line = line;
 
-                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut data_type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 data_type_ast_node.node_type = AstNodeType::Structure;
                                                 data_type_ast_node.lhs = Some(type_ast_node_id);
                                                 data_type_ast_node.rhs = Some(identifier_ast_node.id);
@@ -6586,7 +6379,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut struct_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut struct_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 struct_ast_node.node_type = AstNodeType::DataType;
                                                 struct_ast_node.string_val = String::from("STRUCT");
                                                 struct_ast_node.file = file.clone();
@@ -6695,7 +6488,7 @@ impl Parser<String> {
                                                 }
 
                                                 // new node, a new member inside the struct definition
-                                                let mut member_declaration_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut member_declaration_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 member_declaration_ast_node.node_type = AstNodeType::MemberDeclaration;
                                                 member_declaration_ast_node.file = file.clone();
                                                 member_declaration_ast_node.line = line;
@@ -6783,13 +6576,13 @@ impl Parser<String> {
                                                                     }
                                                                     ast_node.set_analyzed_data_type(data_type_ptr.clone());
 
-                                                                    let mut identifier_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                                    let mut identifier_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                                     identifier_ast_node.node_type = AstNodeType::Identifier;
                                                                     identifier_ast_node.string_val = ast_node.string_val.clone();
                                                                     identifier_ast_node.file = file.clone();
                                                                     identifier_ast_node.line = line;
 
-                                                                    let mut type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                                    let mut type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                                     type_ast_node.node_type = AstNodeType::Pointer;
                                                                     type_ast_node.string_val = rhs_type_name_ast_node.string_val.clone();
                                                                     type_ast_node.file = file.clone();
@@ -6853,13 +6646,13 @@ impl Parser<String> {
 
                                                                     member_declaration_ast_node.set_analyzed_data_type(pointer_data_type.clone());
 
-                                                                    let mut identifier_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                                    let mut identifier_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                                     identifier_ast_node.node_type = AstNodeType::Identifier;
                                                                     identifier_ast_node.string_val = ast_node.string_val.clone();
                                                                     identifier_ast_node.file = file.clone();
                                                                     identifier_ast_node.line = line;
 
-                                                                    let mut type_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                                    let mut type_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                                     type_ast_node.node_type = AstNodeType::Pointer;
                                                                     type_ast_node.string_val = string_val.to_string();
                                                                     type_ast_node.file = file.clone();
@@ -7007,7 +6800,7 @@ impl Parser<String> {
                                                 let lhs_ast_node_id = self.ast_stack_pop().unwrap();
                                                 let rhs_ast_node_id = self.ast_stack_pop().unwrap();
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::MemberTypeDeclaration;
                                                 ast_node.lhs = Some(lhs_ast_node_id);
                                                 ast_node.rhs = Some(rhs_ast_node_id);
@@ -7119,7 +6912,7 @@ impl Parser<String> {
                                                 // qualifier present (const, ...) and qualifier not present.
 
                                                 /*
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::MemberTypeDeclaration;
                                                 ast_node.lhs = Some(lhs_ast_node_id);
                                                 ast_node.rhs = Some(rhs_ast_node_id);
@@ -7239,10 +7032,6 @@ impl Parser<String> {
                                             // TYPE SYSTEM
                                             //
 
-                                            // Honolulu
-                                            // let mut ts = self.type_system.borrow_mut();
-                                            // ts.insert(enum_identifier.clone().to_lowercase(), DataType::DataTypeInt);
-
                                             //
                                             // AST
                                             //
@@ -7254,7 +7043,7 @@ impl Parser<String> {
                                                 // create AST node for the type of the declared variable
                                                 //
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::EnumDeclaration;
                                                 ast_node.string_val = enum_identifier.clone();
                                                 // enum-enum
@@ -7333,7 +7122,7 @@ impl Parser<String> {
                                                 // create AST node for the type of the declared variable
                                                 //
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::DataType;
 
                                                 // enum-enum
@@ -7577,7 +7366,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut const_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut const_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 const_ast_node.node_type = AstNodeType::DataType;
                                                 const_ast_node.string_val = String::from("CONST");
                                                 const_ast_node.file = file.clone();
@@ -7647,7 +7436,7 @@ impl Parser<String> {
                                                 let referenced_type_ast_node_id = self.ast_stack_pop().unwrap();
                                                 let referenced_type_ast_node = node_map.get(&referenced_type_ast_node_id).unwrap();
 
-                                                let mut pointer_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut pointer_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 pointer_ast_node.node_type = AstNodeType::Pointer;
                                                 pointer_ast_node.string_val = referenced_type_ast_node.string_val.clone();
                                                 pointer_ast_node.rhs = Some(referenced_type_ast_node.id);
@@ -7700,7 +7489,7 @@ impl Parser<String> {
                                                 // DEBUG
                                                 //self.print_ast_stack(node_map);
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Identifier;
                                                 ast_node.string_val = value.clone();
                                                 ast_node.file = file.clone();
@@ -7975,7 +7764,7 @@ impl Parser<String> {
 
                                                 // println!("debug_node_id: {}", debug_node_id);
 
-                                                let mut function_declaration_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut function_declaration_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_declaration_ast_node.node_type = AstNodeType::FunctionDeclaration;
                                                 function_declaration_ast_node.file = file.clone();
                                                 function_declaration_ast_node.line = line;
@@ -8069,7 +7858,7 @@ impl Parser<String> {
                                                 let identifier_ast_node_id = self.ast_stack_pop().unwrap();
                                                 let identifier_ast_node = node_map.get(&identifier_ast_node_id).unwrap();
 
-                                                let mut function_definition_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut function_definition_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_definition_ast_node.node_type = AstNodeType::FunctionDeclaration;
                                                 function_definition_ast_node.string_val = identifier_ast_node.string_val.clone();
                                                 // TODO
@@ -8077,7 +7866,7 @@ impl Parser<String> {
                                                 function_definition_ast_node.file = file.clone();
                                                 function_definition_ast_node.line = line;
 
-                                                let mut function_name_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut function_name_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_name_ast_node.node_type = AstNodeType::Identifier;
                                                 function_name_ast_node.string_val = identifier_ast_node.string_val.clone();
                                                 function_name_ast_node.file = file.clone();
@@ -8189,7 +7978,7 @@ impl Parser<String> {
                                                 // // parameter name
                                                 // let identifier_ast_node = self.ast_stack_pop().unwrap();
 
-                                                // let mut identifier_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                // let mut identifier_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 // identifier_ast_node.node_type = AstNodeType::Identifier;
 
                                                 // // DEBUG
@@ -8203,7 +7992,7 @@ impl Parser<String> {
                                                 // println!("{:?}", data_type_ast_node);
 
                                                 let mut variadic_parameter_declaration_ast_node: AstNode
-                                                    = AstNode::new(self.get_ast_node_id());
+                                                    = AstNode::new(self.get_new_ast_node_id());
                                                 variadic_parameter_declaration_ast_node.node_type = AstNodeType::VariadicParameterDeclaration;
                                                 variadic_parameter_declaration_ast_node.file = file.clone();
                                                 variadic_parameter_declaration_ast_node.line = line;
@@ -8313,7 +8102,7 @@ impl Parser<String> {
                                                 // let data_type_ast_node_id = identifier_ast_node.data_type.unwrap();
                                                 // let data_type_ast_node = node_map.get(&data_type_ast_node_id).unwrap();
 
-                                                let mut parameter_declaration_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut parameter_declaration_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 parameter_declaration_ast_node.node_type = AstNodeType::ParameterDeclaration;
                                                 parameter_declaration_ast_node.lhs = Some(identifier_ast_node_id);
 
@@ -8364,14 +8153,14 @@ impl Parser<String> {
 
                                                 self.parameter_counter = self.parameter_counter + 1;
 
-                                                let mut identifier_ast_node = AstNode::new(self.get_ast_node_id());
+                                                let mut identifier_ast_node = AstNode::new(self.get_new_ast_node_id());
                                                 identifier_ast_node.node_type = AstNodeType::Identifier;
                                                 identifier_ast_node.string_val = String::from("Unnamed!");
 
                                                 // parameter DataType
                                                 let data_type_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut parameter_declaration_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut parameter_declaration_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 parameter_declaration_ast_node.node_type = AstNodeType::ParameterDeclaration;
                                                 parameter_declaration_ast_node.lhs = Some(identifier_ast_node.id);
                                                 parameter_declaration_ast_node.rhs = Some(data_type_ast_node);
@@ -8565,7 +8354,7 @@ impl Parser<String> {
 
                                                 let compound_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut statement_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut statement_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 statement_ast_node.node_type = AstNodeType::Statement;
                                                 statement_ast_node.lhs = Some(compound_ast_node);
                                                 statement_ast_node.file = file.clone();
@@ -8595,14 +8384,14 @@ impl Parser<String> {
 
                                                 if exp_ast_node.node_type == AstNodeType::Expression {
 
-                                                    let mut statement_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut statement_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     statement_ast_node.node_type = AstNodeType::Statement;
                                                     statement_ast_node.lhs = Some(exp_ast_node_id);
                                                     statement_ast_node.file = file.clone();
                                                     statement_ast_node.line = line;
 
                                                     // wrap declaration into block_item
-                                                    let mut block_item_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut block_item_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     block_item_ast_node.node_type = AstNodeType::BlockItem;
                                                     block_item_ast_node.lhs = Some(statement_ast_node.id);
                                                     block_item_ast_node.file = file.clone();
@@ -8634,7 +8423,7 @@ impl Parser<String> {
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
                                                 // statement
-                                                let mut statement_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut statement_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 statement_ast_node.node_type = AstNodeType::Statement;
                                                 statement_ast_node.lhs = Some(lhs_ast_node);
                                                 statement_ast_node.file = file.clone();
@@ -8666,7 +8455,7 @@ impl Parser<String> {
                                                 let lhs_ast_node = self.ast_stack_pop().unwrap();
 
                                                 // statement
-                                                let mut statement_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut statement_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 statement_ast_node.node_type = AstNodeType::Statement;
                                                 statement_ast_node.lhs = Some(lhs_ast_node);
                                                 statement_ast_node.file = file.clone();
@@ -8739,7 +8528,7 @@ impl Parser<String> {
                                                 let differentiator_ast_node = self.ast_stack_pop().unwrap();
 
                                                 // case node
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Case;
                                                 ast_node.block_items.push(body_ast_node);
                                                 ast_node.expression = Some(differentiator_ast_node);
@@ -8802,7 +8591,7 @@ impl Parser<String> {
                                                 // }
 
                                                 // default node
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Default;
                                                 ast_node.block_items.push(body_ast_node);
                                                 ast_node.file = file.clone();
@@ -8845,7 +8634,7 @@ impl Parser<String> {
                                                 // println!("debug_node_id: {}", debug_node_id);
 
                                                 // create a block since a compound AST node needs to have a block
-                                                let mut block_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut block_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 block_ast_node.node_type = AstNodeType::Block;
                                                 block_ast_node.file = file.clone();
                                                 block_ast_node.line = line;
@@ -8863,7 +8652,7 @@ impl Parser<String> {
                                                     match body_ast_node.node_type {
 
                                                         AstNodeType::Declaration | AstNodeType::Statement => {
-                                                            let mut block_item_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                            let mut block_item_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                             block_item_ast_node.node_type = AstNodeType::BlockItem;
                                                             block_item_ast_node.lhs = Some(body_ast_node.id);
                                                             block_item_ast_node.file = file.clone();
@@ -8885,7 +8674,7 @@ impl Parser<String> {
                                                 // println!("[Parser] ASTNode: {:?}", block_ast_node);
 
                                                 // create compound AST node - insert block
-                                                let mut compound_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut compound_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 compound_ast_node.node_type = AstNodeType::Compound;
                                                 compound_ast_node.lhs = Some(block_ast_node.id);
                                                 compound_ast_node.file = file.clone();
@@ -8923,7 +8712,7 @@ impl Parser<String> {
                                             if self.construct_ast {
 
                                                 // create a block since a compound AST node needs to have a block
-                                                let mut block_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut block_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 block_ast_node.node_type = AstNodeType::Block;
                                                 block_ast_node.file = file.clone();
                                                 block_ast_node.line = line;
@@ -8931,7 +8720,7 @@ impl Parser<String> {
                                                 // no block items
 
                                                 // create compound AST node
-                                                let mut compound_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut compound_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 compound_ast_node.node_type = AstNodeType::Compound;
                                                 compound_ast_node.lhs = Some(block_ast_node.id);
                                                 compound_ast_node.file = file.clone();
@@ -8988,7 +8777,7 @@ impl Parser<String> {
                                                     let first_ast_node = self.ast_stack_pop().unwrap(); // declaration
 
                                                     // wrap declaration into BlockItem
-                                                    let mut block_item_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut block_item_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     block_item_ast_node.node_type = AstNodeType::BlockItem;
                                                     block_item_ast_node.lhs = Some(first_ast_node);
                                                     block_item_ast_node.file = file.clone();
@@ -9167,7 +8956,7 @@ impl Parser<String> {
                                             if self.construct_ast {
 
                                                 if output_empty_statement {
-                                                    let mut empty_statement_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut empty_statement_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     empty_statement_ast_node.node_type = AstNodeType::EmptyStatement;
                                                     empty_statement_ast_node.file = file.clone();
                                                     empty_statement_ast_node.line = line;
@@ -9226,13 +9015,13 @@ impl Parser<String> {
 
                                                     // e.g. if (1 < 2)
 
-                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     expression_ast_node.node_type = AstNodeType::Expression;
                                                     expression_ast_node.lhs = Some(second_ast_node.id);
                                                     expression_ast_node.file = file.clone();
                                                     expression_ast_node.line = line;
 
-                                                    let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     ast_node.node_type = AstNodeType::If;
                                                     ast_node.lhs = Some(first_ast_node);
                                                     ast_node.expression = Some(expression_ast_node.id);
@@ -9248,13 +9037,13 @@ impl Parser<String> {
 
                                                     // e.g. if (var_test)
 
-                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     expression_ast_node.node_type = AstNodeType::Expression;
                                                     expression_ast_node.lhs = Some(second_ast_node.id);
                                                     expression_ast_node.file = file.clone();
                                                     expression_ast_node.line = line;
 
-                                                    let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     ast_node.node_type = AstNodeType::If;
                                                     ast_node.lhs = Some(first_ast_node);
                                                     ast_node.expression = Some(expression_ast_node.id);
@@ -9277,11 +9066,11 @@ impl Parser<String> {
                                                     /*
                                                     let third_ast_node = self.ast_stack_pop().unwrap();
 
-                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     expression_ast_node.node_type = AstNodeType::Expression;
                                                     expression_ast_node.lhs = Some(Box::new(third_ast_node));
 
-                                                    let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     ast_node.node_type = AstNodeType::If;
                                                     ast_node.lhs = Some(expression_ast_node.id);
                                                     ast_node.rhs = Some(Box::new(second_ast_node));
@@ -9345,14 +9134,14 @@ impl Parser<String> {
                                                 if second_ast_node.node_type == AstNodeType::Binary {
 
                                                     // build AST node for expression
-                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     expression_ast_node.node_type = AstNodeType::Expression;
                                                     expression_ast_node.lhs = Some(second_ast_node.id);
                                                     expression_ast_node.file = file.clone();
                                                     expression_ast_node.line = line;
 
                                                     // build AST node for IF
-                                                    let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     ast_node.node_type = AstNodeType::If;
                                                     ast_node.lhs = Some(first_ast_node);
                                                     ast_node.expression = Some(expression_ast_node.id);
@@ -9369,14 +9158,14 @@ impl Parser<String> {
                                                     let third_ast_node = self.ast_stack_pop().unwrap();
 
                                                     // build AST node for expression
-                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut expression_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     expression_ast_node.node_type = AstNodeType::Expression;
                                                     expression_ast_node.lhs = Some(third_ast_node);
                                                     expression_ast_node.file = file.clone();
                                                     expression_ast_node.line = line;
 
                                                     // build AST node for IF
-                                                    let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                    let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     ast_node.node_type = AstNodeType::If;
                                                     ast_node.lhs = Some(second_ast_node.id);
                                                     ast_node.rhs = Some(first_ast_node);
@@ -9477,7 +9266,7 @@ impl Parser<String> {
                                                 let switch_expression_ast_node = self.ast_stack_pop().unwrap();
 
                                                 // switch
-                                                let mut switch_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut switch_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 switch_ast_node.node_type = AstNodeType::Switch;
                                                 switch_ast_node.expression = Some(switch_expression_ast_node);
                                                 switch_ast_node.file = file.clone();
@@ -9485,7 +9274,7 @@ impl Parser<String> {
 
                                                 // let mut temp_items = Vec::<AstNode>::new();
 
-                                                let mut case_default: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut case_default: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 //node_map.insert(case_default.id, case_default);
                                                 case_default.file = file.clone();
                                                 case_default.line = line;
@@ -9531,7 +9320,7 @@ impl Parser<String> {
 
 
                                                             // new node
-                                                            case_default = AstNode::new(self.get_ast_node_id());
+                                                            case_default = AstNode::new(self.get_new_ast_node_id());
                                                             case_default.file = file.clone();
                                                             case_default.line = line;
                                                         }
@@ -9549,7 +9338,7 @@ impl Parser<String> {
                                                             node_map.insert(case_default.id, case_default);
 
                                                             // new node
-                                                            case_default = AstNode::new(self.get_ast_node_id());
+                                                            case_default = AstNode::new(self.get_new_ast_node_id());
                                                             case_default.file = file.clone();
                                                             case_default.line = line;
                                                         }
@@ -9630,7 +9419,7 @@ impl Parser<String> {
                                                 let statement_ast_node = self.ast_stack_pop().unwrap();
 
                                                 // while
-                                                let mut while_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut while_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 while_ast_node.node_type = AstNodeType::While;
                                                 while_ast_node.lhs = Some(statement_ast_node);
                                                 while_ast_node.rhs = Some(expression_ast_node);
@@ -9639,7 +9428,7 @@ impl Parser<String> {
                                                 while_ast_node.line = line;
 
                                                 // statement
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Statement;
                                                 ast_node.lhs = Some(while_ast_node.id);
                                                 ast_node.file = file.clone();
@@ -9725,7 +9514,7 @@ impl Parser<String> {
                                                 // println!("body_ast_node_id: {:?}", body_ast_node_id);
 
                                                 // DoWhile
-                                                let mut for_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut for_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 for_ast_node.node_type = AstNodeType::DoWhile;
                                                 for_ast_node.expression = Some(expression_ast_node_id); // condition, e.g. a < 10
                                                 for_ast_node.block_items.push(body_ast_node_id);
@@ -9734,7 +9523,7 @@ impl Parser<String> {
                                                 for_ast_node.line = line;
 
                                                 // statement
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Statement;
                                                 ast_node.lhs = Some(for_ast_node.id);
                                                 ast_node.file = file.clone();
@@ -9798,7 +9587,7 @@ impl Parser<String> {
                                                 // println!("init: {:?}", init_ast_node);
 
                                                 // for
-                                                let mut for_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut for_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 for_ast_node.node_type = AstNodeType::For;
                                                 for_ast_node.lhs = Some(init_ast_node); // initialization, e.g.: a = 0
                                                 for_ast_node.expression = Some(expression_ast_node); // condition, e.g. a < 10
@@ -9810,7 +9599,7 @@ impl Parser<String> {
                                                 for_ast_node.block_items.push(body_ast_node);
 
                                                 // statement
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Statement;
                                                 ast_node.lhs = Some(for_ast_node.id);
 
@@ -9857,7 +9646,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut break_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut break_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 break_ast_node.node_type = AstNodeType::Break;
                                                 break_ast_node.file = file.clone();
                                                 break_ast_node.line = line;
@@ -9894,7 +9683,7 @@ impl Parser<String> {
 
                                                 let expression_ast_node = self.ast_stack_pop().unwrap();
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Return;
                                                 ast_node.lhs = Some(expression_ast_node);
                                                 ast_node.file = file.clone();
@@ -9926,7 +9715,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 ast_node.node_type = AstNodeType::Return;
                                                 ast_node.file = file.clone();
                                                 ast_node.line = line;
@@ -10008,7 +9797,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
-                                                let mut function_definition_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut function_definition_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_definition_ast_node.node_type = AstNodeType::FunctionDeclaration;
                                                 function_definition_ast_node.file = file.clone();
                                                 function_definition_ast_node.line = line;
@@ -10085,7 +9874,7 @@ impl Parser<String> {
 
                                                         AstNodeType::Statement => {
                                                             // wrap statement into BlockItem
-                                                            let mut block_item_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                            let mut block_item_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                             block_item_ast_node.node_type = AstNodeType::BlockItem;
                                                             block_item_ast_node.lhs = Some(sub_ast_node.id);
                                                             block_item_ast_node.file = file.clone();
@@ -10113,7 +9902,7 @@ impl Parser<String> {
 
                                                         AstNodeType::InlineAssembly => {
                                                             // wrap statement into BlockItem
-                                                            let mut block_item_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                            let mut block_item_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                             block_item_ast_node.node_type = AstNodeType::BlockItem;
                                                             block_item_ast_node.lhs = Some(sub_ast_node.id);
                                                             block_item_ast_node.file = file.clone();
@@ -10141,7 +9930,7 @@ impl Parser<String> {
                                                 // there should be a non-empty name for the function to call
                                                 // assert!(function_name.len() > 0);
 
-                                                let mut function_name_ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                let mut function_name_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_name_ast_node.string_val = function_name.clone();
                                                 function_name_ast_node.node_type = AstNodeType::Identifier;
                                                 function_name_ast_node.file = file.clone();
@@ -10313,12 +10102,12 @@ impl Parser<String> {
         ts.insert(new_type_name.clone().to_lowercase(), type_type.clone());
     }
 
-    fn get_ast_node_id(&mut self) -> usize
+    fn get_new_ast_node_id(&mut self) -> usize
     {
         let return_value = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
 
         //if return_value == 7 {
-        //    println!("[get_ast_node_id] id: {}", return_value);
+        //    println!("[get_new_ast_node_id] id: {}", return_value);
         //}
 
         return_value
@@ -10425,6 +10214,7 @@ impl Parser<String> {
     }
 
     fn set_typedef_active(&mut self, typedef_active: bool) {
+        println!("[PARSER] set_typedef_active({})", typedef_active);
         self.is_typedef_active = typedef_active;
     }
 }
@@ -10677,5 +10467,3 @@ pub fn read_parse_table_from_csv(filename: &str,
         }
     }
 }
-
-

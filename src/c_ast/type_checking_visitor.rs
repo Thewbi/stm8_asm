@@ -13,7 +13,6 @@ use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::c_ast::ast_node::AstNodeOperatorType;
 use crate::c_ast::ast_node_id_counter::AST_NODE_ID_COUNTER;
 use crate::common::data_type::DataType;
-use crate::common::data_type::DataType::DataTypePointer;
 use crate::common::data_type::get_common_type;
 use crate::common::struct_decl::StructDecl;
 use crate::common::symbol_table::SymbolTableEntry;
@@ -564,8 +563,8 @@ impl TypeCheckingVisitor {
 
         } else if ast_node.lhs.is_some() && ast_node.rhs.is_none() {
 
-            if matches!(lhs_data_type, DataTypePointer(_))
-                && matches!(*expected_return_data_type, DataTypePointer(_))
+            if matches!(lhs_data_type, DataType::DataTypePointer(_))
+                && matches!(*expected_return_data_type, DataType::DataTypePointer(_))
             {
                 // if both types are pointers, do not add a cast!
             }
@@ -792,12 +791,12 @@ impl TypeCheckingVisitor {
         // retrieve the symbol entry for the symbol
         let symbol_table_entry = self.symbol_table.borrow_mut().retrieve(&ast_node.string_val);
 
-        // DEBUG
-        if ast_node.string_val == "userdef_var.0" {
-            if symbol_table_entry.data_type == DataType::DataTypeChar {
-                panic!();
-            }
-        }
+        //// DEBUG
+        //if ast_node.string_val == "userdef_var.0" {
+        //    if symbol_table_entry.data_type == DataType::DataTypeChar {
+        //        panic!();
+        //    }
+        //}
 
         // ASSERT - a type is required
         assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown,
@@ -1138,10 +1137,15 @@ impl TypeCheckingVisitor {
                 let parameter_data_type
                     = self.visit(parameter_ast_node_id, node_map, expected_return_data_type);
 
+                println!("[TCV] parameter_data_type: {:?}", parameter_data_type);
+
                 // DEBUG
                 if self.debug {
                     println!("[TCV::function_declaration_handler] parameter_data_type: {:?}", parameter_data_type);
                 }
+
+                // ASSERT: need a type!
+                assert_ne!(parameter_data_type, DataType::DataTypeUnknown);
 
                 new_symbol_table_entry.parameter_data_types.push(parameter_data_type);
             }
@@ -1657,9 +1661,9 @@ impl TypeCheckingVisitor {
         let function_name = ast_node.string_val.clone();
 
         // DEBUG
-        if self.debug {
+        // if self.debug {
             println!("[TCV::FunctionCall] to function using identifier: {:?}", function_name);
-        }
+        // }
 
         // make sure, the identifier is a function name/call
         // and not a variable. Also check argument count
@@ -1679,12 +1683,15 @@ impl TypeCheckingVisitor {
                 // DEBUG
                 if self.debug {
                     // DEBUG
-                    println!("[OK] Symbol {} is a declared function!
+                    println!("[TCV] [OK] Symbol {} is a declared function!
                         Checking arguments next!", &function_name);
+
+                    println!("existing_symbol_table_entry: {:?}", existing_symbol_table_entry);
+
                     // PARAMETERS / ARGUMENTS
                     for i in 0..ast_node.parameters.len() {
-                        let parameter_ast_node = &ast_node.parameters[ast_node.parameters.len()-1-i];
-                        println!("ARGUMENT_{}: {:?}", i, parameter_ast_node);
+                        let parameter_ast_node_id = &ast_node.parameters[ast_node.parameters.len()-1-i];
+                        println!("ARGUMENT_{}: ast_node_id: {:?}", i, parameter_ast_node_id);
                     }
                 }
 
@@ -1712,7 +1719,7 @@ impl TypeCheckingVisitor {
 
                     // DEBUG
                     if self.debug {
-                        println!("ast_node: {:?}", ast_node);
+                        println!("[TCV] ast_node: {:?}", ast_node);
                     }
 
                     // DEBUG
@@ -1722,7 +1729,7 @@ impl TypeCheckingVisitor {
 
                     // DEBUG
                     if self.debug {
-                        println!("ast_node: {:?}", ast_node);
+                        println!("[TCV] ast_node: {:?}", ast_node);
                     }
 
                     let param_count = ast_node.parameters.len();
@@ -1791,12 +1798,12 @@ impl TypeCheckingVisitor {
 
                                 let symbol_tbl = self.symbol_table.borrow_mut();
                                 if !symbol_tbl.contains_key(&string_val) {
-                                    panic!("Symbol Table does not contain the key: '{:?}'", string_val);
+                                    panic!("[TCV] Symbol Table does not contain the key: '{:?}'", string_val);
                                 }
                                 let symbol_table_entry = symbol_tbl.retrieve(&string_val);
                                 actual_parameter_datatype = symbol_table_entry.data_type;
 
-                                assert_ne!(actual_parameter_datatype, DataType::DataTypeUnknown, "Need data type!");
+                                assert_ne!(actual_parameter_datatype, DataType::DataTypeUnknown, "[TCV] Need data type!");
                             }
                         }
 
@@ -1817,7 +1824,7 @@ impl TypeCheckingVisitor {
                         // DEBUG
                         if self.debug {
                             println!("[TCV] FormalParameter: formal_parameter_datatype: {}",
-                            formal_parameter_datatype);
+                                formal_parameter_datatype);
                         }
 
                         assert_ne!(formal_parameter_datatype, DataType::DataTypeUnknown, "Need data type!");
@@ -1872,8 +1879,8 @@ impl TypeCheckingVisitor {
                         }
 
                         let mut both_are_pointers: bool = false;
-                        if matches!(actual_parameter_datatype, DataTypePointer(_))
-                            && matches!(formal_parameter_datatype, DataTypePointer(_)) {
+                        if matches!(actual_parameter_datatype, DataType::DataTypePointer(_))
+                            && matches!(formal_parameter_datatype, DataType::DataTypePointer(_)) {
                             both_are_pointers = true;
                         }
 
@@ -1885,9 +1892,29 @@ impl TypeCheckingVisitor {
 
                                 DataType::DataTypePointer(inner_data_type) => {
 
-                                    match (*inner_data_type, actual_parameter_datatype ) {
+                                    println!("inner_data_type: {:?}", *inner_data_type);
+                                    println!("actual_parameter_datatype: {:?}", actual_parameter_datatype);
 
-                                        ( DataType::DataTypeUnsignedChar | DataType::DataTypeChar, DataType::DataTypeString ) => {
+                                    println!("test");
+
+                                    let mut is_character_object = false;
+                                    match (actual_parameter_datatype) {
+                                        DataType::DataTypeString => {
+                                            is_character_object = true;
+                                        }
+                                        DataType::DataTypeArray(inner_type, array_element_count) => {
+                                            if *inner_type == DataType::DataTypeChar || *inner_type == DataType::DataTypeUnsignedChar {
+                                                is_character_object = true;
+                                            }
+                                        }
+                                        _ => {
+
+                                        }
+                                    }
+
+                                    match (*inner_data_type, is_character_object) {
+
+                                        ( DataType::DataTypeUnsignedChar | DataType::DataTypeChar, true) => {
 
                                             // if the formal parameter is pointer-to-[char]
                                             // and the actual parameter is a string-literal, then
@@ -1895,7 +1922,20 @@ impl TypeCheckingVisitor {
                                             // constant into it's address so that the types match!
                                             //
                                             // The goal is to compile calls like these:
+                                            // where a string literal or char array is automatically
+                                            // converted into the address to the first character
+                                            //
                                             // function_1("test");
+                                            //
+                                            // or
+                                            //
+                                            // char buffer[100];
+                                            // ReadFile(file_handle,
+                                            //    buffer,
+                                            //    100,
+                                            //    0,
+                                            //    0
+                                            // );
 
                                             let addr_of_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
                                             let mut addr_of_ast_node = AstNode::new(addr_of_ast_node_id);
@@ -1935,11 +1975,12 @@ impl TypeCheckingVisitor {
 
                                             // replace parameter
                                             ast_node.parameters[param_count-1-i] = addr_of_ast_node_id;
-                                        }
-                                        _ => {
 
-                                        }
-                                    }
+                                         }
+                                         _ => {
+
+                                         }
+                                     }
                                 }
 
                                 _ => {
@@ -1979,7 +2020,7 @@ impl TypeCheckingVisitor {
 
         // DEBUG
         if self.debug {
-            println!("[TCV][visit] ast_node: {:?}", ast_node);
+            println!("[TCV][visit] ast_node: {:?}", &ast_node);
         }
 
         match ast_node.node_type {
@@ -2480,7 +2521,7 @@ impl TypeCheckingVisitor {
                             AstNodeType::Pointer => {
                                 symbol_table_entry.is_pointer = true;
                                 let inner_data_type = lhs_data_type;
-                                lhs_data_type = DataTypePointer(Box::new(inner_data_type));
+                                lhs_data_type = DataType::DataTypePointer(Box::new(inner_data_type));
                                 // DEBUG
                                 if self.debug {
                                     println!("[TCV] lhs_data_type: {:?}", lhs_data_type);
@@ -2602,6 +2643,9 @@ impl TypeCheckingVisitor {
 
                 let mut is_pointer: bool = false;
                 let analyzed_data_type = ast_node.get_analyzed_data_type();
+
+                println!("analyzed_data_type: {:?}", analyzed_data_type);
+
                 match analyzed_data_type {
                     DataType::DataTypePointer(_) => {
                         is_pointer = true;
@@ -2611,8 +2655,8 @@ impl TypeCheckingVisitor {
                     }
                 }
 
-                let param_name: String = ast_node.string_val;
-                let initial_param_name: String = ast_node.initial_string_val;
+                let param_name: String = ast_node.string_val.clone();
+                let initial_param_name: String = ast_node.initial_string_val.clone();
 
                 let mut data_type: DataType = DataType::DataTypeUnknown;
 
@@ -2627,6 +2671,8 @@ impl TypeCheckingVisitor {
                     }
 
                     data_type = self.visit(right_node_id, node_map, expected_return_data_type);
+
+                    println!("[TCV] data_type: {:?}", data_type);
 
                     // Assert
                     assert_ne!(data_type, DataType::DataTypeUnknown);
@@ -2684,7 +2730,19 @@ impl TypeCheckingVisitor {
                 // add identifier into symbol table
                 self.symbol_table.borrow_mut().insert(param_name, symbol_table_entry);
 
-                return analyzed_data_type.clone();
+                // need analyzed type for tacky visitor
+                match analyzed_data_type {
+                    DataType::DataTypeUnknown => {
+                        ast_node.set_analyzed_data_type(data_type.clone());
+                        node_map.insert(ast_node.id, ast_node);
+                    }
+                    _ => {
+
+                    }
+                }
+
+                //return analyzed_data_type.clone();
+                return data_type.clone();
             }
 
             AstNodeType::VariadicParameterDeclaration => {

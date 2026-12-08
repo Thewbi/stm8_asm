@@ -1,3 +1,5 @@
+// res\C\samples\c_samples\do_loop_0.c
+
 int main() {
     int count = 5;
     do {

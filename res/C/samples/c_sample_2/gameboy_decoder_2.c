@@ -42,7 +42,7 @@
 #define BYTE_BUFFER_SIZE 65536
 
 int putchar(int c);
-int malloc(int amount_of_bytes);
+//int malloc(int amount_of_bytes);
 
 int print_string(char* s)
 {
@@ -260,15 +260,26 @@ int main() {
         3               // hTemplateFile
     );
 
+    // INVALID_HANDLE_VALUE 0xFFFF..FF == -1
+    if (file_handle == -1) {
+        print_string("CreateFileA() failed!");
+        return 0;
+    }
+
     unsigned char buffer[BYTE_BUFFER_SIZE];
 
-    ReadFile(
-        file_handle,    // hFile - file handle
-        buffer,         // lpBuffer - the buffer to store read data into
-        BYTE_BUFFER_SIZE,  // nNumberOfBytesToRead
-        0,              // lpNumberOfBytesRead
-        0               // lpOverlapped
+    int result = ReadFile(
+        file_handle,        // hFile - file handle
+        buffer,             // lpBuffer - the buffer to store read data into
+        BYTE_BUFFER_SIZE,   // nNumberOfBytesToRead
+        0,                  // lpNumberOfBytesRead
+        0                   // lpOverlapped
     );
+
+    if (result == 0) {
+        print_string("ReadFile() failed!");
+        return 0;
+    }
 
     unsigned char op_code = 0;
     int temp_addr = 0;

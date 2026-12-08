@@ -176,6 +176,7 @@ impl DataType {
     /// known, the function return the size of pointer (8 byte on x64) instead
     pub fn get_size(&self, type_system: &HashMap::<String, DataType>) -> usize
     {
+        let debug = false;
         match self {
             DataType::DataTypeChar => 1,
             DataType::DataTypeUnsignedChar => 1,
@@ -203,12 +204,14 @@ impl DataType {
                 // }
             }
             DataType::DataTypeTypedeffed(type_identifier) => {
-                // println!("type_identifier: '{}'", type_identifier);
-                if let Some(data_type) = type_system.get(type_identifier) {
-                    // println!("{:?}", data_type);
+                // DEBUG
+                if debug {
+                    println!("[DataType] type_identifier: '{}'", type_identifier);
+                }
+                if let Some(data_type) = type_system.get(&type_identifier.to_ascii_lowercase()) {
                     return data_type.get_size(type_system);
                 }
-                todo!("{}", self);
+                panic!("[DataType] unknown type_identifier {}", self);
             }
             DataType::DataTypeArray(data_type, size_option) => {
                 if let Some(array_element_count) = size_option {
@@ -337,12 +340,9 @@ pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> Da
     if *lhs_data_type == DataType::DataTypeUnsignedChar && *rhs_data_type == DataType::DataTypeChar {
         return DataType::DataTypeChar;
     }
-
     if *lhs_data_type == DataType::DataTypeUnsignedInt && *rhs_data_type == DataType::DataTypeChar {
         return DataType::DataTypeUnsignedInt;
     }
-
-
     if *lhs_data_type == DataType::DataTypeInt && *rhs_data_type == DataType::DataTypeUnsignedInt {
         return DataType::DataTypeInt;
     }
@@ -375,6 +375,15 @@ pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> Da
     }
     if *lhs_data_type == DataType::DataTypeUnsignedInt && *rhs_data_type == DataType::DataTypeShort {
         return DataType::DataTypeUnsignedInt;
+    }
+    if *lhs_data_type == DataType::DataTypeUnsignedShort && *rhs_data_type == DataType::DataTypeUnsignedInt {
+        return DataType::DataTypeUnsignedShort;
+    }
+    if *lhs_data_type == DataType::DataTypeUnsignedShort && *rhs_data_type == DataType::DataTypeInt {
+        return DataType::DataTypeUnsignedShort;
+    }
+    if *lhs_data_type == DataType::DataTypeChar && *rhs_data_type == DataType::DataTypeUnsignedInt {
+        return DataType::DataTypeChar;
     }
     match *lhs_data_type {
         DataType::DataTypePointer(_) => {

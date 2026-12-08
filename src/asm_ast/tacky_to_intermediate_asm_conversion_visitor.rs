@@ -1136,12 +1136,13 @@ impl TackyToIntermediateAsmConversionVisitor {
             //     operand_type: AsmAstOperandType::Pseudo(String::from("msg_const_val"))
             // };
         } else {
-            // println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
-            let const_val: u32 = u32::from_str_radix(&constant_value, 10).expect("REASON");
+            println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
+            let const_val: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
             // println!("{}", const_val);
-           return
+            return
                 AsmAstOperand {
-                    operand_type: AsmAstOperandType::UnsignedImm(const_val)
+                    //operand_type: AsmAstOperandType::UnsignedImm(const_val)
+                    operand_type: AsmAstOperandType::Imm(const_val)
                 };
         }
     }

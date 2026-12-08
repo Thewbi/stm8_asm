@@ -1196,9 +1196,9 @@ fn main() {
                     let ( key, struct_decl_var ) = &mut struct_decl_vector[i];
 
                     // DEBUG
-                    // if debug {
+                    if debug {
                         println!("[Main] compute_memory_layout() key: '{}'", key);
-                    // }
+                    }
 
                     let ts = &mut type_system_rc_4.borrow_mut();
 

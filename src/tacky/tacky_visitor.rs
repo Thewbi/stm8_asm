@@ -1369,6 +1369,9 @@ impl TackyVisitor {
             // parameter data type
             argument.data_type = param_ast_node.get_analyzed_data_type().clone();
 
+            // ASSERT: need a type!
+            assert_ne!(argument.data_type.clone(), DataType::DataTypeUnknown);
+
             parameter_data_types.push(argument.data_type.clone());
 
             if argument.data_type == DataType::DataTypeUnknown {

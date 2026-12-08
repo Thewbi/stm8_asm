@@ -157,7 +157,7 @@ impl<'a> Lexer<'a> {
 
             // DEBUG
             if self.lexer_debug {
-                println!("[LEXER] State; '{}', Input: '{}'",
+                println!("[LEXER] State: '{}', Input: '{}'",
                     self.current_state_id, current_character);
             }
 
@@ -188,7 +188,7 @@ impl<'a> Lexer<'a> {
                 // DEBUG
                 if self.lexer_debug {
                     println!("trap_state_detected: '{}'", next_state_id);
-                    println!("[LEXER.TRAP_STATE] Emitting '{}', Token-Id: {}, Token-Name: {} | File: {:?}, Line: {:?}",
+                    println!("[LEXER.TRAP_STATE 2] Emitting '{}', Token-Id: {}, Token-Name: {} | File: {:?}, Line: {:?}",
                         self.token_string_buffer,
                         self.dfa.states[&self.current_state_id].token_id,
                         self.dfa.states[&self.current_state_id].token_name,
@@ -232,10 +232,11 @@ impl<'a> Lexer<'a> {
 
                 let terminal = RuleElement::Terminal(token_name);
 
-                // DEBUG - this outputs the string and the token generated from the string
+                // DEBUG
+                // this outputs the string and the token generated from the string
                 // This is a good starting point for debugging
                 if self.lexer_token_debug {
-                    println!("[LEXER.TRAP_STATE] {:?} ---> {:?} | File: '{:?}', Line: {:?}",
+                    println!("[LEXER.TRAP_STATE 1] {:?} ---> {:?} | File: '{:?}', Line: {:?}",
                         self.token_string_buffer,
                         terminal,
                         file,
@@ -272,7 +273,7 @@ impl<'a> Lexer<'a> {
 
                             // DEBUG
                             if self.lexer_debug {
-                                println!("[LEXER.TRAP_STATE] NOT Passing token to parser: {:?}, {:?}",
+                                println!("[LEXER.TRAP_STATE 3] NOT Passing token to parser: {:?}, {:?}",
                                     self.token_string_buffer, terminal);
                             }
                         }
@@ -302,17 +303,18 @@ impl<'a> Lexer<'a> {
 
                         // DEBUG
                         if self.lexer_debug {
-                            println!("[LEXER.TRAP_STATE] [IDENTIFIER_TOKEN_ID] [{}:{}] Passing token to parser: {:?}, {:?}", self.file, self.line, self.token_string_buffer, terminal);
+                            println!("[LEXER.TRAP_STATE 4] [IDENTIFIER_TOKEN_ID] [{}:{}] Passing token to parser: {:?}, {:?}", self.file, self.line, self.token_string_buffer, terminal);
                         }
 
                         // handle typedef
                         //
-                        // turn an identifier into a TYPE_NAME if the identifier
-                        // matches a user-defined type
+                        // turn an identifier into a TYPE_NAME,
+                        // if the identifier matches a user-defined type
 
-                        //if parser.defined_types.contains(&self.token_string_buffer) {
-                        let token_is_type = parser.type_system.borrow().contains_key(&self.token_string_buffer.to_lowercase());
+                        let token_is_type = parser.type_system.borrow()
+                            .contains_key(&self.token_string_buffer.to_lowercase());
 
+                        // DEBUG
                         if self.lexer_debug {
                             if token_is_type {
                                 println!("[LEXER][LEXER_TYPE_RESOLUTION] [{}:{}]: '{}' is a type!", self.file, self.line, self.token_string_buffer);
@@ -322,6 +324,8 @@ impl<'a> Lexer<'a> {
                         }
 
                         if token_is_type {
+
+                            println!("{}", self.token_string_buffer);
 
                             // pass "TYPE_NAME" token to the parser instead of an "IDENTIFIER" token
                             parser.provide_input(
@@ -358,7 +362,7 @@ impl<'a> Lexer<'a> {
 
                         // DEBUG
                         if self.lexer_debug {
-                            println!("[LEXER.TRAP_STATE] [_] [{}:{}] Passing token to parser: {:?}, {:?}", self.file, self.line, self.token_string_buffer, terminal);
+                            println!("[LEXER.TRAP_STATE 5] [_] [{}:{}] Passing token to parser: {:?}, {:?}", self.file, self.line, self.token_string_buffer, terminal);
                         }
 
                         if rule_map.len() > 0 {
@@ -618,7 +622,7 @@ impl Iterator for Lexer<'_> {
 
                     // DEBUG
                     if self.lexer_debug {
-                        println!("[LEXER.TRAP_STATE] Emitting '{}', Token-Id: {},
+                        println!("[LEXER.TRAP_STATE 6] Emitting '{}', Token-Id: {},
                             Token-Name: {} | File: {:?}, Line: {:?}",
                             self.token_string_buffer,
                             self.dfa.states[&self.current_state_id].token_id,
@@ -636,7 +640,7 @@ impl Iterator for Lexer<'_> {
                     // DEBUG - this outputs the string and the token generated from the string
                     // This is a good starting point for debugging
                     if self.lexer_token_debug {
-                        println!("[LEXER.TRAP_STATE] {:?} ---> {:?} | File: {:?}, Line: {:?}",
+                        println!("[LEXER.TRAP_STATE 7] {:?} ---> {:?} | File: {:?}, Line: {:?}",
                             self.token_string_buffer,
                             terminal,
                             self.file,

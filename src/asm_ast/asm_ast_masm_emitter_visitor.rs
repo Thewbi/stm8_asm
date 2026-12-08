@@ -743,6 +743,14 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("\n");
         self.string_buffer.push_str("    .code\n");
 
+        // UCRT calls
+        // if these calls are inserted, you need to link againts all the libs
+        // link.exe /SUBSYSTEM:console /LARGEADDRESSAWARE:NO /ENTRY:main /OUT:build\main.exe /SUBSYSTEM:CONSOLE kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ucrt.lib build\main.obj >NUL 2>&1
+        self.string_buffer.push_str("extern putchar: proc\n");
+        self.string_buffer.push_str("extern getchar: proc\n");
+        self.string_buffer.push_str("extern fopen: proc\n");
+        self.string_buffer.push_str("extern malloc: proc\n");
+
         // WinAPI calls
         // extern GetStdHandle: proc
         self.string_buffer.push_str("extern CreateFileA: proc\n");
@@ -751,15 +759,21 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern ReadFile: proc\n");
         // extern ReadFile: proc
         self.string_buffer.push_str("extern ExitProcess: proc\n");
-        self.string_buffer.push_str("extern GetModuleHandleW: proc\n");
 
-        // UCRT calls
-        // if these calls are inserted, you need to link againts all the libs
-        // link.exe /SUBSYSTEM:console /LARGEADDRESSAWARE:NO /ENTRY:main /OUT:build\main.exe /SUBSYSTEM:CONSOLE kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ucrt.lib build\main.obj >NUL 2>&1
-        self.string_buffer.push_str("extern putchar: proc\n");
-        self.string_buffer.push_str("extern getchar: proc\n");
-        self.string_buffer.push_str("extern fopen: proc\n");
-        self.string_buffer.push_str("extern malloc: proc\n");
+        // Win32 API UI calls
+        self.string_buffer.push_str("extern GetModuleHandleW:PROC\n");
+        self.string_buffer.push_str("extern GetModuleHandleW:PROC\n");
+        self.string_buffer.push_str("extern LoadCursorW:PROC\n");
+        self.string_buffer.push_str("extern LoadIconW:PROC\n");
+        self.string_buffer.push_str("extern RegisterClassExW:PROC\n");
+        self.string_buffer.push_str("extern CreateWindowExW:PROC\n");
+        self.string_buffer.push_str("extern ShowWindow:PROC\n");
+        self.string_buffer.push_str("extern UpdateWindow:PROC\n");
+        self.string_buffer.push_str("extern DefWindowProcW:PROC\n");
+        self.string_buffer.push_str("extern PostQuitMessage:PROC\n");
+        self.string_buffer.push_str("extern GetMessageW:PROC\n");
+        self.string_buffer.push_str("extern TranslateMessage:PROC\n");
+        self.string_buffer.push_str("extern DispatchMessageW:PROC\n");
 
         // iterate over all functions
         for i in 0..asm_ast_program.functions.len() {

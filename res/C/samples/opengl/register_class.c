@@ -1,5 +1,42 @@
+// res\C\samples\opengl\register_class.c
 
-typedef struct tagWNDCLASSW {
+#define UINT unsigned int
+#define WNDPROC void*
+#define HINSTANCE unsigned long
+#define HICON unsigned long
+#define HCURSOR unsigned long
+#define HBRUSH unsigned long
+#define LPCWSTR void*
+
+//WNDCLASSEXW STRUCT     ; (https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-wndclassexw)
+//  cbSize          DWORD   ?
+//  style           DWORD   ?
+//  lpfnWndProc     QWORD   ?
+//  cbClsExtra      DWORD   ?
+//  cbWndExtra      DWORD   ?
+//  hInstance       QWORD   ?
+//  hIcon           QWORD   ?
+//  hCursor         QWORD   ?
+//  hbrBackground   QWORD   ?
+//  lpszMenuName    QWORD   ?
+//  lpszClassName   QWORD   ?
+//  hIconSm         QWORD   ?
+//WNDCLASSEXW ENDS
+
+//typedef struct tagWNDCLASSW {
+//    UINT        style;
+//    //WNDPROC     lpfnWndProc;
+//    //int         cbClsExtra;
+//    //int         cbWndExtra;
+//    //HINSTANCE   hInstance;
+//    //HICON       hIcon;
+//    //HCURSOR     hCursor;
+//    //HBRUSH      hbrBackground;
+//    //LPCWSTR     lpszMenuName;
+//    //LPCWSTR     lpszClassName;
+//} WNDCLASSW;
+
+struct tagWNDCLASSW {
     UINT        style;
     WNDPROC     lpfnWndProc;
     int         cbClsExtra;
@@ -10,8 +47,12 @@ typedef struct tagWNDCLASSW {
     HBRUSH      hbrBackground;
     LPCWSTR     lpszMenuName;
     LPCWSTR     lpszClassName;
-} WNDCLASSW;
+};
 
+// typedef <oldname> <newname>
+typedef struct tagWNDCLASSW WNDCLASSW;
+
+/*
 void RegisterClass(WNDCLASSW *lpWndClass);
 
 int main() {
@@ -31,5 +72,10 @@ int main() {
 
     RegisterClass(&wc);
 
+    return 0;
+}
+*/
+
+int main() {
     return 0;
 }

@@ -1,5 +1,25 @@
 // res\C\samples\c_samples\fread_0.c
 
+#define INVALID_HANDLE_VALUE -1
+
+int putchar(int c);
+
+int print_string(char* s)
+{
+    int len = 0;
+    int val = 0;
+    do {
+        val = *s;           // retrieve current char
+        s = s + 1;          // increment pointer for next loop
+        if (val != 0) {     // increment string length
+            int result = putchar(val);
+            len++;
+        }
+    } while (val != 0);
+
+    return 0;
+}
+
 int CreateFileA(char *lpFileName,
     int dwDesiredAccess,
     int dwShareMode,
@@ -7,9 +27,6 @@ int CreateFileA(char *lpFileName,
     int dwCreationDisposition,
     int dwFlagsAndAttributes,
     int hTemplateFile);
-
-//int OpenFile(char *lpFileName,
-//)
 
 int WriteFile(
     int hFile,
@@ -69,6 +86,9 @@ int main() {
         3           // hTemplateFile
     );
 
+    if (file_handle == INVALID_HANDLE_VALUE) {
+        print_string("CreateFileA() failed!");
+    }
 
 /*
     // https://learn.microsoft.com/de-de/windows/win32/api/fileapi/nf-fileapi-writefile
@@ -101,15 +121,22 @@ int main() {
 
     char buffer[100];
 
-    ReadFile(file_handle,
+    int result_read_file = ReadFile(file_handle,
         buffer,
         100,
         0,
         0
     );
 
-    //return buffer[0x38];
-    return buffer[56];
+    if (result_read_file == 0) {
+        print_string("ReadFile() failed!");
+    }
+
+    if (buffer[0x40] == 0xf5) {
+        return 0;
+    }
+
+    return buffer[0x40];
 }
 
 

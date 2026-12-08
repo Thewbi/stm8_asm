@@ -3476,3 +3476,250 @@ match asm_ast_instruction.binary_operator {
             }
         }
 */
+
+/*
+                                            //
+                                            // TYPEDEF HANDLING
+                                            //
+
+                                            if self.is_typedef_active() {
+
+                                                // the parser has reduced the TYPEDEF keyword earlier.
+                                                // This means the next token after Rule 96: type_specifier -> SHORT
+                                                // must now return a TYPE_NAME token from the lexer in order
+                                                // to satisfy the grammar rule which explicitly contains
+                                                // a TYPE_NAME token!
+                                                self.lexer_produce_type_name = true;
+
+                                                // self.is_typedef_active = false;
+                                                // self.set_typedef_active(false);
+                                            }
+
+                                            self.last_source_type = String::from("char");
+
+                                            //
+                                            // AST - type_specifier -> DOUBLE
+                                            //
+
+                                            if self.construct_ast {
+
+                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                ast_node.node_type = AstNodeType::DataType;
+                                                ast_node.string_val = String::from("char");
+
+                                                //
+                                                // TYPE
+                                                //
+                                                // Nora Sandler, page 252, add datatype to AST nodes
+                                                ast_node.analyzed_data_type = DataType::from_str("char").unwrap();
+
+                                                self.ast_stack.push(ast_node.id);
+
+                                                node_map.insert(ast_node.id, ast_node);
+                                            }
+                                            */
+
+
+
+
+                                            /*
+                                            //
+                                            // TYPEDEF HANDLING
+                                            //
+
+                                            if self.is_typedef_active() {
+
+                                                // the parser has reduced the TYPEDEF keyword earlier.
+                                                // This means the next token after Rule 96: type_specifier -> SHORT
+                                                // must now return a TYPE_NAME token from the lexer in order
+                                                // to satisfy the grammar rule which explicitly contains
+                                                // a TYPE_NAME token!
+                                                self.lexer_produce_type_name = true;
+
+                                                // self.is_typedef_active = false;
+                                                // self.set_typedef_active(false);
+                                            }
+
+                                            self.last_source_type = String::from("short");
+
+                                            //
+                                            // AST - type_specifier -> SHORT
+                                            //
+
+                                            if self.construct_ast {
+
+                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                ast_node.node_type = AstNodeType::DataType;
+                                                ast_node.string_val = String::from("short");
+                                                ast_node.analyzed_data_type = DataType::from_str("short").unwrap();
+
+                                                self.ast_stack.push(ast_node.id);
+
+                                                node_map.insert(ast_node.id, ast_node);
+                                            }
+                                            */
+
+    /*
+                                            //
+                                            // TYPEDEF HANDLING
+                                            //
+
+                                            if self.is_typedef_active() {
+
+                                                // the parser has reduced the TYPEDEF keyword earlier.
+                                                // This means the next token after Rule 96: type_specifier -> SHORT
+                                                // must now return a TYPE_NAME token from the lexer in order
+                                                // to satisfy the grammar rule which explicitly contains
+                                                // a TYPE_NAME token!
+                                                self.lexer_produce_type_name = true;
+
+                                                // self.is_typedef_active = false;
+                                                // self.set_typedef_active(false);
+                                            }
+
+                                            self.last_source_type = String::from("int");
+
+                                            //
+                                            // AST - type_specifier -> INT
+                                            //
+
+                                            if self.construct_ast {
+
+                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                ast_node.node_type = AstNodeType::DataType;
+                                                ast_node.string_val = String::from("int");
+                                                ast_node.analyzed_data_type = DataType::from_str("int").unwrap();
+
+                                                self.ast_stack.push(ast_node.id);
+
+                                                node_map.insert(ast_node.id, ast_node);
+                                            }
+                                            */
+/*
+                                            //
+                                            // TYPEDEF HANDLING
+                                            //
+
+                                            if self.is_typedef_active() {
+
+                                                // the parser has reduced the TYPEDEF keyword earlier.
+                                                // This means the next token after Rule 96: type_specifier -> SHORT
+                                                // must now return a TYPE_NAME token from the lexer in order
+                                                // to satisfy the grammar rule which explicitly contains
+                                                // a TYPE_NAME token!
+                                                self.lexer_produce_type_name = true;
+
+                                                // self.is_typedef_active = false;
+                                                // self.set_typedef_active(false);
+                                            }
+
+                                            self.last_source_type = String::from("long");
+
+                                            //
+                                            // AST - type_specifier -> LONG
+                                            //
+
+                                            if self.construct_ast {
+
+                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                ast_node.node_type = AstNodeType::DataType;
+                                                ast_node.string_val = String::from("long");
+                                                //
+                                                // TYPE
+                                                //
+                                                // Nora Sandler, page 252, add datatype to AST nodes
+                                                ast_node.analyzed_data_type = DataType::from_str("long").unwrap();
+
+                                                self.ast_stack.push(ast_node.id);
+
+                                                node_map.insert(ast_node.id, ast_node);
+                                            }
+                                             */
+
+
+                                            /*
+                                            //
+                                            // TYPEDEF HANDLING - if a typedef is used over a type, the parser needs to
+                                            // insert the new type into the list of user-defined types and it needs to
+                                            // turn IDENTIFIER lookahead token into TYPE_NAME token to satisfy the grammar.
+                                            //
+
+                                            if self.is_typedef_active() {
+
+                                                // the parser has reduced the TYPEDEF keyword earlier.
+                                                // This means the next token after Rule 96: type_specifier -> SHORT
+                                                // must now return a TYPE_NAME token from the lexer in order
+                                                // to satisfy the grammar rule which explicitly contains
+                                                // a TYPE_NAME token!
+                                                self.lexer_produce_type_name = true;
+
+                                                // self.is_typedef_active = false;
+                                                // self.set_typedef_active(false);
+                                            }
+
+                                            self.last_source_type = String::from("float");
+
+                                            //
+                                            // AST - type_specifier -> FLOAT
+                                            //
+
+                                            if self.construct_ast {
+
+                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                ast_node.node_type = AstNodeType::DataType;
+                                                ast_node.string_val = String::from("float");
+
+                                                //
+                                                // TYPE
+                                                //
+                                                // Nora Sandler, page 252, add datatype to AST nodes
+                                                ast_node.analyzed_data_type = DataType::from_str("float").unwrap();
+
+                                                self.ast_stack.push(ast_node.id);
+
+                                                node_map.insert(ast_node.id, ast_node);
+                                            }
+                                             */
+
+
+                                            /*
+                                            //
+                                            // TYPEDEF HANDLING
+                                            //
+
+                                            if self.is_typedef_active() {
+
+                                                // the parser has reduced the TYPEDEF keyword earlier.
+                                                // This means the next token after Rule 96: type_specifier -> SHORT
+                                                // must now return a TYPE_NAME token from the lexer in order
+                                                // to satisfy the grammar rule which explicitly contains
+                                                // a TYPE_NAME token!
+                                                self.lexer_produce_type_name = true;
+
+                                                // self.is_typedef_active = false;
+                                                // self.set_typedef_active(false);
+                                            }
+
+                                            self.last_source_type = String::from("double");
+
+                                            //
+                                            // AST - type_specifier -> DOUBLE
+                                            //
+
+                                            if self.construct_ast {
+
+                                                let mut ast_node: AstNode = AstNode::new(self.get_ast_node_id());
+                                                ast_node.node_type = AstNodeType::DataType;
+                                                ast_node.string_val = String::from("double");
+
+                                                //
+                                                // TYPE
+                                                //
+                                                // Nora Sandler, page 252, add datatype to AST nodes
+                                                ast_node.analyzed_data_type = DataType::from_str("double").unwrap();
+
+                                                self.ast_stack.push(ast_node.id);
+
+                                                node_map.insert(ast_node.id, ast_node);
+                                            }
+                                             */
