@@ -19,7 +19,6 @@ use crate::common::struct_decl::StructDecl;
 use crate::common::symbol_table::SymbolTableEntry;
 use crate::common::symbol_table::SymbolTableEntryType;
 
-//
 // Nora Sandler, page 178
 //
 // The purpose of type checking is that all declarations of identifiers and all
@@ -70,8 +69,7 @@ impl TypeCheckingVisitor {
 
     pub fn retrieve_data_type_from_node_type(&self,
         ast_node: &AstNode,
-        node_map: &Box<HashMap<usize, AstNode>>)
-        -> DataType
+        node_map: &Box<HashMap<usize, AstNode>>) -> DataType
     {
         match ast_node.node_type {
 
@@ -410,8 +408,6 @@ impl TypeCheckingVisitor {
         }
     }
 
-
-
     fn program_handler(&mut self,
         ast_node_id: usize,
         node_map: &mut Box<HashMap<usize, AstNode>>,
@@ -503,7 +499,6 @@ impl TypeCheckingVisitor {
                 AstNodeType::ConstUInt => {
                     return DataType::DataTypeUnsignedInt;
                 }
-
                 AstNodeType::Conditional => {
                     //let rhs_data_type = right_node.get_analyzed_data_type();
 
@@ -534,7 +529,6 @@ impl TypeCheckingVisitor {
 
                     return common_data_type;
                 }
-
                 AstNodeType::Unary => {
                     return right_node.get_analyzed_data_type();
                 }
@@ -1648,6 +1642,329 @@ impl TypeCheckingVisitor {
         return common_data_type.clone();
     }
 
+    fn function_call_handler(&mut self,
+        ast_node_id: usize,
+        node_map: &mut Box<HashMap<usize, AstNode>>,
+        expected_return_data_type: &DataType) -> DataType
+    {
+        let mut ast_node = node_map.get(&ast_node_id).unwrap().clone();
+
+        // DEBUG
+        if self.debug {
+            println!("[TCV::FunctionCall] ast_node.id: {}, ast_node: {:?}", ast_node.id, ast_node);
+        }
+
+        let function_name = ast_node.string_val.clone();
+
+        // DEBUG
+        if self.debug {
+            println!("[TCV::FunctionCall] to function using identifier: {:?}", function_name);
+        }
+
+        // make sure, the identifier is a function name/call
+        // and not a variable. Also check argument count
+        if self.symbol_table.borrow_mut().contains(&function_name) {
+
+            let existing_symbol_table_entry
+                = self.symbol_table.borrow_mut().retrieve(&function_name);
+
+            if existing_symbol_table_entry.symbol_table_entry_type
+                == SymbolTableEntryType::Variable {
+
+                panic!("[ERR] Symbol {} is not a function but a variable!
+                    Cannot call variable!", &function_name);
+
+            } else {
+
+                // DEBUG
+                if self.debug {
+                    // DEBUG
+                    println!("[OK] Symbol {} is a declared function!
+                        Checking arguments next!", &function_name);
+                    // PARAMETERS / ARGUMENTS
+                    for i in 0..ast_node.parameters.len() {
+                        let parameter_ast_node = &ast_node.parameters[ast_node.parameters.len()-1-i];
+                        println!("ARGUMENT_{}: {:?}", i, parameter_ast_node);
+                    }
+                }
+
+                // argument count must match
+                if ast_node.parameters.len() != existing_symbol_table_entry.parameter_count {
+                    panic!("[ERR] Symbol {} is called with incorrect amount of arguments! Arguments expected: {}. Found: {}.", &function_name, existing_symbol_table_entry.parameter_count, ast_node.parameters.len());
+                } else {
+                    // DEBUG
+                    if self.debug {
+                        println!("[OK] Arguments to {} match! Arguments expected: {}. Found: {}.",
+                            &function_name, existing_symbol_table_entry.parameter_count,
+                            ast_node.parameters.len());
+                    }
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[TCV] existing_symbol_table_entry: {:?}",
+                            existing_symbol_table_entry);
+                    }
+
+                    // type check each individual argument.
+                    //
+                    // the type of the actual argument has to match
+                    // or be convertible to the formal parameter's data type!
+
+                    // DEBUG
+                    if self.debug {
+                        println!("ast_node: {:?}", ast_node);
+                    }
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[TypeCheckingVisitor] Parameters: {:?}", ast_node.parameters);
+                    }
+
+                    // DEBUG
+                    if self.debug {
+                        println!("ast_node: {:?}", ast_node);
+                    }
+
+                    let param_count = ast_node.parameters.len();
+
+                    // PARAMETERS / ARGUMENTS
+                    for i in 0..param_count {
+
+                        // DEBUG
+                        if self.debug {
+                            println!("[TCV] parameter #: {}", i);
+                        }
+
+                        // actual parameter
+                        //
+                        //
+                        let actual_parameter_ast_node_id = &ast_node.parameters[param_count-1-i];
+                        let actual_parameter_ast_node = node_map.get(actual_parameter_ast_node_id).unwrap().clone();
+
+                        // DEBUG
+                        if self.debug {
+                            println!("[TCV] actual_parameter_ast_node: {:?}", actual_parameter_ast_node);
+                            println!("[TCV] ActualParameter: actual_parameter_datatype: {:?}", actual_parameter_ast_node.node_type);
+                            println!("[TCV] ActualParameter: ARGUMENT {}): node_id: {:?}, ast_node: {:?}",
+                                i, actual_parameter_ast_node_id, actual_parameter_ast_node);
+                        }
+
+                        let mut actual_parameter_datatype = DataType::DataTypeUnknown;
+                        match actual_parameter_ast_node.node_type {
+                            AstNodeType::ConstChar => {
+                                actual_parameter_datatype = DataType::DataTypeChar;
+                            }
+                            AstNodeType::ConstUChar => {
+                                actual_parameter_datatype = DataType::DataTypeUnsignedChar;
+                            }
+                            AstNodeType::ConstInt => {
+                                actual_parameter_datatype = DataType::DataTypeInt;
+                            }
+                            AstNodeType::ConstLong => {
+                                actual_parameter_datatype = DataType::DataTypeLong;
+                            }
+                            AstNodeType::ConstUInt => {
+                                actual_parameter_datatype = DataType::DataTypeInt;
+                            }
+                            AstNodeType::ConstULong => {
+                                actual_parameter_datatype = DataType::DataTypeUnsignedLong;
+                            }
+                            AstNodeType::ConstDouble => {
+                                actual_parameter_datatype = DataType::DataTypeDouble;
+                            }
+                            AstNodeType::ConstString => {
+                                actual_parameter_datatype = DataType::DataTypeString;
+                            }
+                            AstNodeType::Unary => {
+                                println!("[TCV] unary ast_node: {:?}", actual_parameter_ast_node);
+                            }
+                            _ => {
+
+                                let string_val = actual_parameter_ast_node.string_val;
+
+                                // DEBUG
+                                if self.debug {
+                                    println!("[TCV] Other. NodeType: '{:?}', string_val: '{}'",
+                                        actual_parameter_ast_node.node_type,
+                                        string_val);
+                                }
+
+                                let symbol_tbl = self.symbol_table.borrow_mut();
+                                if !symbol_tbl.contains_key(&string_val) {
+                                    panic!("Symbol Table does not contain the key: '{:?}'", string_val);
+                                }
+                                let symbol_table_entry = symbol_tbl.retrieve(&string_val);
+                                actual_parameter_datatype = symbol_table_entry.data_type;
+
+                                assert_ne!(actual_parameter_datatype, DataType::DataTypeUnknown, "Need data type!");
+                            }
+                        }
+
+                        // DEBUG
+                        if self.debug {
+                            println!("[TCV] actual_parameter_datatype: {}", actual_parameter_datatype);
+                        }
+
+                        assert_ne!(actual_parameter_datatype, DataType::DataTypeUnknown,
+                            "Need data type!");
+
+                        // formal parameter
+                        //
+                        //
+                        let formal_parameter_datatype =
+                            existing_symbol_table_entry.parameter_data_types[i].clone();
+
+                        // DEBUG
+                        if self.debug {
+                            println!("[TCV] FormalParameter: formal_parameter_datatype: {}",
+                            formal_parameter_datatype);
+                        }
+
+                        assert_ne!(formal_parameter_datatype, DataType::DataTypeUnknown, "Need data type!");
+
+                        // ignore non-consequential type differences and make
+                        // types the same implicitly!
+                        //
+
+                        // cast int -> long
+                        if actual_parameter_datatype == DataType::DataTypeInt {
+                            if formal_parameter_datatype == DataType::DataTypeLong {
+                                actual_parameter_datatype = formal_parameter_datatype.clone();
+                            }
+                        }
+
+                        // cast char -> unsigned char
+                        if actual_parameter_datatype == DataType::DataTypeChar {
+                            if formal_parameter_datatype == DataType::DataTypeUnsignedChar {
+                                actual_parameter_datatype = formal_parameter_datatype.clone();
+                            }
+                        }
+
+                        // cast unsigned char -> int
+                        if actual_parameter_datatype == DataType::DataTypeUnsignedChar {
+                            if formal_parameter_datatype == DataType::DataTypeInt {
+                                actual_parameter_datatype = formal_parameter_datatype.clone();
+                            }
+                        }
+
+                        // cast (signed) char -> int
+                        if actual_parameter_datatype == DataType::DataTypeChar {
+                            if formal_parameter_datatype == DataType::DataTypeInt {
+                                actual_parameter_datatype = formal_parameter_datatype.clone();
+                            }
+                        }
+
+                        // // (actual:ConstString, formal:Pointer-To-[char]) -> int
+                        // if actual_parameter_datatype == DataType::DataTypeChar {
+                        //     if formal_parameter_datatype == DataType::DataTypeInt {
+                        //         actual_parameter_datatype = formal_parameter_datatype.clone();
+                        //     }
+                        // }
+
+                        // DEBUG
+                        if self.debug {
+                            println!("[TCV] ActualParameter: actual_parameter_datatype: {:?}", actual_parameter_datatype);
+                        }
+
+                        // DEBUG
+                        if self.debug {
+                            println!("[TCV] formal_parameter_datatype: formal_parameter_datatype: {:?}", formal_parameter_datatype);
+                        }
+
+                        let mut both_are_pointers: bool = false;
+                        if matches!(actual_parameter_datatype, DataTypePointer(_))
+                            && matches!(formal_parameter_datatype, DataTypePointer(_)) {
+                            both_are_pointers = true;
+                        }
+
+                        // add cast or addr of operator
+                        if !both_are_pointers && actual_parameter_datatype != formal_parameter_datatype {
+
+                            // check if actual_parameter_datatype is a pointer
+                            match formal_parameter_datatype {
+
+                                DataType::DataTypePointer(inner_data_type) => {
+
+                                    match (*inner_data_type, actual_parameter_datatype ) {
+
+                                        ( DataType::DataTypeUnsignedChar | DataType::DataTypeChar, DataType::DataTypeString ) => {
+
+                                            // if the formal parameter is pointer-to-[char]
+                                            // and the actual parameter is a string-literal, then
+                                            // insert a new AddrOf() node to convert the string-literal
+                                            // constant into it's address so that the types match!
+                                            //
+                                            // The goal is to compile calls like these:
+                                            // function_1("test");
+
+                                            let addr_of_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
+                                            let mut addr_of_ast_node = AstNode::new(addr_of_ast_node_id);
+                                            addr_of_ast_node.node_type = AstNodeType::Expression;
+                                            addr_of_ast_node.operator_type = AstNodeOperatorType::AddrOf;
+
+                                            addr_of_ast_node.string_val = String::from("msg_const_val");
+                                            addr_of_ast_node.string_val.push_str("_");
+                                            addr_of_ast_node.string_val.push_str(&addr_of_ast_node_id.to_string());
+
+                                            {
+                                                // SYMBOL_TABLE_CONST_STRING
+                                                //
+                                                let string_val = ast_node.string_val.clone();
+
+                                                // insert param into the symbol table
+                                                let mut symbol_table_entry: SymbolTableEntry = SymbolTableEntry::new();
+                                                symbol_table_entry.name = addr_of_ast_node.string_val.clone();
+                                                symbol_table_entry.initial_name = addr_of_ast_node.string_val.clone();
+                                                symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
+                                                symbol_table_entry.data_type = DataType::DataTypeString;
+                                                symbol_table_entry.parameter_count = 0usize;
+                                                symbol_table_entry.has_body = false;
+                                                symbol_table_entry.is_array = false;
+                                                symbol_table_entry.is_pointer = false;
+                                                symbol_table_entry.string_val = string_val.clone();
+                                                let mut symbol_tbl = self.symbol_table.borrow_mut();
+
+                                                symbol_tbl.insert(addr_of_ast_node.string_val.clone(), symbol_table_entry);
+                                            }
+
+                                            addr_of_ast_node.lhs = Some(*actual_parameter_ast_node_id);
+                                            addr_of_ast_node.rhs = Some(*actual_parameter_ast_node_id);
+                                            node_map.insert(addr_of_ast_node.id, addr_of_ast_node);
+
+                                            self.visit(addr_of_ast_node_id, node_map, expected_return_data_type);
+
+                                            // replace parameter
+                                            ast_node.parameters[param_count-1-i] = addr_of_ast_node_id;
+                                        }
+                                        _ => {
+
+                                        }
+                                    }
+                                }
+
+                                _ => {
+                                    println!("");
+                                    println!("[TCV] parameter#: {}", i);
+                                    println!("[TCV] actual_parameter_datatype: {}", actual_parameter_datatype);
+                                    println!("[TCV] formal_parameter_datatype: {}", formal_parameter_datatype);
+
+                                    panic!();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                node_map.insert(ast_node.id, ast_node);
+
+                return existing_symbol_table_entry.data_type;
+            }
+
+        } else {
+            panic!("[ERR] Symbol '{}' is not contained in the symbol table! Cannot call undefined symbol!", &function_name);
+        }
+    }
+
     pub fn visit(&mut self,
         ast_node_id: usize,
         node_map: &mut Box<HashMap<usize, AstNode>>,
@@ -2415,311 +2732,7 @@ impl TypeCheckingVisitor {
             }
 
             AstNodeType::FunctionCall => {
-                // DEBUG
-                if self.debug {
-                    println!("[TCV::FunctionCall] ast_node.id: {}, ast_node: {:?}", ast_node.id, ast_node);
-                }
-
-                let function_name = ast_node.string_val.clone();
-
-                // DEBUG
-                if self.debug {
-                    println!("[TCV::FunctionCall] to function using identifier: {:?}", function_name);
-                }
-
-                // make sure, the identifier is a function name/call
-                // and not a variable. Also check argument count
-                if self.symbol_table.borrow_mut().contains(&function_name) {
-
-                    let existing_symbol_table_entry
-                        = self.symbol_table.borrow_mut().retrieve(&function_name);
-
-                    if existing_symbol_table_entry.symbol_table_entry_type
-                        == SymbolTableEntryType::Variable {
-
-                        panic!("[ERR] Symbol {} is not a function but a variable!
-                            Cannot call variable!", &function_name);
-
-                    } else {
-
-                        // DEBUG
-                        if self.debug {
-                            // DEBUG
-                            println!("[OK] Symbol {} is a declared function!
-                                Checking arguments next!", &function_name);
-                            // PARAMETERS / ARGUMENTS
-                            for i in 0..ast_node.parameters.len() {
-                                let parameter_ast_node = &ast_node.parameters[ast_node.parameters.len()-1-i];
-                                println!("ARGUMENT_{}: {:?}", i, parameter_ast_node);
-                            }
-                        }
-
-                        // argument count must match
-                        if ast_node.parameters.len() != existing_symbol_table_entry.parameter_count {
-                            panic!("[ERR] Symbol {} is called with incorrect amount of arguments! Arguments expected: {}. Found: {}.", &function_name, existing_symbol_table_entry.parameter_count, ast_node.parameters.len());
-                        } else {
-                            // DEBUG
-                            if self.debug {
-                                println!("[OK] Arguments to {} match! Arguments expected: {}. Found: {}.",
-                                    &function_name, existing_symbol_table_entry.parameter_count,
-                                    ast_node.parameters.len());
-                            }
-
-                            // DEBUG
-                            if self.debug {
-                                println!("[TCV] existing_symbol_table_entry: {:?}",
-                                    existing_symbol_table_entry);
-                            }
-
-                            // type check each individual argument.
-                            //
-                            // the type of the actual argument has to match
-                            // or be convertible to the formal parameter's data type!
-
-                            // DEBUG
-                            if self.debug {
-                                println!("ast_node: {:?}", ast_node);
-                            }
-
-                            // DEBUG
-                            if self.debug {
-                                println!("[TypeCheckingVisitor] Parameters: {:?}", ast_node.parameters);
-                            }
-
-                            // DEBUG
-                            if self.debug {
-                                println!("ast_node: {:?}", ast_node);
-                            }
-
-                            let param_count = ast_node.parameters.len();
-
-                            // PARAMETERS / ARGUMENTS
-                            for i in 0..param_count {
-
-                                // DEBUG
-                                if self.debug {
-                                    println!("[TCV] parameter #: {}", i);
-                                }
-
-                                // actual parameter
-                                let actual_parameter_ast_node_id = &ast_node.parameters[param_count-1-i];
-                                let actual_parameter_ast_node = node_map.get(actual_parameter_ast_node_id).unwrap().clone();
-
-                                // DEBUG
-                                if self.debug {
-                                    println!("[TCV] actual_parameter_ast_node: {:?}", actual_parameter_ast_node);
-                                }
-
-                                // DEBUG
-                                if self.debug {
-                                    println!("[TCV] ActualParameter: actual_parameter_datatype: {:?}", actual_parameter_ast_node.node_type);
-                                }
-
-                                // DEBUG
-                                if self.debug {
-                                    println!("[TCV] ActualParameter: ARGUMENT {}): node_id: {:?}, ast_node: {:?}",
-                                        i, actual_parameter_ast_node_id, actual_parameter_ast_node);
-                                }
-
-                                // formal parameter
-                                let formal_parameter_datatype = existing_symbol_table_entry.parameter_data_types[i].clone();
-
-                                // DEBUG
-                                if self.debug {
-                                    println!("[TCV] FormalParameter: formal_parameter_datatype: {}", formal_parameter_datatype);
-                                }
-
-                                assert_ne!(formal_parameter_datatype, DataType::DataTypeUnknown, "Need data type!");
-
-                                let mut actual_parameter_datatype = DataType::DataTypeUnknown;
-                                match actual_parameter_ast_node.node_type {
-                                    AstNodeType::ConstChar => {
-                                        actual_parameter_datatype = DataType::DataTypeChar;
-                                    }
-                                    AstNodeType::ConstUChar => {
-                                        actual_parameter_datatype = DataType::DataTypeUnsignedChar;
-                                    }
-                                    AstNodeType::ConstInt => {
-                                        actual_parameter_datatype = DataType::DataTypeInt;
-                                    }
-                                    AstNodeType::ConstLong => {
-                                        actual_parameter_datatype = DataType::DataTypeLong;
-                                    }
-                                    AstNodeType::ConstUInt => {
-                                        actual_parameter_datatype = DataType::DataTypeInt;
-                                    }
-                                    AstNodeType::ConstULong => {
-                                        actual_parameter_datatype = DataType::DataTypeUnsignedLong;
-                                    }
-                                    AstNodeType::ConstDouble => {
-                                        actual_parameter_datatype = DataType::DataTypeDouble;
-                                    }
-                                    AstNodeType::ConstString => {
-                                        actual_parameter_datatype = DataType::DataTypeString;
-                                    }
-                                    AstNodeType::Unary => {
-                                        println!("[TCV] unary ast_node: {:?}", actual_parameter_ast_node);
-                                    }
-                                    _ => {
-
-                                        let string_val = actual_parameter_ast_node.string_val;
-
-                                        // DEBUG
-                                        if self.debug {
-                                            println!("[TCV] Other. NodeType: '{:?}', string_val: '{}'",
-                                                actual_parameter_ast_node.node_type,
-                                                string_val);
-                                        }
-
-                                        let symbol_tbl = self.symbol_table.borrow_mut();
-                                        if !symbol_tbl.contains_key(&string_val) {
-                                            panic!("Symbol Table does not contain the key: '{:?}'", string_val);
-                                        }
-                                        let symbol_table_entry = symbol_tbl.retrieve(&string_val);
-
-                                        // println!("[TypeCheckingVisitor] symbol_table_entry: {:?}", &symbol_table_entry);
-
-                                        actual_parameter_datatype = symbol_table_entry.data_type;
-
-                                        assert_ne!(actual_parameter_datatype, DataType::DataTypeUnknown, "Need data type!");
-                                    }
-                                }
-
-                                // DEBUG
-                                if self.debug {
-                                    println!("[TCV] actual_parameter_datatype: {}", actual_parameter_datatype);
-                                }
-
-                                assert_ne!(actual_parameter_datatype, DataType::DataTypeUnknown,
-                                    "Need data type!");
-
-                                // ignore non-consequential type differences and make
-                                // types the same implicitly!
-
-                                // cast int -> long
-                                if actual_parameter_datatype == DataType::DataTypeInt {
-                                    if formal_parameter_datatype == DataType::DataTypeLong {
-                                        actual_parameter_datatype = formal_parameter_datatype.clone();
-                                    }
-                                }
-
-                                // cast char -> unsigned char
-                                if actual_parameter_datatype == DataType::DataTypeChar {
-                                    if formal_parameter_datatype == DataType::DataTypeUnsignedChar {
-                                        actual_parameter_datatype = formal_parameter_datatype.clone();
-                                    }
-                                }
-
-                                // cast unsigned char -> int
-                                if actual_parameter_datatype == DataType::DataTypeUnsignedChar {
-                                    if formal_parameter_datatype == DataType::DataTypeInt {
-                                        actual_parameter_datatype = formal_parameter_datatype.clone();
-                                    }
-                                }
-
-                                // cast (signed) char -> int
-                                if actual_parameter_datatype == DataType::DataTypeChar {
-                                    if formal_parameter_datatype == DataType::DataTypeInt {
-                                        actual_parameter_datatype = formal_parameter_datatype.clone();
-                                    }
-                                }
-
-                                // // (actual:ConstString, formal:Pointer-To-[char]) -> int
-                                // if actual_parameter_datatype == DataType::DataTypeChar {
-                                //     if formal_parameter_datatype == DataType::DataTypeInt {
-                                //         actual_parameter_datatype = formal_parameter_datatype.clone();
-                                //     }
-                                // }
-
-                                // DEBUG
-                                if self.debug {
-                                    println!("[TCV] ActualParameter: actual_parameter_datatype: {:?}", actual_parameter_datatype);
-                                }
-                                // DEBUG
-                                if self.debug {
-                                    println!("[TCV] formal_parameter_datatype: formal_parameter_datatype: {:?}", formal_parameter_datatype);
-                                }
-
-                                let mut both_are_pointers: bool = false;
-                                if matches!(actual_parameter_datatype, DataTypePointer(_))
-                                    && matches!(formal_parameter_datatype, DataTypePointer(_)) {
-                                    both_are_pointers = true;
-                                }
-
-                                // add cast or addr of operator
-                                if !both_are_pointers && actual_parameter_datatype != formal_parameter_datatype {
-
-                                    // check if actual_parameter_datatype is a pointer
-                                    match formal_parameter_datatype {
-
-                                        DataType::DataTypePointer(inner_data_type) => {
-
-                                            // if the formal parameter is pointer-to-[char]
-                                            // and the actual parameter is a string, then
-                                            // insert a new AddrOf() node to convert the string
-                                            // constant into it's address so that the types match!
-
-                                            let addr_of_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
-                                            let mut addr_of_ast_node = AstNode::new(addr_of_ast_node_id);
-                                            addr_of_ast_node.node_type = AstNodeType::Expression;
-                                            addr_of_ast_node.operator_type = AstNodeOperatorType::AddrOf;
-
-                                            addr_of_ast_node.string_val = String::from("msg_const_val");
-                                            addr_of_ast_node.string_val.push_str("_");
-                                            addr_of_ast_node.string_val.push_str(&addr_of_ast_node_id.to_string());
-
-                                            {
-                                                // SYMBOL_TABLE_CONST_STRING
-                                                //
-                                                let string_val = ast_node.string_val.clone();
-
-                                                // insert param into the symbol table
-                                                let mut symbol_table_entry: SymbolTableEntry = SymbolTableEntry::new();
-                                                symbol_table_entry.name = addr_of_ast_node.string_val.clone();
-                                                symbol_table_entry.initial_name = addr_of_ast_node.string_val.clone();
-                                                symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
-                                                symbol_table_entry.data_type = DataType::DataTypeString;
-                                                symbol_table_entry.parameter_count = 0usize;
-                                                symbol_table_entry.has_body = false;
-                                                symbol_table_entry.is_array = false;
-                                                symbol_table_entry.is_pointer = false;
-                                                symbol_table_entry.string_val = string_val.clone();
-                                                let mut symbol_tbl = self.symbol_table.borrow_mut();
-
-                                                symbol_tbl.insert(addr_of_ast_node.string_val.clone(), symbol_table_entry);
-                                            }
-
-                                            addr_of_ast_node.lhs = Some(*actual_parameter_ast_node_id);
-                                            addr_of_ast_node.rhs = Some(*actual_parameter_ast_node_id);
-                                            node_map.insert(addr_of_ast_node.id, addr_of_ast_node);
-
-                                            self.visit(addr_of_ast_node_id, node_map, expected_return_data_type);
-
-                                            // replace parameter
-                                            ast_node.parameters[param_count-1-i] = addr_of_ast_node_id;
-                                        }
-
-                                        _ => {
-                                            println!("");
-                                            println!("[TCV] parameter#: {}", i);
-                                            println!("[TCV] actual_parameter_datatype: {}", actual_parameter_datatype);
-                                            println!("[TCV] formal_parameter_datatype: {}", formal_parameter_datatype);
-
-                                            panic!();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        node_map.insert(ast_node.id, ast_node);
-
-                        return existing_symbol_table_entry.data_type;
-                    }
-
-                } else {
-                    panic!("[ERR] Symbol '{}' is not contained in the symbol table! Cannot call undefined symbol!", &function_name);
-                }
+                return self.function_call_handler(ast_node.id, node_map, expected_return_data_type);
             }
 
             AstNodeType::StorageClassSpecifier => {
@@ -2874,79 +2887,3 @@ impl TypeCheckingVisitor {
 }
 
 
-/*
-            // early out for simple data types - WHY?? this prevents casts!!!!
-            match rhs_data_type {
-                DataType::DataTypeChar |
-                DataType::DataTypeUnsignedChar |
-                DataType::DataTypeInt |
-                DataType::DataTypeSignedInt |
-                DataType::DataTypeUnsignedInt |
-                DataType::DataTypeShort |
-                DataType::DataTypeSignedShort |
-                DataType::DataTypeUnsignedShort |
-                DataType::DataTypeLong |
-                DataType::DataTypeUnsignedLong |
-                DataType::DataTypeFloat |
-                DataType::DataTypeDouble |
-                DataType::DataTypeVoid => {
-                    // early out for simple data types - WHY?? this prevents casts!!!!
-                    return rhs_data_type;
-                }
-                DataType::DataTypePointer(_) => {
-                    // early out for simple data types - WHY?? this prevents casts!!!!
-                    return rhs_data_type;
-                }
-                DataType::DataTypeString => {
-                    todo!();
-                }
-                _ => {
-                    // todo!();
-                }
-            }
-            */
-
-// // LHS - parameter name
-                // if let Some(left_node_id) = ast_node.lhs {
-
-                //     println!("left_node_id: {}", left_node_id);
-
-                //     let left_node = node_map.get(&left_node_id).unwrap();
-
-                //     // DEBUG
-                //     // if self.debug {
-                //         println!("LHS: {} {:?} file:{}, line:{}", left_node.id, left_node, left_node.file, left_node.line);
-                //     // }
-
-                //     let temp_param_name = left_node.initial_string_val.clone();
-                //     let temp_replaced_param_name = left_node.string_val.clone();
-
-                //     println!("param_name: '{}', replaced_param_name: '{}'", temp_param_name, temp_replaced_param_name);
-                // }
-
-                /*
-        //
-        // check types and insert cast if needed
-        //
-
-        match lhs_data_type {
-
-            DataType::DataTypeChar |
-            DataType::DataTypeUnsignedChar |
-            DataType::DataTypeInt |
-            DataType::DataTypeSignedInt |
-            DataType::DataTypeUnsignedInt |
-            DataType::DataTypeShort |
-            DataType::DataTypeSignedShort |
-            DataType::DataTypeUnsignedShort |
-            DataType::DataTypeLong |
-            DataType::DataTypeUnsignedLong |
-            DataType::DataTypeFloat |
-            DataType::DataTypeDouble |
-            DataType::DataTypeVoid => {
-                return rhs_data_type;
-            }
-            _ => {
-            }
-        }
-*/

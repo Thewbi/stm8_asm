@@ -79,4 +79,5 @@ using OpenGL instead of using the OpenGL functions that draw lines or triangles.
 It is important to fill a rectangle with pixels because the PPU of the Gameboy
 emulator outputs a pixel rectangle.
 
-Here is the code which draws the rectangle using pixel buffers.
+Here is the code which draws the rectangle using pixel buffers:
+res\opengl_test.zip

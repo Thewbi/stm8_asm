@@ -751,6 +751,7 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern ReadFile: proc\n");
         // extern ReadFile: proc
         self.string_buffer.push_str("extern ExitProcess: proc\n");
+        self.string_buffer.push_str("extern GetModuleHandleW: proc\n");
 
         // UCRT calls
         // if these calls are inserted, you need to link againts all the libs
