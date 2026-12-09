@@ -81,7 +81,8 @@ int main() {
     //wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     //wc.hbrBackground = (HBRUSH) GetStockObject(BLACK_BRUSH);
     wc.lpszMenuName = NULL;
-    wc.lpszClassName = L"GLSample";
+    //wc.lpszClassName = L"GLSample";
+    wc.lpszClassName = "GLSample";
 
     RegisterClass(&wc);
 

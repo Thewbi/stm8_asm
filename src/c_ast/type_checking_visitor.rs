@@ -13,6 +13,8 @@ use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::c_ast::ast_node::AstNodeOperatorType;
 use crate::c_ast::ast_node_id_counter::AST_NODE_ID_COUNTER;
 use crate::common::data_type::DataType;
+use crate::common::data_type::DataType::DataTypeChar;
+use crate::common::data_type::DataType::DataTypeString;
 use crate::common::data_type::get_common_type;
 use crate::common::struct_decl::StructDecl;
 use crate::common::symbol_table::SymbolTableEntry;
@@ -461,7 +463,32 @@ impl TypeCheckingVisitor {
             left_node = node_map.get(&left_node_id).unwrap().clone();
         }
         // DEBUG
-        // println!("[TCV][AstNodeType::Expression] lhs_data_type: \n\n{:?}", lhs_data_type);
+        if !self.debug {
+            println!("[TCV][AstNodeType::Expression] lhs_data_type: \n\n{:?}", lhs_data_type);
+        }
+
+        if matches!(lhs_data_type, DataTypeString) {
+            match expected_return_data_type {
+                DataType::DataTypePointer(referenced_data_type) => {
+
+                    if **referenced_data_type == DataType::DataTypeChar {
+
+                        // convert the expression node into an addrOf node
+                        ast_node.operator_type = AstNodeOperatorType::AddrOf;
+                        ast_node.set_analyzed_data_type(DataType::DataTypePointer(Box::new(DataType::DataTypeChar)));
+
+                        // update changed, cloned node in node_map
+                        node_map.insert(ast_node.id, ast_node);
+
+                        return DataType::DataTypeLong;
+                    }
+
+                }
+                _ => {
+
+                }
+            }
+        }
 
         // RHS - variable name or const/literal value or ADDR_OF() operator &
         let mut rhs_data_type = DataType::DataTypeUnknown;
@@ -556,8 +583,9 @@ impl TypeCheckingVisitor {
             }
         }
 
-        // DEBUG
-        // println!("[TCV][AstNodeType::Expression] rhs_data_type: \n\n{:?}", rhs_data_type);
+        // // DEBUG
+        // println!("[TCV][AstNodeType::Expression] lhs_data_type: {:?}", lhs_data_type);
+        // println!("[TCV][AstNodeType::Expression] rhs_data_type: {:?}", rhs_data_type);
 
         if ast_node.operator_type == AstNodeOperatorType::FunctionCall && ast_node.rhs.is_none() {
 
@@ -571,6 +599,11 @@ impl TypeCheckingVisitor {
             {
                 // if both types are pointers, do not add a cast!
             }
+            // else if matches!(&lhs_data_type, DataType::DataTypePointer(DataTypeChar))
+            //     && matches!(rhs_data_type, DataType::DataTypeString)
+            // {
+            //     todo!();
+            // }
             else if lhs_data_type != *expected_return_data_type {
 
                 // insert a cast node into the AST!
@@ -759,6 +792,8 @@ impl TypeCheckingVisitor {
                         node_map.insert(ast_node_clone.id, ast_node_clone);
 
                     } else {
+
+                        // convert the expression node into an addrOf node
 
                         ast_node.operator_type = AstNodeOperatorType::AddrOf;
                         ast_node.set_analyzed_data_type(DataType::DataTypePointer(Box::new(symbol_table_entry_lhs.data_type)));
@@ -2516,7 +2551,7 @@ impl TypeCheckingVisitor {
                 if let Some(left_node_id) = ast_node.lhs {
 
                     // DEBUG
-                    if self.debug {
+                    if !self.debug {
                         println!("[TCV] left_node_id: {}", left_node_id);
                     }
 
@@ -2549,7 +2584,7 @@ impl TypeCheckingVisitor {
                     }
                 }
 
-                // identifier (RHS)
+                // identifier (RHS) + pointer type
                 let mut varname = String::from("");
                 if let Some(right_node_id) = ast_node.rhs {
 
@@ -2608,6 +2643,7 @@ impl TypeCheckingVisitor {
                 // perform semantic analysis of the initialization expression
                 // replace variable names with the unique variable names from
                 // the map stored inside the variable_naming_source
+                let rhs_data_type: DataType;
                 if let Some(expression_node_id) = ast_node.expression {
 
                     // DEBUG
@@ -2618,11 +2654,14 @@ impl TypeCheckingVisitor {
 
                     // DEBUG
                     if is_type_bool {
-                        self.visit(expression_node_id, node_map, &DataType::DataTypeBool);
+                        rhs_data_type = self.visit(expression_node_id, node_map, &DataType::DataTypeBool);
                     } else {
-                        self.visit(expression_node_id, node_map, &lhs_data_type);
+                        rhs_data_type = self.visit(expression_node_id, node_map, &lhs_data_type);
                     }
                 }
+
+                println!("lhs_data_type: {:?}", lhs_data_type);
+                println!("rhs_data_type: {:?}", lhs_data_type);
 
                 return data_type;
             }

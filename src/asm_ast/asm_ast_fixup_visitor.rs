@@ -108,6 +108,13 @@ impl AsmAstFixupVisitor {
                 }
             }
 
+            AsmAstOperandType::ImmString(immediate_value) => {
+                // DEBUG
+                if self.debug {
+                    println!("ImmString");
+                }
+            }
+
             AsmAstOperandType::Reg(register_name) => {
                 // DEBUG
                 if self.debug {

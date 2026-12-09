@@ -18,6 +18,7 @@ use crate::AstNodeType::FunctionDeclaration as ASTFunction;
 
 use crate::Instruction;
 
+use crate::common::data_type::DataType::DataTypePointer;
 use crate::common::data_type::get_common_type;
 use crate::common::struct_decl::StructDeclMember;
 use crate::common::symbol_table::SymbolTable;
@@ -2066,6 +2067,7 @@ impl TackyVisitor {
         let mut lhs_data_type = DataType::DataTypeUnknown;
         let mut rhs_data_type = DataType::DataTypeUnknown;
         let mut is_array: bool = false;
+        let mut is_pointer: bool = false;
 
         let mut left_node = &AstNode::new(0);
         if let Some(left_node_id) = ast_node.lhs {
@@ -2144,12 +2146,26 @@ impl TackyVisitor {
         }
 
         if let Some(right_node_id) = ast_node.rhs {
+
+            let rhs_ast_node = node_map.get(&ast_node.rhs.unwrap());
+
+            println!("[TackyVisitor] {:?}", rhs_ast_node);
+
             let mut br_cnt = 0;
             let ( value_element, data_type )
                 = self.visit(right_node_id, node_map, &variable_identifier, &mut br_cnt,
                     continue_label, final_end_label);
 
             rhs_data_type = data_type;
+
+            match rhs_data_type {
+                DataTypePointer(_) => {
+                    is_pointer = true;
+                }
+                _ => {
+
+                }
+            }
         }
 
         let mut implicit_array_element_count: i32 = -1;
@@ -2213,8 +2229,8 @@ impl TackyVisitor {
             println!("[TackyVisitor][var_decl_handler] => array_element_count: {}", array_element_count);
         }
 
-        //
         // create TACKY variable declaration
+        //
         //
 
         let mut var_declaration: Instruction = Instruction::new();
@@ -2228,7 +2244,11 @@ impl TackyVisitor {
             println!("[TackyVisitor][var_decl_handler] data_type_as_string: '{}', data_type: {}", data_type_as_string, data_type);
         }
 
-        var_declaration.data_type = data_type.clone();
+        if is_pointer {
+            var_declaration.data_type = DataType::DataTypePointer(Box::new(data_type.clone()));
+        } else {
+            var_declaration.data_type = data_type.clone();
+        }
         var_declaration.label = variable_identifier.clone();
 
         if self.symbol_table.borrow_mut().contains_key(&variable_identifier) {
@@ -2255,6 +2275,7 @@ impl TackyVisitor {
             }
 
             symbol_table_entry.is_array = is_array;
+            symbol_table_entry.is_pointer = is_pointer;
             symbol_table_entry.array_element_count = array_element_count;
             // DEBUG
             if self.debug {
@@ -2320,8 +2341,8 @@ impl TackyVisitor {
         let last = self.program.top_level.len() - 1;
         self.program.top_level[last].body.push(Box::new(var_declaration));
 
-        //
         // Initializer
+        //
         //
 
         // expression
@@ -3884,6 +3905,17 @@ impl TackyVisitor {
                 return ( ValueElement::Variable(variable_identifier), symbol_table_entry.data_type );
             }
 
+            AstNodeType::Pointer => {
+                // println!("{:?}", ast_node);
+
+                let variable_identifier = ast_node.string_val.clone();
+                let st = self.symbol_table.borrow_mut();
+                let symbol_table_entry: SymbolTableEntry = st.get(&variable_identifier).unwrap();
+                // println!("{:?}", symbol_table_entry);
+
+                return ( ValueElement::Variable(variable_identifier), symbol_table_entry.data_type );
+            }
+
             AstNodeType::VariableDeclaration => {
                 // DEBUG
                 if self.debug {
@@ -4056,7 +4088,7 @@ impl TackyVisitor {
             }
 
             _ => {
-                panic!("{}", format!("Unhandled NodeType '{:?}'!\n", ast_node.node_type).as_str());
+                panic!("{}", format!("Unhandled NodeType '{:?}'!\n", ast_node).as_str());
             }
         }
 

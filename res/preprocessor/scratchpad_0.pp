@@ -11,6 +11,7 @@
 #define HICON unsigned long
 #define HCURSOR unsigned long
 #define HBRUSH unsigned long
+//#define LPCWSTR void*
 #define LPCWSTR char*
 
 //WNDCLASSEXW STRUCT     ; (https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-wndclassexw)
@@ -78,7 +79,7 @@ int main() {
     wc.hInstance = hInstance;
     //wc.hIcon = LoadIcon(NULL, IDI_APPLICATION);
     //wc.hCursor = LoadCursor(NULL, IDC_ARROW);
-    //wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+    //wc.hbrBackground = (HBRUSH) GetStockObject(BLACK_BRUSH);
     wc.lpszMenuName = NULL;
     //wc.lpszClassName = L"GLSample";
     wc.lpszClassName = "GLSample";

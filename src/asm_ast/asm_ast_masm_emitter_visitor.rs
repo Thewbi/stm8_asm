@@ -443,6 +443,14 @@ impl AsmAstMasmEmitterVisitor {
                 self.string_buffer.push_str(format!("{}", imm_val).as_str());
             }
 
+            AsmAstOperandType::ImmString(imm_val) => {
+                // DEBUG
+                if self.print_to_console {
+                    println!("{}", imm_val);
+                }
+                self.string_buffer.push_str(format!("{}", imm_val).as_str());
+            }
+
             AsmAstOperandType::Reg(asm_ast_reg_val) => {
                 // HINT: registers defined in asm_ast.rs
 

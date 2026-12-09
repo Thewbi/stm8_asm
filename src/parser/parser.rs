@@ -8143,7 +8143,8 @@ impl Parser<String> {
                                         // 156;parameter_declaration;declaration_specifiers
                                         // parameter_declaration -> declaration_specifiers
                                         156 => {
-                                            self.node_to_node("parameter_declaration", found_rule.original_id, string_buffer, debug_node_stack);
+                                            self.node_to_node("parameter_declaration",
+                                                found_rule.original_id, string_buffer, debug_node_stack);
 
                                             //
                                             // AST - parameter_declaration -> declaration_specifiers
