@@ -6,7 +6,8 @@ to keep in mind, otherwise the function calls will not succeed.
 When windows function calls fail, it is often hard to debug why they fail.
 There might be several reasons. For example when calling RegisterClassExW(),
 the provided structure to register might contain invalid fields or your
-rsp is not aligned correctly! If you can exclude the rsp error, you are
+compiler performs invalid layout of the struct in memory or
+rsp is not aligned correctly, or ... If you can exclude the rsp error, you are
 one step closer to fixing the bug!
 
 ## alignment or rsp
@@ -64,6 +65,13 @@ fields when memory is displayed horizontally. Smaller addresses are to the left,
 which is the direction in which new stackframes are added, meaning in which the
 stack grows when you subtract from rsp. Structures need to be aligned so that
 fields further down the struct are added to the right in the horizontal display.
+
+The red area is 32 byte of shadow space right before the windows function is called.
+The blue area is local variables area. It can be seen that the red area needs to
+be directly at the rsp and the local area is "before" the red area. This means no
+local variable is allowed to live between rsp and the shadow space or within the
+shadow space because the callee is allowed to write into shadow space destroying
+any data!
 
 ![stack frames](../res/images/stack_frames.png "Stack Frames")
 
