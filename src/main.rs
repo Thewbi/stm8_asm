@@ -1667,6 +1667,7 @@ fn main() {
                     let mut asm_ast_emitter_visitor = AsmAstMasmEmitterVisitor::new();
                     asm_ast_emitter_visitor.stack_offset_map = stack_offset_map;
                     asm_ast_emitter_visitor.print_to_console = false;
+                    asm_ast_emitter_visitor.visit_imports();
                     asm_ast_emitter_visitor.visit_data_section(&mut tacky_to_intermediate_asm_conversion_visitor.data_section);
                     asm_ast_emitter_visitor.visit_asm_ast_program(&mut tacky_to_intermediate_asm_conversion_visitor.asm_ast_program);
                     // println!("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");

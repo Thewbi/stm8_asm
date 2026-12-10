@@ -1119,7 +1119,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                     operand_type: AsmAstOperandType::ImmString(String::from(constant_value))
                 };
         } else {
-            println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
+            //println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
             let const_val: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
             // println!("{}", const_val);
             return
@@ -1780,6 +1780,11 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
             ValueElement::Constant(constant_value) => {
 
+                // DEBUG
+                if constant_value == "7" {
+                    println!("[T2IASM] test");
+                }
+
                 src_data_type = DataType::DataTypeInt;
 
                 let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
@@ -2109,16 +2114,19 @@ impl TackyToIntermediateAsmConversionVisitor {
         let src_data_type_size = sign_extend_instruction.src_data_type.get_size(&self.type_system.borrow_mut());
         let dst_data_type_size = sign_extend_instruction.dst_data_type.get_size(&self.type_system.borrow_mut());
 
-        // println!("sign_extend_instruction: src-type: {:?} size: {}, dst-type: {:?} size: {}",
-        //     sign_extend_instruction.src_data_type, src_data_type_size,
-        //     sign_extend_instruction.dst_data_type, dst_data_type_size);
+        // DEBUG
+        if self.debug {
+            println!("[T2IASM] sign_extend_instruction: src-type: {:?} size: {}, dst-type: {:?} size: {}",
+                sign_extend_instruction.src_data_type, src_data_type_size,
+                sign_extend_instruction.dst_data_type, dst_data_type_size);
+        }
 
-        assert_ne!(src_data_type_size, dst_data_type_size,
-            "Types need to differ in size for sign extend!");
+        //assert_ne!(src_data_type_size, dst_data_type_size,
+        //    "Types need to differ in size for sign extend!");
 
-        //if src_data_type_size == dst_data_type_size {
-        //    return;
-        //}
+        if src_data_type_size == dst_data_type_size {
+            return;
+        }
 
         // DESCRIPTION
         //
@@ -2401,8 +2409,9 @@ impl TackyToIntermediateAsmConversionVisitor {
         //
         // Nora Sandler, page 414
         //
-        // TACKY GetAddress is converted to Lea() with either Pseudo for scalar values
-        // or PseudoMem for aggregate values such as arrays and structs.
+        // TACKY GetAddress is converted to Lea() with either Pseudo
+        // for scalar values or PseudoMem for aggregate values such
+        // as arrays and structs
         //
 
         // DEBUG
@@ -2527,8 +2536,13 @@ impl TackyToIntermediateAsmConversionVisitor {
                 //     format!("No symbol for '{}' found in symbol table!\n", const_val).as_str());
 
                 lea.src = AsmAstOperand {
-                    // operand_type: AsmAstOperandType::DirectGetAddress(const_val.clone())
                     operand_type: AsmAstOperandType::DirectGetAddress(st.clone())
+                };
+            }
+
+            ValueElement::FunctionPointer(function_name) => {
+                lea.src = AsmAstOperand {
+                    operand_type: AsmAstOperandType::DirectGetAddress(function_name.clone())
                 };
             }
 
@@ -2760,7 +2774,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                             };
                     } else {
                         // println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
-                        let const_val: u32 = u32::from_str_radix(&constant_value, 10).expect("REASON");
+                        let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");
                         // println!("{}", const_val);
                         mov.src =
                             AsmAstOperand {
@@ -2964,8 +2978,17 @@ impl TackyToIntermediateAsmConversionVisitor {
                 }
             }
             DataType::DataTypeUnsignedChar | DataType::DataTypeUnsignedShort | DataType::DataTypeUnsignedInt => {
-                let converted_value: u32
-                    = u32::from_str_radix(&constant_value, 10)
+                let converted_value: u64
+                    = u64::from_str_radix(&constant_value, 10)
+                        .expect(format!("[T2IASM] Cannot parse: {:?} into Requested target type: {:?}",
+                            constant_value, tacky_instruction.data_type).as_str());
+                AsmAstOperand {
+                    operand_type: AsmAstOperandType::UnsignedImm(converted_value)
+                }
+            }
+            DataType::DataTypeUnsignedLong | DataType::DataTypeLong => {
+                let converted_value: u64
+                    = u64::from_str_radix(&constant_value, 10)
                         .expect(format!("[T2IASM] Cannot parse: {:?} into Requested target type: {:?}",
                             constant_value, tacky_instruction.data_type).as_str());
                 AsmAstOperand {
@@ -3223,6 +3246,9 @@ impl TackyToIntermediateAsmConversionVisitor {
                         let symbol_table_entry = st.get(variable_name).unwrap();
 
                         mov.assembly_type = AsmAstAssemblyType::from_data_type(&symbol_table_entry.data_type);
+                    }
+                    ValueElement::FunctionPointer(function_name) => {
+                        todo!();
                     }
                     ValueElement::None => {
                         // implicitly return 0 of type int

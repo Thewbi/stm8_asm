@@ -29,7 +29,8 @@ pub enum DataType {
     DataTypeBool,
     DataTypeUnknown,
     DataTypeString,
-    DataTypeFunctionDeclaration(String, Vec::<DataType>)
+    DataTypeFunctionDeclaration(String, Vec::<DataType>),
+    DataTypeFunctionPointer(String)
 }
 
 impl fmt::Display for DataType {
@@ -59,6 +60,9 @@ impl fmt::Display for DataType {
             DataType::DataTypeFunctionDeclaration(function_name, parameter_data_types)
                 => write!(f, "function_name: '{}', parameter_data_types: '{:?}'",
                     function_name, parameter_data_types),
+            DataType::DataTypeFunctionPointer(function_name)
+                => write!(f, "function_pointer function_name: '{}'",
+                    function_name),
         }
     }
 }
@@ -150,6 +154,15 @@ impl PartialEq for DataType {
             },
 
             (DataType::DataTypeEnum(lhs_enum_identifier), DataType::DataTypeEnum(rhs_enum_identifier)) => {
+                todo!()
+            },
+
+            (DataType::DataTypeFunctionDeclaration(lhs_function_name, lhs_parameter_types),
+                DataType::DataTypeFunctionDeclaration(rhs_function_name, rhs_parameter_types)) => {
+                todo!()
+            },
+
+            (DataType::DataTypeFunctionPointer(lhs_function_name), DataType::DataTypeFunctionPointer(rhs_function_name)) => {
                 todo!()
             },
 
@@ -384,6 +397,13 @@ pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> Da
     }
     if *lhs_data_type == DataType::DataTypeChar && *rhs_data_type == DataType::DataTypeUnsignedInt {
         return DataType::DataTypeChar;
+    }
+    if *lhs_data_type == DataType::DataTypeLong && *rhs_data_type == DataType::DataTypeInt {
+        return DataType::DataTypeLong;
+    }
+    if *lhs_data_type == DataType::DataTypeUnsignedLong && *rhs_data_type == DataType::DataTypeInt {
+        return DataType::DataTypeUnsignedLong;
+        //return DataType::DataTypeInt;
     }
     match *lhs_data_type {
         DataType::DataTypePointer(_) => {

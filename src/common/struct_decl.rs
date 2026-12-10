@@ -218,7 +218,7 @@ impl StructDecl {
         //
 
         // DEBUG - struct layout
-        if self.debug {
+        if !self.debug {
             println!("---------------------------------------------------");
             println!("StructDecl Tag: '{}'", self.tag);
             println!("---------------------------------------------------");

@@ -25,8 +25,8 @@ int print_string_len(CONST_INSERT char* s, int max_output_len)
 
 int main() {
 
-    CONST_INSERT char* string_value = "test";
-    print_string_len(string_value, 4);
+    CONST_INSERT char* string_value = "Hello World";
+    print_string_len(string_value, 5);
 
     return 0;
 }

@@ -986,19 +986,25 @@ impl AstNode {
 
         // connect parent and child
 
-        // operator
+        // LHS - operand
         // println!("{} -> {}", ast_node_id, lhs_ast_node_id);
         string_buffer.push_str(format!("{} -> {} [label=\"LHS\"]\n", ast_node_id, lhs_ast_node_id).as_str());
 
         // operator
-        string_buffer.push_str(format!("{} -> {} [label=\"operator\"]\n", ast_node_id, operator_ast_node_id).as_str());
+        if (self.operator.as_ref()).is_some() {
+            string_buffer.push_str(format!("{} -> {} [label=\"operator\"]\n", ast_node_id, operator_ast_node_id).as_str());
+        }
 
-        // operand
-        // println!("{} -> {}", ast_node_id, rhs_ast_node_id);
-        string_buffer.push_str(format!("{} -> {} [label=\"RHS\"]\n", ast_node_id, rhs_ast_node_id).as_str());
+        // RHS - operand
+        if (self.rhs.as_ref()).is_some() {
+            // println!("{} -> {}", ast_node_id, rhs_ast_node_id);
+            string_buffer.push_str(format!("{} -> {} [label=\"RHS\"]\n", ast_node_id, rhs_ast_node_id).as_str());
+        }
 
         // data type
-        string_buffer.push_str(format!("{} -> {}\n", ast_node_id, data_type_ast_node_id).as_str());
+        if (self.data_type.as_ref()).is_some() {
+            string_buffer.push_str(format!("{} -> {}\n", ast_node_id, data_type_ast_node_id).as_str());
+        }
 
         ast_node_id
     }

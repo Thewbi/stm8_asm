@@ -214,6 +214,10 @@ impl TackyVisitor {
                     // do nothing
                 }
 
+                ValueElement::FunctionPointer(function_name) => {
+                        todo!();
+                    }
+
                 ValueElement::None => {
                     // do nothing
                 }
@@ -883,11 +887,14 @@ impl TackyVisitor {
 
                         field
                     },
+
                     ValueElement::Constant(_) => todo!(),
+
+                    ValueElement::FunctionPointer(function_name) => {
+                        todo!();
+                    }
+
                     ValueElement::None => todo!(),
-                    // _ => {
-                    //     panic!("Unhandled case: {}", lhs_data_type);
-                    // }
                 }
             }
         };
@@ -1084,8 +1091,12 @@ impl TackyVisitor {
                 let field_option = struct_decl.members.get(field_index);
                 let field = field_option.unwrap();
 
+                // Honolulu
+                let data_type_size = field.data_type.get_size(&self.type_system.borrow());
+
                 // copy offset into the TACKY instruction
                 copy_instruction.offset = field.offset as i32;
+                //copy_instruction.offset = field.offset as i32 - data_type_size as i32;
                 copy_instruction.data_type = field.data_type.clone();
             }
 
@@ -1893,7 +1904,7 @@ impl TackyVisitor {
 
                 // DEBUG
                 if self.debug {
-                    println!("{:?}", ast_node);
+                    println!("[TackyVisitor] ast_node: {:?}", ast_node);
                 }
 
                 let mut get_address_instruction: Instruction = Instruction::new();
@@ -1906,6 +1917,7 @@ impl TackyVisitor {
                     // DEBUG
                     if self.debug {
                         println!("lhs_node: {:?}", lhs_node);
+                        println!("[TackyVisitor] lhs_node.node_type: {:?}", lhs_node.node_type);
                     }
 
                     match lhs_node.node_type {
@@ -1922,13 +1934,15 @@ impl TackyVisitor {
                 let dest_variable_element = ValueElement::Variable(dst_name.to_string());
                 get_address_instruction.dst = dest_variable_element.clone();
 
-                // make the destination variable a pointer by setting the is_pointer flag to true
-                // in the symbol table
-                let mut symbol_table_entry = self.symbol_table.borrow_mut().get(&dst_name).unwrap();
-                symbol_table_entry.is_pointer = true;
+                // make the destination variable a pointer by setting
+                // the is_pointer flag to true in the symbol table
+                // if dst_name != "" {
+                    let mut symbol_table_entry = self.symbol_table.borrow_mut().get(&dst_name).unwrap();
+                    symbol_table_entry.is_pointer = true;
 
-                assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
-                self.symbol_table.borrow_mut().insert(dst_name.clone(), symbol_table_entry);
+                    assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
+                    self.symbol_table.borrow_mut().insert(dst_name.clone(), symbol_table_entry);
+                // }
 
                 // append instruction to latest top-level element of the program
                 let last = self.program.top_level.len() - 1;
@@ -2149,7 +2163,7 @@ impl TackyVisitor {
 
             let rhs_ast_node = node_map.get(&ast_node.rhs.unwrap());
 
-            println!("[TackyVisitor] {:?}", rhs_ast_node);
+            // println!("[TackyVisitor] 2 ast_node {:?}", rhs_ast_node);
 
             let mut br_cnt = 0;
             let ( value_element, data_type )
@@ -2847,6 +2861,304 @@ impl TackyVisitor {
         return ( ValueElement::Variable(dst_name.clone()), DataType::DataTypeUnknown );
     }
 
+    fn unary_handler(&mut self,
+        ast_node: &AstNode,
+        node_map: &mut Box<HashMap<usize, AstNode>>,
+        dst_name: &String,
+        branch_counter: &mut usize,
+        continue_label: &str,
+        final_end_label: &str) -> ( ValueElement, DataType )
+    {
+        // LHS - the unary operator
+        if let Some(operator_id) = ast_node.lhs {
+
+            let operator_ast_node = node_map.get(&operator_id).unwrap();
+            match operator_ast_node.operator_type {
+
+                AstNodeOperatorType::AddrOf => {
+                    // DEBUG
+                    if self.debug {
+                        println!("{:?}", ast_node);
+                        println!("{:?}", ast_node.lhs);
+                        println!("{:?}", ast_node.rhs);
+                    }
+
+                    let mut get_address_instruction: Instruction = Instruction::new();
+                    get_address_instruction.instruction_type = InstructionType::GetAddress;
+
+                    // examples:
+                    // int *b = &a;
+                    // int *b = &struct_var.a;
+                    // int *b = &struct_var.a.b.c.d.e.f;
+
+                    // RHS - variable to get the address of
+                    if let Some(rhs_node_id) = ast_node.rhs {
+
+                        let rhs_ast_node = node_map.get(&rhs_node_id).unwrap();
+                        match rhs_ast_node.node_type {
+                            AstNodeType::Dot | AstNodeType::Arrow => {
+
+                                let mut base_variable_name = String::new();
+                                if let Some(name_ast_node_id) = rhs_ast_node.lhs {
+                                    let name_ast_node = node_map.get(&name_ast_node_id).unwrap();
+                                    let name = name_ast_node.string_val.clone();
+                                    // println!("name: '{}'", name);
+
+                                    // write the name of the base variable into the src variable
+                                    get_address_instruction.src = ValueElement::Variable(name.clone());
+
+                                    base_variable_name = name.clone();
+                                }
+
+                                if let Some(field_ast_node_id) = rhs_ast_node.rhs {
+                                    //let name_ast_node = node_map.get(&name_ast_node_id).unwrap();
+
+                                    get_address_instruction.offset
+                                        = self.retrieve_offset(&base_variable_name, field_ast_node_id, node_map);
+                                }
+
+                                //let offset_value = self.retrieve_offset(name.clone(), );
+
+                                // add an offset which will become part of the LEA instruction as an offset
+                                //get_address_instruction.offset = 123;
+                                // todo!();
+                            }
+                            AstNodeType::Identifier => {
+
+                                let identifier = rhs_ast_node.string_val.clone();
+
+                                if !self.symbol_table.borrow_mut().contains_key(&identifier) {
+                                    panic!();
+                                }
+
+                                let symbol_table_entry = self.symbol_table.borrow_mut().get(&identifier).unwrap();
+
+                                // println!("[TackyVisitor] {:?}", symbol_table_entry);
+
+                                match symbol_table_entry.symbol_table_entry_type {
+
+                                    SymbolTableEntryType::Function => {
+                                        get_address_instruction.src = ValueElement::FunctionPointer(identifier);
+                                    }
+
+                                    _ => {
+                                        get_address_instruction.src = ValueElement::Variable(identifier);
+                                    }
+                                }
+
+
+                            }
+                            _ => {
+                                todo!();
+                            }
+                        }
+
+                    }
+                    get_address_instruction.dst = ValueElement::Variable(dst_name.to_string());
+
+                    // append instruction to latest top-level element of the program
+                    let last = self.program.top_level.len() - 1;
+                    self.program.top_level[last].body.push(Box::new(get_address_instruction));
+
+                    let value_element = ValueElement::Variable(String::from(dst_name.to_string()));
+                    return ( value_element, DataType::DataTypeUnknown );
+                }
+
+                AstNodeOperatorType::Dereference => {
+
+                    // Nora Sandler, page 371, Listing 14-19
+                    //
+                    // The C dereference operation is implemented as a TACKY LOAD instruction
+
+                    // println!("{:?}", ast_node);
+
+                    // // DEBUG
+                    // println!("{:?}", ast_node.lhs);
+                    // println!("{:?}", ast_node.rhs);
+
+                    // add a comment
+                    let mut comment: Instruction = Instruction::new();
+                    comment.instruction_type = InstructionType::Comment;
+                    comment.label = "dereference".to_string();
+
+                    // append comment to latest top-level element of the program
+                    let last = self.program.top_level.len() - 1;
+                    self.program.top_level[last].body.push(Box::new(comment));
+
+                    // the dereference operation generates a LOAD instruction
+                    // LOAD referres to memory-load. The address stored in the src
+                    // variable is used to access memory and load a value from that
+                    // address into the destination variable
+                    let mut load_instruction: Instruction = Instruction::new();
+                    load_instruction.instruction_type = InstructionType::Load;
+                    if let Some(rhs_node_id) = ast_node.rhs {
+                        let rhs_node = node_map.get(&rhs_node_id).unwrap();
+                        load_instruction.src = ValueElement::Variable(rhs_node.string_val.clone());
+                    }
+                    load_instruction.dst = ValueElement::Variable(dst_name.to_string());
+
+                    // insert dst into the symbol table
+                    let mut symbol_table_entry: SymbolTableEntry = SymbolTableEntry::new();
+                    symbol_table_entry.name = dst_name.to_string().clone();
+                    symbol_table_entry.initial_name = dst_name.to_string().clone();
+                    symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
+                    // pointers are 64-bit (long) on 64-bit systems always
+                    symbol_table_entry.data_type = DataType::DataTypePointer(Box::new(DataType::DataTypeLong));
+                    symbol_table_entry.parameter_count = 0usize;
+                    symbol_table_entry.has_body = false;
+                    symbol_table_entry.is_array = false;
+                    symbol_table_entry.is_pointer = false;
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[TackyVisitor] {:?}", symbol_table_entry);
+                    }
+
+                    assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
+                    self.symbol_table.borrow_mut().insert(dst_name.clone(), symbol_table_entry);
+
+                    // append instruction to latest top-level element of the program
+                    let last = self.program.top_level.len() - 1;
+                    self.program.top_level[last].body.push(Box::new(load_instruction));
+
+                    return ( ValueElement::Variable(String::from(dst_name.to_string())), DataType::DataTypeUnknown );
+                }
+
+                _ => {
+
+                    let mut unary_instruction: Instruction = Instruction::new();
+                    unary_instruction.instruction_type = InstructionType::Unary;
+
+                    // println!("{:?}", ast_node);
+                    unary_instruction.data_type = ast_node.get_analyzed_data_type();
+
+                    // // DEBUG
+                    // println!("{:?}", ast_node.lhs);
+                    // println!("{:?}", ast_node.rhs);
+
+                    // src
+                    //
+                    //
+
+                    // dst
+                    //
+                    //
+                    if let Some(lhs_id) = ast_node.lhs {
+                        let mut br_cnt = 0;
+                        let ( lhs_value_element, lhs_data_type )
+                            = self.visit(lhs_id, node_map, &String::new(), &mut br_cnt, &continue_label, &final_end_label);
+
+                        unary_instruction.dst = lhs_value_element;
+                    }
+
+                    // RHS - contains the source
+                    //
+                    //
+
+                    if let Some(rhs_id) = ast_node.rhs {
+
+                        let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
+                        self.declare_temporary_variable(&temp_var_name, DataType::DataTypeInt);
+
+                        let mut br_cnt = 0;
+                        let ( rhs_value_element, rhs_data_type ) = self.visit(rhs_id, node_map, &temp_var_name, &mut br_cnt, &continue_label, &final_end_label);
+
+                        unary_instruction.src = rhs_value_element;
+
+                    }
+
+                    // panic!();
+
+                    // // for (i++ etc) source and destination are the same thing
+                    // unary_instruction.src = rhs_value_element.clone();
+                    // unary_instruction.dst = rhs_value_element.clone();
+
+                    // // for (i++ etc) source and destination are the same thing
+                    // unary_instruction.src = rhs_value_element.clone();
+                    // unary_instruction.dst = lhs_value_element.clone();
+
+                    // operator - contains the operator
+                    //
+                    //
+
+                    if let Some(operator_id) = ast_node.operator {
+                        let operator = node_map.get(&operator_id).unwrap();
+                        match operator.operator_type {
+
+                            AstNodeOperatorType::Complement => {
+                                unary_instruction.unary_operator = UnaryOperator::Complement;
+                            }
+
+                            AstNodeOperatorType::Negate => {
+                                unary_instruction.unary_operator = UnaryOperator::Negate;
+                            }
+
+                            AstNodeOperatorType::Not => {
+                                unary_instruction.unary_operator = UnaryOperator::Not;
+                                unary_instruction.dst = ValueElement::Variable(dst_name.clone());
+                            }
+
+                            AstNodeOperatorType::Increment => {
+                                unary_instruction.unary_operator = UnaryOperator::Increment;
+                            }
+
+                            AstNodeOperatorType::Decrement => {
+                                unary_instruction.unary_operator = UnaryOperator::Decrement;
+                            }
+
+                            AstNodeOperatorType::PrefixIncrement => {
+                                unary_instruction.unary_operator = UnaryOperator::Increment;
+                            }
+
+                            AstNodeOperatorType::PrefixDecrement => {
+                                unary_instruction.unary_operator = UnaryOperator::Decrement;
+                            }
+
+                            AstNodeOperatorType::Dereference => {
+                                // DEBUG
+                                if self.debug {
+                                    println!("Dereference {:?}", ast_node);
+                                }
+                                unary_instruction.unary_operator = UnaryOperator::Dereference;
+                                unary_instruction.dst = ValueElement::Variable(dst_name.to_string());
+                            }
+
+                            AstNodeOperatorType::AddrOf => {
+                                // DEBUG
+                                if self.debug {
+                                    println!("AddrOf {:?}", ast_node);
+                                }
+
+                                // unary_instruction.unary_operator = UnaryOperator::AddrOf;
+
+                                unary_instruction.unary_operator = UnaryOperator::AddrOf;
+                                unary_instruction.dst = ValueElement::Variable(dst_name.to_string());
+
+                                //todo!("The addrof operator is turned into TACKY: GetAddress()");
+                            }
+
+                            _ => {
+                                panic!("{}", format!("Unhandled OperatorType '{:?}'!\n", operator.operator_type).as_str());
+                            }
+                        }
+                    }
+
+                    // append instruction to latest top-level element of the program
+                    let last = self.program.top_level.len() - 1;
+                    self.program.top_level[last].body.push(Box::new(unary_instruction));
+
+                    // return touple
+                    return (
+                        ValueElement::Variable(String::from(dst_name.to_string())),
+                        DataType::DataTypeUnknown
+                    );
+                }
+            }
+        }
+
+        ( ValueElement::None, DataType::DataTypeUnknown )
+    }
+
     pub fn visit(&mut self,
         ast_node_id: usize,
         node_map: &mut Box<HashMap<usize, AstNode>>,
@@ -3073,281 +3385,7 @@ impl TackyVisitor {
             }
 
             AstNodeType::Unary => {
-
-                // LHS - the unary operator
-                if let Some(operator_id) = ast_node.lhs {
-
-                    let operator_ast_node = node_map.get(&operator_id).unwrap();
-                    match operator_ast_node.operator_type {
-
-                        AstNodeOperatorType::AddrOf => {
-                            // DEBUG
-                            if self.debug {
-                                println!("{:?}", ast_node);
-                                println!("{:?}", ast_node.lhs);
-                                println!("{:?}", ast_node.rhs);
-                            }
-
-                            let mut get_address_instruction: Instruction = Instruction::new();
-                            get_address_instruction.instruction_type = InstructionType::GetAddress;
-
-                            // examples:
-                            // int *b = &a;
-                            // int *b = &struct_var.a;
-                            // int *b = &struct_var.a.b.c.d.e.f;
-
-                            // RHS - variable to get the address of
-                            if let Some(rhs_node_id) = ast_node.rhs {
-
-                                let rhs_ast_node = node_map.get(&rhs_node_id).unwrap();
-                                match rhs_ast_node.node_type {
-                                    AstNodeType::Dot | AstNodeType::Arrow => {
-
-                                        let mut base_variable_name = String::new();
-                                        if let Some(name_ast_node_id) = rhs_ast_node.lhs {
-                                            let name_ast_node = node_map.get(&name_ast_node_id).unwrap();
-                                            let name = name_ast_node.string_val.clone();
-                                            // println!("name: '{}'", name);
-
-                                            // write the name of the base variable into the src variable
-                                            get_address_instruction.src = ValueElement::Variable(name.clone());
-
-                                            base_variable_name = name.clone();
-                                        }
-
-                                        if let Some(field_ast_node_id) = rhs_ast_node.rhs {
-                                            //let name_ast_node = node_map.get(&name_ast_node_id).unwrap();
-
-                                            get_address_instruction.offset
-                                                = self.retrieve_offset(&base_variable_name, field_ast_node_id, node_map);
-                                        }
-
-                                        //let offset_value = self.retrieve_offset(name.clone(), );
-
-                                        // add an offset which will become part of the LEA instruction as an offset
-                                        //get_address_instruction.offset = 123;
-                                        // todo!();
-                                    }
-                                    _ => {
-                                        get_address_instruction.src = ValueElement::Variable(rhs_ast_node.string_val.clone());
-                                    }
-                                }
-
-                            }
-                            get_address_instruction.dst = ValueElement::Variable(dst_name.to_string());
-
-                            // append instruction to latest top-level element of the program
-                            let last = self.program.top_level.len() - 1;
-                            self.program.top_level[last].body.push(Box::new(get_address_instruction));
-
-                            let value_element = ValueElement::Variable(String::from(dst_name.to_string()));
-                            return ( value_element, DataType::DataTypeUnknown );
-                        }
-
-                        AstNodeOperatorType::Dereference => {
-
-                            // Nora Sandler, page 371, Listing 14-19
-                            //
-                            // The C dereference operation is implemented as a TACKY LOAD instruction
-
-                            // println!("{:?}", ast_node);
-
-                            // // DEBUG
-                            // println!("{:?}", ast_node.lhs);
-                            // println!("{:?}", ast_node.rhs);
-
-                            // add a comment
-                            let mut comment: Instruction = Instruction::new();
-                            comment.instruction_type = InstructionType::Comment;
-                            comment.label = "dereference".to_string();
-
-                            // append comment to latest top-level element of the program
-                            let last = self.program.top_level.len() - 1;
-                            self.program.top_level[last].body.push(Box::new(comment));
-
-                            // the dereference operation generates a LOAD instruction
-                            // LOAD referres to memory-load. The address stored in the src
-                            // variable is used to access memory and load a value from that
-                            // address into the destination variable
-                            let mut load_instruction: Instruction = Instruction::new();
-                            load_instruction.instruction_type = InstructionType::Load;
-                            if let Some(rhs_node_id) = ast_node.rhs {
-                                let rhs_node = node_map.get(&rhs_node_id).unwrap();
-                                load_instruction.src = ValueElement::Variable(rhs_node.string_val.clone());
-                            }
-                            load_instruction.dst = ValueElement::Variable(dst_name.to_string());
-
-                            // insert dst into the symbol table
-                            let mut symbol_table_entry: SymbolTableEntry = SymbolTableEntry::new();
-                            symbol_table_entry.name = dst_name.to_string().clone();
-                            symbol_table_entry.initial_name = dst_name.to_string().clone();
-                            symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
-                            // pointers are 64-bit (long) on 64-bit systems always
-                            symbol_table_entry.data_type = DataType::DataTypePointer(Box::new(DataType::DataTypeLong));
-                            symbol_table_entry.parameter_count = 0usize;
-                            symbol_table_entry.has_body = false;
-                            symbol_table_entry.is_array = false;
-                            symbol_table_entry.is_pointer = false;
-
-                            // DEBUG
-                            if self.debug {
-                                println!("[TackyVisitor] {:?}", symbol_table_entry);
-                            }
-
-                            assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
-                            self.symbol_table.borrow_mut().insert(dst_name.clone(), symbol_table_entry);
-
-                            // append instruction to latest top-level element of the program
-                            let last = self.program.top_level.len() - 1;
-                            self.program.top_level[last].body.push(Box::new(load_instruction));
-
-                            return ( ValueElement::Variable(String::from(dst_name.to_string())), DataType::DataTypeUnknown );
-                        }
-
-                        _ => {
-
-                            let mut unary_instruction: Instruction = Instruction::new();
-                            unary_instruction.instruction_type = InstructionType::Unary;
-
-                            // println!("{:?}", ast_node);
-                            unary_instruction.data_type = ast_node.get_analyzed_data_type();
-
-                            // // DEBUG
-                            // println!("{:?}", ast_node.lhs);
-                            // println!("{:?}", ast_node.rhs);
-
-                            // src
-                            //
-                            //
-
-                            // dst
-                            //
-                            //
-                            if let Some(lhs_id) = ast_node.lhs {
-                                let mut br_cnt = 0;
-                                let ( lhs_value_element, lhs_data_type )
-                                    = self.visit(lhs_id, node_map, &String::new(), &mut br_cnt, &continue_label, &final_end_label);
-
-                                unary_instruction.dst = lhs_value_element;
-                            }
-
-                            // RHS - contains the source
-                            //
-                            //
-
-                            if let Some(rhs_id) = ast_node.rhs {
-
-                                let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
-                                self.declare_temporary_variable(&temp_var_name, DataType::DataTypeInt);
-
-                                let mut br_cnt = 0;
-                                let ( rhs_value_element, rhs_data_type ) = self.visit(rhs_id, node_map, &temp_var_name, &mut br_cnt, &continue_label, &final_end_label);
-
-                                unary_instruction.src = rhs_value_element;
-
-                            }
-
-                            // panic!();
-
-                            // // for (i++ etc) source and destination are the same thing
-                            // unary_instruction.src = rhs_value_element.clone();
-                            // unary_instruction.dst = rhs_value_element.clone();
-
-                            // // for (i++ etc) source and destination are the same thing
-                            // unary_instruction.src = rhs_value_element.clone();
-                            // unary_instruction.dst = lhs_value_element.clone();
-
-                            /*
-                            // for ''' while (!done) ```
-
-                            if dst_name == "" {
-                                println!("test");
-                            }
-                            assert_ne!(dst_name, "", "Need variable name!");
-
-                            unary_instruction.src = rhs_value_element.clone();
-                            unary_instruction.dst = ValueElement::Variable(dst_name.clone());
-                            */
-
-                            // operator - contains the operator
-                            //
-                            //
-
-                            if let Some(operator_id) = ast_node.operator {
-
-                                let operator = node_map.get(&operator_id).unwrap();
-                                match operator.operator_type {
-
-                                    AstNodeOperatorType::Complement => {
-                                        unary_instruction.unary_operator = UnaryOperator::Complement;
-                                    }
-
-                                    AstNodeOperatorType::Negate => {
-                                        unary_instruction.unary_operator = UnaryOperator::Negate;
-                                    }
-
-                                    AstNodeOperatorType::Not => {
-                                        unary_instruction.unary_operator = UnaryOperator::Not;
-                                        unary_instruction.dst = ValueElement::Variable(dst_name.clone());
-                                    }
-
-                                    AstNodeOperatorType::Increment => {
-                                        unary_instruction.unary_operator = UnaryOperator::Increment;
-                                    }
-
-                                    AstNodeOperatorType::Decrement => {
-                                        unary_instruction.unary_operator = UnaryOperator::Decrement;
-                                    }
-
-                                    AstNodeOperatorType::PrefixIncrement => {
-                                        unary_instruction.unary_operator = UnaryOperator::Increment;
-                                    }
-
-                                    AstNodeOperatorType::PrefixDecrement => {
-                                        unary_instruction.unary_operator = UnaryOperator::Decrement;
-                                    }
-
-                                    AstNodeOperatorType::Dereference => {
-                                        // DEBUG
-                                        if self.debug {
-                                            println!("Dereference {:?}", ast_node);
-                                        }
-                                        unary_instruction.unary_operator = UnaryOperator::Dereference;
-                                        unary_instruction.dst = ValueElement::Variable(dst_name.to_string());
-                                    }
-
-                                    AstNodeOperatorType::AddrOf => {
-                                        // DEBUG
-                                        if self.debug {
-                                            println!("AddrOf {:?}", ast_node);
-                                        }
-
-                                        // unary_instruction.unary_operator = UnaryOperator::AddrOf;
-
-                                        unary_instruction.unary_operator = UnaryOperator::AddrOf;
-                                        unary_instruction.dst = ValueElement::Variable(dst_name.to_string());
-
-                                        //todo!("The addrof operator is turned into TACKY: GetAddress()");
-                                    }
-
-                                    _ => {
-                                        panic!("{}", format!("Unhandled OperatorType '{:?}'!\n", operator.operator_type).as_str());
-                                    }
-                                }
-                            }
-
-                            // append instruction to latest top-level element of the program
-                            let last = self.program.top_level.len() - 1;
-                            self.program.top_level[last].body.push(Box::new(unary_instruction));
-
-                            // return touple
-                            return (
-                                ValueElement::Variable(String::from(dst_name.to_string())),
-                                DataType::DataTypeUnknown
-                            );
-                        }
-                    }
-                }
+                return self.unary_handler(&ast_node, node_map, &dst_name, branch_counter, &continue_label, &final_end_label);
             }
 
             AstNodeType::Binary => {

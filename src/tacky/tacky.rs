@@ -133,8 +133,12 @@ pub enum TopLevelType {
     StaticConstant,
 }
 
+// TODO: REMOVE because it is used with the unsafe keyword
+static mut TACKY_INSTRUCTION_ID: i32 = 0;
+
 pub struct Instruction {
-    pub id: usize,
+    pub id: i32,
+
     pub comment: String,
     pub instruction_type: InstructionType,
     pub src: ValueElement,
@@ -154,9 +158,24 @@ pub struct Instruction {
 }
 
 impl Instruction {
+
     pub fn new() -> Instruction {
+
+        // TODO: REMOVE because it is used with the unsafe keyword
+        unsafe { TACKY_INSTRUCTION_ID = TACKY_INSTRUCTION_ID + 1 };
+
+        unsafe {
+            // DEBUG
+            if TACKY_INSTRUCTION_ID == 144 {
+                println!("[Tacky.rs Instruction] temp!");
+            }
+        }
+
         Instruction {
-            id: 0usize,
+            // id: 0usize,
+            // TODO: REMOVE because it is used with the unsafe keyword
+            id: unsafe { TACKY_INSTRUCTION_ID },
+
             comment: String::new(),
             instruction_type: InstructionType::Return,
             src: ValueElement::None,
@@ -318,6 +337,7 @@ pub enum BinaryOperator {
 pub enum ValueElement {
     Constant(String),
     Variable(String),
+    FunctionPointer(String),
     None,
 }
 
@@ -332,6 +352,9 @@ impl fmt::Debug for ValueElement {
             }
             ValueElement::Variable(value) => {
                 write!(f, "Variable({})", &value).expect("Write failed!");
+            }
+            ValueElement::FunctionPointer(value) => {
+                write!(f, "FunctionPointer({})", &value).expect("Write failed!");
             }
 
             _ => {

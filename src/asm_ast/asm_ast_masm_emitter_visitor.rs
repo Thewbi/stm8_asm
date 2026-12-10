@@ -394,7 +394,7 @@ impl AsmAstMasmEmitterVisitor {
                     format!("dword ptr [{}{}+{}]", register.to_string(), stack_val, offset)
                 }
             }
-            AsmAstAssemblyType::Quadword => {
+            AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -428,6 +428,11 @@ impl AsmAstMasmEmitterVisitor {
         match &asm_ast_operand.operand_type {
 
             AsmAstOperandType::Imm(imm_val) => {
+
+                // DEBUG
+                if *imm_val == 7 {
+                    println!("[MASM_EMITTER] test");
+                }
                 // DEBUG
                 if self.print_to_console {
                     println!("{}", imm_val);
@@ -565,9 +570,9 @@ impl AsmAstMasmEmitterVisitor {
 
             AsmAstOperandType::Pseudo(pseudo_val) => {
                 // DEBUG
-                // if self.print_to_console {
+                if self.print_to_console {
                     println!("{}", pseudo_val);
-                // }
+                }
                 self.string_buffer.push_str(format!("{}", pseudo_val).as_str());
             }
 
@@ -652,6 +657,62 @@ impl AsmAstMasmEmitterVisitor {
         }
     }
 
+    pub fn visit_imports(&mut self) {
+
+        //
+        // Libraries
+        //
+
+        self.string_buffer.push_str("includelib kernel32.lib\n");
+        self.string_buffer.push_str("includelib user32.lib\n");
+
+        //
+        // extern functions to call
+        //
+
+        // insert empty line
+        // println!("");
+        self.string_buffer.push_str("\n");
+
+        // 32_BIT
+        // println!("ExitProcess PROTO, dwExitCode:DWORD");
+        // self.string_buffer.push_str("\n");
+        // self.string_buffer.push_str("ExitProcess PROTO, dwExitCode:DWORD\n");
+
+        // UCRT calls
+        // if these calls are inserted, you need to link againts all the libs
+        // link.exe /SUBSYSTEM:console /LARGEADDRESSAWARE:NO /ENTRY:main /OUT:build\main.exe /SUBSYSTEM:CONSOLE kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ucrt.lib build\main.obj >NUL 2>&1
+        self.string_buffer.push_str("extern putchar: proc\n");
+        self.string_buffer.push_str("extern getchar: proc\n");
+        self.string_buffer.push_str("extern fopen: proc\n");
+        self.string_buffer.push_str("extern malloc: proc\n");
+
+        // WinAPI calls
+        // extern GetStdHandle: proc
+        self.string_buffer.push_str("extern CreateFileA: proc\n");
+        self.string_buffer.push_str("extern OpenFile: proc\n");
+        self.string_buffer.push_str("extern WriteFile: proc\n");
+        self.string_buffer.push_str("extern ReadFile: proc\n");
+        // extern ReadFile: proc
+        self.string_buffer.push_str("extern ExitProcess: proc\n");
+
+        // Win32 API UI calls
+        self.string_buffer.push_str("extern GetModuleHandleW:PROC\n");
+        self.string_buffer.push_str("extern LoadCursorW:PROC\n");
+        self.string_buffer.push_str("extern LoadIconW:PROC\n");
+        self.string_buffer.push_str("extern RegisterClassExW:PROC\n");
+        // self.string_buffer.push_str("extern RegisterClassW:PROC\n");
+        self.string_buffer.push_str("extern CreateWindowExW:PROC\n");
+        self.string_buffer.push_str("extern ShowWindow:PROC\n");
+        self.string_buffer.push_str("extern UpdateWindow:PROC\n");
+        self.string_buffer.push_str("extern DefWindowProcW:PROC\n");
+        self.string_buffer.push_str("extern PostQuitMessage:PROC\n");
+        self.string_buffer.push_str("extern GetMessageW:PROC\n");
+        self.string_buffer.push_str("extern TranslateMessage:PROC\n");
+        self.string_buffer.push_str("extern DispatchMessageW:PROC\n");
+        self.string_buffer.push_str("extern GetLastError:PROC\n");
+    }
+
     //
     // non-util, implementation function
     //
@@ -676,7 +737,6 @@ impl AsmAstMasmEmitterVisitor {
                     let mut src_data = String::new();
                     match asm_ast_operand_type {
                         AsmAstOperandType::ImmString(string_val) => {
-                            //src_data = String::from(rem_first_and_last(&string_val));
                             src_data = string_val.clone();
                         }
                         _ => {
@@ -697,11 +757,14 @@ impl AsmAstMasmEmitterVisitor {
                     }
 
                     // zero terminate the string but do not add any newline
-                    // msg DB        'testor_ultra', 00h
                     self.string_buffer.push_str(src_data.as_str());
                     self.string_buffer.push_str(" DB '");
                     self.string_buffer.push_str(format!("{}", dst_data).as_str());
                     self.string_buffer.push_str("', 00h\n");
+
+                    // for testing Win32 API windows
+                    self.string_buffer.push_str("; UTF-16LE Unicode string (\"MyClass\" + null terminator)\n");
+                    self.string_buffer.push_str("szClassName dw 'M','y','C','l','a','s','s', 0\n");
                 }
                 _ => {
                     todo!();
@@ -730,18 +793,7 @@ impl AsmAstMasmEmitterVisitor {
             self.string_buffer.push_str("    .stack 4096\n");
         }
 
-        //
-        // extern functions to call
-        //
 
-        // insert empty line
-        // println!("");
-        self.string_buffer.push_str("\n");
-
-        // 32_BIT
-        // println!("ExitProcess PROTO, dwExitCode:DWORD");
-        // self.string_buffer.push_str("\n");
-        // self.string_buffer.push_str("ExitProcess PROTO, dwExitCode:DWORD\n");
 
         //
         // code segment 64_BIT 64-BIT
@@ -750,38 +802,6 @@ impl AsmAstMasmEmitterVisitor {
         // println!("    .code");
         self.string_buffer.push_str("\n");
         self.string_buffer.push_str("    .code\n");
-
-        // UCRT calls
-        // if these calls are inserted, you need to link againts all the libs
-        // link.exe /SUBSYSTEM:console /LARGEADDRESSAWARE:NO /ENTRY:main /OUT:build\main.exe /SUBSYSTEM:CONSOLE kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ucrt.lib build\main.obj >NUL 2>&1
-        self.string_buffer.push_str("extern putchar: proc\n");
-        self.string_buffer.push_str("extern getchar: proc\n");
-        self.string_buffer.push_str("extern fopen: proc\n");
-        self.string_buffer.push_str("extern malloc: proc\n");
-
-        // WinAPI calls
-        // extern GetStdHandle: proc
-        self.string_buffer.push_str("extern CreateFileA: proc\n");
-        self.string_buffer.push_str("extern OpenFile: proc\n");
-        self.string_buffer.push_str("extern WriteFile: proc\n");
-        self.string_buffer.push_str("extern ReadFile: proc\n");
-        // extern ReadFile: proc
-        self.string_buffer.push_str("extern ExitProcess: proc\n");
-
-        // Win32 API UI calls
-        self.string_buffer.push_str("extern GetModuleHandleW:PROC\n");
-        self.string_buffer.push_str("extern GetModuleHandleW:PROC\n");
-        self.string_buffer.push_str("extern LoadCursorW:PROC\n");
-        self.string_buffer.push_str("extern LoadIconW:PROC\n");
-        self.string_buffer.push_str("extern RegisterClassExW:PROC\n");
-        self.string_buffer.push_str("extern CreateWindowExW:PROC\n");
-        self.string_buffer.push_str("extern ShowWindow:PROC\n");
-        self.string_buffer.push_str("extern UpdateWindow:PROC\n");
-        self.string_buffer.push_str("extern DefWindowProcW:PROC\n");
-        self.string_buffer.push_str("extern PostQuitMessage:PROC\n");
-        self.string_buffer.push_str("extern GetMessageW:PROC\n");
-        self.string_buffer.push_str("extern TranslateMessage:PROC\n");
-        self.string_buffer.push_str("extern DispatchMessageW:PROC\n");
 
         // iterate over all functions
         for i in 0..asm_ast_program.functions.len() {
@@ -938,7 +958,7 @@ impl AsmAstMasmEmitterVisitor {
             AsmAstInstructionType::Mov => {
 
                 // DEBUG
-                if self.debug {
+                if !self.debug {
                     println!("---------------------------------------..................................");
                     println!("asm_ast_instruction: {:?}", asm_ast_instruction);
                 }
@@ -954,20 +974,18 @@ impl AsmAstMasmEmitterVisitor {
                     "\n\n[ERROR] asm_ast_instruction.id: {}, {:?} has data type (assembly_type) unknown",
                     asm_ast_instruction.id,
                     asm_ast_instruction);
-                // match asm_ast_instruction.assembly_type {
-                //     AsmAstAssemblyType::DataTypePointer(_) => {
-                //         todo!();
-                //     }
-                //     _ => {
-                //     }
-                // }
+
                 self.string_buffer.push_str("    mov ");
+
+                println!("destination");
                 // destination
                 self.emit_asm_ast_operand(
                     &asm_ast_instruction.dst,
                     &asm_ast_instruction.offset,
                     &asm_ast_instruction.assembly_type);
                 self.string_buffer.push_str(", ");
+
+                println!("source");
                 // source
                 self.emit_asm_ast_operand(
                     &asm_ast_instruction.src,

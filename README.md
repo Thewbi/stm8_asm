@@ -1206,6 +1206,10 @@ Good Overview of x86 and also x86-64 bit:
 [1] https://en.wikibooks.org/wiki/X86_Assembly/Print_Version
 [2] https://lallouslab.net/2016/01/11/introduction-to-writing-x64-assembly-in-visual-studio/
 
+### WIN32 API MASM Programming
+
+[WIN32_API_MASM_Programming](md\WIN32_API_MASM_Programming.md)
+
 ### MASM
 
 To assemble the output, you may use MASM from within Visual Studio.

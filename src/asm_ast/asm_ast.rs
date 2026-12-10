@@ -213,7 +213,9 @@ pub struct AsmAstInstruction {
 }
 
 impl AsmAstInstruction {
+
     pub fn new() -> AsmAstInstruction {
+
         // TODO: REMOVE because it is used with the unsafe keyword
         unsafe { INSTRUCTION_ID = INSTRUCTION_ID + 1 };
 
@@ -499,7 +501,7 @@ impl AsmAstOperand {
 #[derive(Clone, Debug, PartialEq)]
 pub enum AsmAstOperandType {
     Imm(i32),
-    UnsignedImm(u32),
+    UnsignedImm(u64),
     ImmString(String),
     Reg(AsmAstReg),
     DerefReg(AsmAstReg),

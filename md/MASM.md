@@ -7,19 +7,19 @@ Create a MASM project: See [VISUAL_STUDIO_AND_MASM](VISUAL_STUDIO_AND_MASM.md)
 
 # x86-64 Registers in Windows 10
 
-|  Register |  Hardware         | Software: x64 Calling Convention |
-|:----------|:------------------|:---------------------------------|
-|   RAX     |Default accumulator|Return value, volatile            |
-|   _RBX_   |Index              |Nonvolatile                       |
+|  Register |  Hardware         | Software: x64 Calling Convention                       |
+|:----------|:------------------|:-------------------------------------------------------|
+|   RAX     |Default accumulator|Return value, volatile                                  |
+|   _RBX_   |Index              |Nonvolatile                                             |
 |   RCX     |Loop counter       |1st integer argument, volatile, usually exit status code|
-|   RDX     |                   |2nd integer argument, volatile    |
-|   _RSI_   |Source index       |Nonvolatile                       |
-|   _RDI_   |Destination index  |Nonvolatile                       |
-|   _RBP_   |Base pointer       |Nonvolatile                       |
-|   _RSP_   |Stack pointer      |Nonvolatile                       |
-|   R8, R9  |                   |3rd/4th integer argument, volatile|
-|   R10, R11|                   |Volatile                          |
-|  _R12-R15_|                   |Nonvolatile                       |
+|   RDX     |                   |2nd integer argument, volatile                          |
+|   _RSI_   |Source index       |Nonvolatile                                             |
+|   _RDI_   |Destination index  |Nonvolatile                                             |
+|   _RBP_   |Base pointer       |Nonvolatile                                             |
+|   _RSP_   |Stack pointer      |Nonvolatile                                             |
+|   R8, R9  |                   |3rd/4th integer argument, volatile                      |
+|   R10, R11|                   |Volatile                                                |
+|  _R12-R15_|                   |Nonvolatile                                             |
 
 
 

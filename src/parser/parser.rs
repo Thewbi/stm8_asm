@@ -388,7 +388,6 @@ impl Parser<String> {
             }
             RuleElement::Terminal(val) => {
                 // println!("[Parser::consume()] terminal: '{:?}', terminal_value: '{}'", token, terminal_value);
-                //if val == "__asm__" {
                 if val == "INLINE_ASM_A" || val == "INLINE_ASM_B" {
 
                     //
@@ -4545,7 +4544,9 @@ impl Parser<String> {
                                                     // Rule 79 is executed for typedefs of structs only
 
                                                     // DEBUG
-                                                    self.print_ast_stack(node_map);
+                                                    if debug {
+                                                        self.print_ast_stack(node_map);
+                                                    }
 
                                                     /*
                                                     // take the identifier from the ast stack
@@ -4572,13 +4573,13 @@ impl Parser<String> {
                                                     let typedef_ast_node_id = self.ast_stack_pop().unwrap();
                                                     let typedef_ast_node = node_map.get(&typedef_ast_node_id).unwrap().clone();
                                                     // DEBUG
-                                                    println!("'{}'", &typedef_ast_node.string_val);
+                                                    // println!("[Parser] '{}'", &typedef_ast_node.string_val);
 
                                                     // take the struct/union node from the ast stack
                                                     let struct_ast_node_id = self.ast_stack_pop().unwrap();
                                                     let struct_ast_node = node_map.get(&struct_ast_node_id).unwrap().clone();
                                                     // DEBUG
-                                                    println!("struct_ast_node: id:'{}', '{}'", &struct_ast_node.id, &struct_ast_node.string_val);
+                                                    // println!("[Parser] struct_ast_node: id:'{}', '{}'", &struct_ast_node.id, &struct_ast_node.string_val);
 
                                                     /*
                                                     // take the TYPEDEF node from the ast stack
@@ -4608,16 +4609,17 @@ impl Parser<String> {
                                                     let old_type_name = struct_ast_node.string_val;
 
                                                     // DEBUG
-                                                    println!("new type name: '{}'", &new_type_name);
-                                                    // DEBUG
-                                                    println!("old type name: '{}'", &old_type_name);
+                                                    if debug {
+                                                        println!("[Parser] new type name: '{}'", &new_type_name);
+                                                        println!("[Parser] old type name: '{}'", &old_type_name);
+                                                    }
 
                                                     // DEBUG
-                                                    // if debug {
-                                                        println!("[TYPE-SYSTEM-2] Typedeffing: '{}' -> '{}'",
+                                                    if debug {
+                                                        println!("[Parser] [TYPE-SYSTEM-2] Typedeffing: '{}' -> '{}'",
                                                             old_type_name.to_lowercase(), new_type_name);
-                                                        println!("struct: {:?}", self.struct_decl);
-                                                    // }
+                                                        println!("[Parser] struct: {:?}", self.struct_decl);
+                                                    }
 
                                                     // println!("new_type_name: '{:?}'", new_type_name);
 
@@ -6138,9 +6140,9 @@ impl Parser<String> {
                                                 }
 
                                                 // DEBUG
-                                                // if debug {
+                                                if debug {
                                                     println!("[TYPE-SYSTEM-3] Inserting Struct Type: '{}'", &struct_tag.to_lowercase());
-                                                // }
+                                                }
 
                                                 let struct_declaration_ast_node = self.ast_stack_pop().unwrap();
                                                 let struct_tag_clone = struct_tag.clone();
@@ -10215,7 +10217,7 @@ impl Parser<String> {
     }
 
     fn set_typedef_active(&mut self, typedef_active: bool) {
-        println!("[PARSER] set_typedef_active({})", typedef_active);
+        // println!("[PARSER] set_typedef_active({})", typedef_active);
         self.is_typedef_active = typedef_active;
     }
 }

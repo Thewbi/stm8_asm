@@ -721,7 +721,7 @@ impl AsmAstFixupVisitor {
                                 let mut xor_asm_ast_instruction: AsmAstInstruction = AsmAstInstruction::new();
                                 xor_asm_ast_instruction.instruction_type = AsmAstInstructionType::Xor;
                                 xor_asm_ast_instruction.assembly_type = AsmAstAssemblyType::Quadword;
-                                xor_asm_ast_instruction.comment = String::from(format!("abc id = {}", xor_asm_ast_instruction.id).as_str());
+                                // xor_asm_ast_instruction.comment = String::from(format!("abc id = {}", xor_asm_ast_instruction.id).as_str());
                                 xor_asm_ast_instruction.src.operand_type = AsmAstOperandType::Reg(register_name.clone());
                                 xor_asm_ast_instruction.dst.operand_type = AsmAstOperandType::Reg(register_name.clone());
 
