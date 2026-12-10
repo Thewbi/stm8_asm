@@ -3,6 +3,12 @@
 In order to call windows functions (Win32 API) there are several things
 to keep in mind, otherwise the function calls will not succeed.
 
+When windows function calls fail, it is often hard to debug why they fail.
+There might be several reasons. For example when calling RegisterClassExW(),
+the provided structure to register might contain invalid fields or your
+rsp is not aligned correctly! If you can exclude the rsp error, you are
+one step closer to fixing the bug!
+
 ## alignment or rsp
 
 Whenever you call a win function (RegisterClassExW, LoadIcon, GetModuleHandleW),
