@@ -1279,22 +1279,31 @@ impl TypeCheckingVisitor {
                 match temp_function_name.as_str() {
                     "GetModuleHandleW" |
                     "RegisterClassExW" |
-                    "DefWindowProcW" => {
+                    "DefWindowProcW" |
+                    "CreateFileA" |
+                    "CreateWindowExW" |
+                    "GetMessageW" => {
                         new_symbol_table_entry.abi = ABI::WINAPI;
                     }
                     _ => {
                         // reminder to not forget
+
+                        if temp_function_name.ends_with("Ex") {
+                            panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
+                        }
+
                         if temp_function_name.ends_with("A") {
-                            panic!("Maybe add the function into the WINAPI list above!");
+                            panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
                         }
                         if temp_function_name.ends_with("ExA") {
-                            panic!("Maybe add the function into the WINAPI list above!");
+                            panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
                         }
+
                         if temp_function_name.ends_with("W") {
-                            panic!("Maybe add the function into the WINAPI list above!");
+                            panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
                         }
                         if temp_function_name.ends_with("ExW") {
-                            panic!("Maybe add the function into the WINAPI list above!");
+                            panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
                         }
                     }
                 }
@@ -1976,7 +1985,7 @@ impl TypeCheckingVisitor {
                                 }
                             }
                             _ => {
-                                let string_val = actual_parameter_ast_node.string_val;
+                                let string_val = actual_parameter_ast_node.string_val.clone();
 
                                 // DEBUG
                                 if self.debug {
@@ -1987,7 +1996,7 @@ impl TypeCheckingVisitor {
 
                                 let symbol_tbl = self.symbol_table.borrow_mut();
                                 if !symbol_tbl.contains_key(&string_val) {
-                                    panic!("[TCV] Symbol Table does not contain the key: '{:?}'", string_val);
+                                    panic!("[TCV] Symbol Table does not contain the key: '{:?}'. ast_node: {:?}", string_val, actual_parameter_ast_node);
                                 }
                                 let symbol_table_entry = symbol_tbl.retrieve(&string_val);
                                 actual_parameter_datatype = symbol_table_entry.data_type;

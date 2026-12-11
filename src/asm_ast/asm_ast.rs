@@ -223,7 +223,7 @@ impl AsmAstInstruction {
         unsafe {
             // DEBUG
             if INSTRUCTION_ID == 23 {
-                println!("temp!");
+                //println!("[AsmAstInstruction::new()] temp!");
             }
         }
 

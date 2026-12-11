@@ -2639,8 +2639,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         mov_2.src = AsmAstOperand{ operand_type: AsmAstOperandType::Reg(AsmAstReg::BX) };
         match &tacky_instruction_get_address.dst {
             ValueElement::Variable(var_name) => {
-
-                println!("[T2IASM] var_name: {}", var_name);
+                // println!("[T2IASM] var_name: {}", var_name);
                 mov_2.dst = AsmAstOperand {
                     operand_type: AsmAstOperandType::Pseudo(var_name.clone())
                 };

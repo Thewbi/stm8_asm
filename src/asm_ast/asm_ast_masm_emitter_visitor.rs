@@ -428,11 +428,10 @@ impl AsmAstMasmEmitterVisitor {
         match &asm_ast_operand.operand_type {
 
             AsmAstOperandType::Imm(imm_val) => {
-
-                // DEBUG
-                if *imm_val == 7 {
-                    println!("[MASM_EMITTER] test");
-                }
+                // // DEBUG
+                // if *imm_val == 7 {
+                //     println!("[MASM_EMITTER] test");
+                // }
                 // DEBUG
                 if self.print_to_console {
                     println!("{}", imm_val);
@@ -665,9 +664,10 @@ impl AsmAstMasmEmitterVisitor {
 
         self.string_buffer.push_str("includelib kernel32.lib\n");
         self.string_buffer.push_str("includelib user32.lib\n");
+        self.string_buffer.push_str("includelib ucrt.lib\n");
 
-        //
         // extern functions to call
+        //
         //
 
         // insert empty line
@@ -682,10 +682,10 @@ impl AsmAstMasmEmitterVisitor {
         // UCRT calls
         // if these calls are inserted, you need to link againts all the libs
         // link.exe /SUBSYSTEM:console /LARGEADDRESSAWARE:NO /ENTRY:main /OUT:build\main.exe /SUBSYSTEM:CONSOLE kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ucrt.lib build\main.obj >NUL 2>&1
-        //self.string_buffer.push_str("extern putchar: proc\n");
-        //self.string_buffer.push_str("extern getchar: proc\n");
-        //self.string_buffer.push_str("extern fopen: proc\n");
-        //self.string_buffer.push_str("extern malloc: proc\n");
+        self.string_buffer.push_str("extern putchar: proc\n");
+        self.string_buffer.push_str("extern getchar: proc\n");
+        self.string_buffer.push_str("extern fopen: proc\n");
+        self.string_buffer.push_str("extern malloc: proc\n");
 
         // WinAPI calls
         // extern GetStdHandle: proc
@@ -702,6 +702,7 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern LoadIconW:PROC\n");
         self.string_buffer.push_str("extern RegisterClassExW:PROC\n");
         // self.string_buffer.push_str("extern RegisterClassW:PROC\n");
+        self.string_buffer.push_str("extern CreateWindowEx:PROC\n");
         self.string_buffer.push_str("extern CreateWindowExW:PROC\n");
         self.string_buffer.push_str("extern ShowWindow:PROC\n");
         self.string_buffer.push_str("extern UpdateWindow:PROC\n");
