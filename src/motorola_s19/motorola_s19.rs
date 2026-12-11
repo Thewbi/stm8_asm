@@ -35,8 +35,8 @@ pub fn load_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fil
         // consumes the iterator, returns an (Optional) String
         for line in lines.map_while(Result::ok) {
 
+            // DEBUG
             if debug {
-                // DEBUG
                 println!("{}", line);
             }
 
@@ -66,6 +66,7 @@ pub fn load_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fil
 
                     let record_data = chars.as_str();
 
+                    // DEBUG
                     if debug {
                         println!("{}", record_data.to_ascii_lowercase());
                     }
@@ -185,12 +186,12 @@ pub fn load_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fil
                             if debug {
                                 println!("S1 creating block: 0x{:08x?}", address);
                             }
-    
+
                             let mut memory_block: Vec<u8> = vec![0; 0x10000];
                             memory_block.iter_mut().map(|x| *x = 0xFF).count();
                             memory_block_map.insert(high_part, memory_block);
                         }
-    
+
                         let memory_block: &mut Vec<u8> = memory_block_map.get_mut(&high_part).unwrap();
 
                         let temp = data[idx as usize];
@@ -285,12 +286,12 @@ pub fn load_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fil
                             if debug {
                                 println!("S2 creating block: 0x{:08x?}", high_part);
                             }
-    
+
                             let mut memory_block: Vec<u8> = vec![0; 0x10000];
                             memory_block.iter_mut().map(|x| *x = 0xFF).count();
                             memory_block_map.insert(high_part, memory_block);
                         }
-    
+
                         let memory_block: &mut Vec<u8> = memory_block_map.get_mut(&high_part).unwrap();
 
                         let temp = data[idx as usize];
@@ -306,7 +307,7 @@ pub fn load_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fil
                 }
 
                 "S3" => {
-                    
+
                     //
                     // Datenreihe mit 4 Addressbytes
                     //
@@ -380,12 +381,12 @@ pub fn load_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fil
                             if debug {
                                 println!("S3 creating block: 0x{:08x?}", address);
                             }
-    
+
                             let mut memory_block: Vec<u8> = vec![0; 0x10000];
                             memory_block.iter_mut().map(|x| *x = 0xFF).count();
                             memory_block_map.insert(high_part, memory_block);
                         }
-    
+
                         let memory_block: &mut Vec<u8> = memory_block_map.get_mut(&high_part).unwrap();
 
                         let temp = data[idx as usize];
@@ -596,7 +597,7 @@ pub fn buffer_to_string(temp_buffer: &Vec<u8>, current_address: u32, debug: bool
 
 // https://codesignal.com/learn/courses/fundamentals-of-text-data-manipulation-in-rust/lessons/writing-and-appending-text-files-in-rust-1
 pub fn write_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, filepath: &str) -> Result<(), Box<dyn std::error::Error>> {
-    
+
     let debug: bool = false;
 
     // specify the path for the output file
@@ -604,7 +605,7 @@ pub fn write_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fi
 
     // create a new file (this will overwrite if it already exists)
     let file = File::create(output_file_path)?;
-    
+
     // wrap with BufWriter for efficient writing
     let mut writer = BufWriter::new(file);
 
@@ -669,7 +670,7 @@ pub fn write_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fi
         }
 
 
-        
+
 
 
 
@@ -680,7 +681,7 @@ pub fn write_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fi
         //   - reset the temp buffer
 
         // iterate over all bytes in the current memory block
-        //   
+        //
         //   - if [current address] == -1, set [current address] to the current address (high part: hashmap key, low part: byte counter)
         //
         //   - insert current value into temp buffer
@@ -695,7 +696,7 @@ pub fn write_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fi
         // Flushing a temp buffer to the .s19
         //   - first find the length of the data (= amount of bytes from start minus trailing 0xFF)
         //     e.g. 11 22 33 44 55 66 FF FF FF FF FF FF has a length of 6
-        //   - check the [current address]. 
+        //   - check the [current address].
         //         - If [current address] fits into 2 byte, write a S1 record (= 2 byte address) with a length of 0x23 == 2 byte Address, 32 byte payload, 1 byte checksum
         //         - If [current address] fits into 3 byte, write a S2 record (= 3 byte address) with a length of 0x24 == 3 byte Address, 32 byte payload, 1 byte checksum
         //   - write S
@@ -707,12 +708,12 @@ pub fn write_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fi
 
 
 
-        // if the current value is a 0xFF 
+        // if the current value is a 0xFF
         //   - increment the empty counter
         //   - if empty counter < 100, insert 0xFF into temp buffer if temp buffer does not have has max size already. if [current address] == -1, set [current address] to the current address (hashmap key + byte counter)
         //   - if empty counter is > 100, flush current temp buffer to .s19 at [current address] and reset the temp buffer. Set [current address] to -1
 
-        // if the current value is not a 0xFF 
+        // if the current value is not a 0xFF
         //   - set empty counter to 0
         //   - if [current address] == -1, set [current address] to the current address (hashmap key + byte counter)
         //   - if temp buffer is full, flush current temp buffer to .s19 at [current address] and reset the temp buffer. Set [current address] == -1
@@ -725,7 +726,7 @@ pub fn write_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fi
     let buffer_as_string_option = buffer_to_string(&temp_buffer, current_address, false);
     match buffer_as_string_option {
         None => {
-            
+
         }
         Some(buffer_as_string) => {
             writeln!(writer, "{}", buffer_as_string.as_str())?;
@@ -734,7 +735,7 @@ pub fn write_motorola_srec_s19(memory_block_map: &mut BTreeMap<u32, Vec<u8>>, fi
 
     // write some mysterious end record
     writeln!(writer, "S804FFFFFFFE").ok();
-    
+
     // ensure everything is written to disk
     writer.flush()?;
 

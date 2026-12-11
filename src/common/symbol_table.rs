@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::fmt::{self, Display};
 
+use crate::common::abi::ABI;
 use crate::common::data_type::DataType;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -20,6 +21,7 @@ pub struct SymbolTableEntry {
     pub parameter_count: usize,
     pub parameter_data_types: Vec::<DataType>,
     pub has_body: bool,
+    pub abi: ABI,
     pub is_array: bool,
     pub array_element_count: i32,
     pub is_pointer: bool,
@@ -42,6 +44,7 @@ impl SymbolTableEntry {
             parameter_count: 0usize,
             parameter_data_types: Vec::<DataType>::new(),
             has_body: false,
+            abi: ABI::SystemV,
             is_array: false,
             array_element_count: 0i32,
             is_pointer: false,
@@ -68,6 +71,7 @@ impl fmt::Debug for SymbolTableEntry {
             write!(f, "  parameter_data_types: {:?}\n", &self.parameter_data_types).expect("Write failed!");
             write!(f, "  data_type: {}\n", &self.data_type).expect("Write failed!");
             write!(f, "  has_body: {}\n", &self.has_body).expect("Write failed!");
+            write!(f, "  abi: {:?}\n", &self.abi).expect("Write failed!");
             write!(f, "  is_array: {}\n", &self.is_array).expect("Write failed!");
             write!(f, "  array_element_count: {}\n", &self.array_element_count).expect("Write failed!");
             write!(f, "  is_pointer: {}\n", &self.is_pointer).expect("Write failed!");
@@ -84,6 +88,7 @@ impl fmt::Debug for SymbolTableEntry {
             write!(f, "  parameter_data_types: {:?}", &self.parameter_data_types).expect("Write failed!");
             write!(f, "  data_type: {} ", &self.data_type).expect("Write failed!");
             write!(f, "  has_body: {} ", &self.has_body).expect("Write failed!");
+            write!(f, "  abi: {:?}", &self.abi).expect("Write failed!");
             write!(f, "  is_array: {} ", &self.is_array).expect("Write failed!");
             write!(f, "  array_element_count: {} ", &self.array_element_count).expect("Write failed!");
             write!(f, "  is_pointer: {} ", &self.is_pointer).expect("Write failed!");

@@ -6,6 +6,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::collections::HashMap;
 
 use crate::asm_ast::asm_ast::AsmAstOperandType::Imm;
+use crate::common::abi::{ABI, WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES};
 use crate::common::string_handling::rem_first_and_last;
 use crate::tacky::tacky::Program;
 use crate::tacky::tacky::TopLevel;
@@ -665,9 +666,43 @@ impl TackyToIntermediateAsmConversionVisitor {
                 }
 
                 InstructionType::FunCall => {
-                    self.visit_tacky_fun_call_system_v_abi(
+
+                    let called_function_name = tacky_instruction.function_name.clone();
+
+                    // DataType
+                    let mut function_declaration_type_system_entry: DataType = DataType::DataTypeUnknown;
+                    {
+                        let ts = self.type_system.borrow_mut();
+                        function_declaration_type_system_entry
+                            = ts.get(&called_function_name).unwrap().clone();
+                    }
+
+                    // SymbolTable entry
+                    let function_call_symbol_table_entry
+                        = self.symbol_table.borrow_mut().get(&called_function_name).unwrap();
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[T2IASM] function_call_symbol_table_entry: {:?}", function_call_symbol_table_entry);
+                    }
+
+                    //match function_call_symbol_table_entry.abi {
+                    //    ABI::WINAPI => {
+                    //        self.visit_tacky_fun_call_winapi_abi(
+                    //            &mut asm_ast_function,
+                    //            tacky_instruction);
+                    //    }
+                    //    ABI::SystemV => {
+                    //        self.visit_tacky_fun_call_system_v_abi(
+                    //            &mut asm_ast_function,
+                    //            tacky_instruction);
+                    //    }
+                    //}
+
+                    self.visit_tacky_fun_call(
                         &mut asm_ast_function,
-                        tacky_instruction);
+                        tacky_instruction,
+                        function_call_symbol_table_entry.abi);
                 }
 
                 InstructionType::GetAddress => {
@@ -1741,11 +1776,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         tacky_node_copy_to_offset: &Instruction)
     {
         // DEBUG
-        if self.debug {
-            println!("[asm_ast_conversion_visitor::visit_tacky_copy_to_offset()]");
+        if !self.debug {
+            println!("[asm_ast_conversion_visitor::visit_tacky_copy_to_offset()] {:?}", tacky_node_copy_to_offset);
         }
 
-        //
         // page 414
         //
         // convert from TACKY
@@ -1754,7 +1788,8 @@ impl TackyToIntermediateAsmConversionVisitor {
         // Mov(<src type>, src, PseudoMem(dst, offset))
         //
 
-        // example code
+        // example code - a value is assigned to a struct field
+        //
         // struct point p0;
         // p0.y = 100;
 
@@ -1764,15 +1799,21 @@ impl TackyToIntermediateAsmConversionVisitor {
         mov.instruction_type = AsmAstInstructionType::Mov;
         mov.comment = String::from(format!("    ; mov for CopyToOffset(src, dst, offset)").to_string());
 
-        let mut src_data_type: DataType = DataType::DataTypeUnknown;
-
         // source
         //
         //
+
+        let mut src_data_type: DataType = DataType::DataTypeUnknown;
+
         match &tacky_node_copy_to_offset.src {
             ValueElement::Variable(var_name) => {
+                //println!("[T2IASM] var_name: '{}'", var_name);
                 let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
-                src_data_type = symbol_table_entry_option.expect(format!("No symbol for '{}' found in symbol table!\n", var_name).as_str()).data_type;
+                src_data_type =
+                    symbol_table_entry_option
+                        .expect(format!("No symbol for '{}' found in symbol table!\n", var_name).as_str())
+                        .data_type;
+
                 mov.src =
                     AsmAstOperand {
                         operand_type: AsmAstOperandType::Pseudo(var_name.clone())
@@ -1803,14 +1844,24 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
         }
 
-        mov.assembly_type = AsmAstAssemblyType::from_data_type(&src_data_type);
+        //mov.assembly_type = AsmAstAssemblyType::from_data_type(&src_data_type);
 
         // destination
         //
         //
 
+        let mut dst_data_type: DataType = DataType::DataTypeUnknown;
+
         match &tacky_node_copy_to_offset.dst {
             ValueElement::Variable(var_name) => {
+
+                println!("[T2IASM] destination var_name: '{}'", var_name);
+
+                let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
+                let symbol_table_entry = symbol_table_entry_option
+                        .expect(format!("No symbol for '{}' found in symbol table!\n", var_name).as_str());
+                dst_data_type = symbol_table_entry.data_type;
+
                 mov.dst = AsmAstOperand {
                     operand_type: AsmAstOperandType::PseudoMem(var_name.clone(), offset)
                 };
@@ -1819,6 +1870,12 @@ impl TackyToIntermediateAsmConversionVisitor {
                 unimplemented!()
             }
         }
+
+        //mov.assembly_type = AsmAstAssemblyType::from_data_type(&dst_data_type);
+
+        assert_ne!(tacky_node_copy_to_offset.data_type, DataType::DataTypeUnknown);
+
+        mov.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_node_copy_to_offset.data_type);
 
         assert_ne!(mov.assembly_type, AsmAstAssemblyType::Unknown);
 
@@ -2592,21 +2649,29 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function.body.push(Box::new(mov_2));
     }
 
-    pub fn visit_tacky_fun_call_system_v_abi(&mut self,
+    // pub fn visit_tacky_fun_call_winapi_abi(&mut self,
+    //     asm_ast_function: &mut AsmAstFunction,
+    //     tacky_node_fun_call: &Instruction)
+    // {
+    //     panic!();
+    // }
+
+    //pub fn visit_tacky_fun_call_system_v_abi(
+    pub fn visit_tacky_fun_call(
+        &mut self,
         asm_ast_function: &mut AsmAstFunction,
-        tacky_node_fun_call: &Instruction)
+        tacky_node_fun_call: &Instruction,
+        abi: ABI)
     {
         let ts = self.type_system.borrow_mut();
 
-        // DESCRIPTION
-        //
-        // Nora Sandler, page 195
+        // DESCRIPTION - Nora Sandler, page 195
 
         // DEBUG
         // println!("{:?}", tacky_node_fun_call);
 
         let called_function_name = tacky_node_fun_call.function_name.clone();
-        let function_declaration_type_system_entry = ts.get(&called_function_name).unwrap();
+        let function_declaration_data_type = ts.get(&called_function_name).unwrap();
 
         //println!("[T2InterASM] function_declaration_type_system_entry: {:?}", function_declaration_type_system_entry);
 
@@ -2626,7 +2691,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         // divisible by 16 bit
 
         let mut formal_function_parameter_data_types: Vec::<DataType> = Vec::<DataType>::new();
-        match function_declaration_type_system_entry {
+        match function_declaration_data_type {
             DataType::DataTypeFunctionDeclaration(func_name, func_parameters) => {
                 formal_function_parameter_data_types = func_parameters.clone();
             }
@@ -2691,6 +2756,14 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         // println!("[T2IASM] stack_padding: {}", stack_padding);
 
+        // add shadow space
+        if abi == ABI::WINAPI {
+            // in the WINAPI ABI, every call needs to have at least 32 byte
+            // of shadow / home space before the function is called!
+            // Otherwise the calls will fail!
+            stack_padding = stack_padding + WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES;
+        }
+
         if stack_padding > 0 {
 
             // ALLOCATE_STACK
@@ -2703,14 +2776,11 @@ impl TackyToIntermediateAsmConversionVisitor {
             allocate_stack.comment = String::from("\n    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]");
 
             asm_ast_function.body.push(Box::new(allocate_stack));
-
         }
 
-        //
         // Here the parameters are placed into registers and onto the stack
         //
 
-        //
         // Move first REGISTER_COUNT parameters into registers - pass args in register - page 198
         //
 
@@ -2735,12 +2805,11 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             let mut mov: AsmAstInstruction = AsmAstInstruction::new();
             mov.instruction_type = AsmAstInstructionType::Mov;
-            mov.assembly_type = AsmAstAssemblyType::Doubleword;
+
             mov.comment = String::from(format!("    ; [TARGET:REGISTER] push/mov fun_call argument {}", index).to_string());
 
             match param.as_ref() {
                 ValueElement::Constant(constant_value) => {
-
                     if constant_value.starts_with("'") {
                         let constant_value = rem_first_and_last(constant_value);
                         let char_constant_value: char = constant_value.chars().next().unwrap();
@@ -2795,12 +2864,16 @@ impl TackyToIntermediateAsmConversionVisitor {
                 operand_type: AsmAstOperandType::Reg(REGISTER_ORDER[index].clone())
             };
 
+            //mov.assembly_type = AsmAstAssemblyType::Doubleword;
+            //mov.assembly_type = tacky_node_fun_call.
+            let formal_param_data_type = formal_function_parameter_data_types.get(index).unwrap();
+            mov.assembly_type = AsmAstAssemblyType::from_data_type(formal_param_data_type);
+
             assert_ne!(mov.assembly_type, AsmAstAssemblyType::Unknown);
 
             asm_ast_function.body.push(Box::new(mov));
         }
 
-        //
         // Push arguments to the stack according to the ABI (first arguments go into register)
         //
 
@@ -2847,7 +2920,6 @@ impl TackyToIntermediateAsmConversionVisitor {
             asm_ast_function.body.push(Box::new(move_push));
         }
 
-        //
         // emit 'call' instruction
         //
         // 'call' mnemonic (Places return address (address of next instruction)
@@ -2860,11 +2932,9 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         asm_ast_function.body.push(Box::new(fun_call));
 
-        //
         // deallocate stack
         //
 
-        //
         // adjust stack pointer - needs to be adjusted if there are more
         // than 6 parameters because they go to the stack
         //
@@ -2887,20 +2957,28 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
         }
 
-        //
+        // WINAPI ABI - remove shadow / home space again because it was also added before the call
+        if abi == ABI::WINAPI {
+            let mut deallocate_stack: AsmAstInstruction = AsmAstInstruction::new();
+            deallocate_stack.instruction_type = AsmAstInstructionType::DeallocateStack;
+            deallocate_stack.src.operand_type
+                = AsmAstOperandType::Imm(WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES as i32);
+
+            asm_ast_function.body.push(Box::new(deallocate_stack));
+        }
+
         // TODO retrieve return value - move return value into EAX register which contains
         // the return value in System-V ABI
         //
 
-        //
         // TODO: move value from EAX into the destination register as defined by TACKY
         //
 
         // println!("tacky_node_fun_call.dst: {:?}", tacky_node_fun_call.dst);
 
+        // exclude the case where the function returns void
         if tacky_node_fun_call.dst != ValueElement::None {
 
-            //
             // Mov - move value from EAX into the destination register as defined by TACKY
             //
 

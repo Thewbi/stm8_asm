@@ -1091,6 +1091,8 @@ impl TackyVisitor {
                 let field_option = struct_decl.members.get(field_index);
                 let field = field_option.unwrap();
 
+                println!("[TackyVisitor] field: {:?}", field);
+
                 // Honolulu
                 let data_type_size = field.data_type.get_size(&self.type_system.borrow());
 
@@ -1552,11 +1554,14 @@ impl TackyVisitor {
                             match lhs_sub_ast_node.node_type {
 
                                 AstNodeType::Dot | AstNodeType::Arrow => {
+
                                     copy_instruction.instruction_type = InstructionType::CopyToOffset;
+
                                     let value_element
                                         = self.ast_node_to_copy_from_offset_instruction(&lhs_sub_ast_node,
                                             node_map,
                                             &mut copy_instruction);
+
                                     copy_instruction.dst = value_element;
                                 }
 

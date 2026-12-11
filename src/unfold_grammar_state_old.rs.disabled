@@ -3723,3 +3723,10 @@ match asm_ast_instruction.binary_operator {
                                                 node_map.insert(ast_node.id, ast_node);
                                             }
                                              */
+// println!("\n    ; prelude - create stack frame and shadow area");
+                        // self.string_buffer.push_str("\n    ; prelude - create stack frame and shadow area\n");
+                        // // 64_BIT
+                        // println!("    push rbp ; save base of current stack frame to restore it later"); // save base of current stack frame to restore it later
+                        // self.string_buffer.push_str("    push rbp ; save base of current stack frame to restore it later\n"); // save base of current stack frame to restore it later
+                        // println!("    mov rbp, rsp ; set new base of new stack frame (to current stack pointer)"); // set new base of new stack frame (to current stack pointer)
+                        // self.string_buffer.push_str("    mov rbp, rsp ; set new base of new stack frame (to current stack pointer)\n"); // set new base of new stack frame (to current stack pointer)

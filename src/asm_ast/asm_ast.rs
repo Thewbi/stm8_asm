@@ -219,12 +219,13 @@ impl AsmAstInstruction {
         // TODO: REMOVE because it is used with the unsafe keyword
         unsafe { INSTRUCTION_ID = INSTRUCTION_ID + 1 };
 
-        //unsafe {
-        //    // DEBUG
-        //    if INSTRUCTION_ID == 10 {
-        //        println!("temp!");
-        //    }
-        //}
+        // DEBUG
+        unsafe {
+            // DEBUG
+            if INSTRUCTION_ID == 28 {
+                println!("temp!");
+            }
+        }
 
         AsmAstInstruction {
             // TODO: REMOVE because it is used with the unsafe keyword

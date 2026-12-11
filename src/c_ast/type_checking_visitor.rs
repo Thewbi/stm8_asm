@@ -12,6 +12,7 @@ use crate::SymbolTable;
 use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::c_ast::ast_node::AstNodeOperatorType;
 use crate::c_ast::ast_node_id_counter::AST_NODE_ID_COUNTER;
+use crate::common::abi::ABI;
 use crate::common::data_type::DataType;
 use crate::common::data_type::DataType::DataTypeChar;
 use crate::common::data_type::DataType::DataTypeString;
@@ -1263,17 +1264,48 @@ impl TypeCheckingVisitor {
 
         {
             // function name
+            //
+            //
             if let Some(function_name_id) = ast_node.function_name_ast_node {
                 let function_name_node = node_map.get(&function_name_id).unwrap();
                 temp_function_name = function_name_node.string_val.clone();
 
                 new_symbol_table_entry.name = temp_function_name.clone();
                 new_symbol_table_entry.initial_name = temp_function_name.clone();
+
+                // set the ABI away from default system V to windows ABI based on the name!
+                // This is trash! The correct way is to parse the prototype from the
+                // windows.h header and look for the WINAPI keyword and then treat the
+                // function as windows ABI.
+                match temp_function_name.as_str() {
+                    "GetModuleHandleW" |
+                    "RegisterClassExW" |
+                    "DefWindowProcW" => {
+                        new_symbol_table_entry.abi = ABI::WINAPI;
+                    }
+                    _ => {
+                        // reminder to not forget
+                        if temp_function_name.ends_with("A") {
+                            panic!("Maybe add the function into the WINAPI list above!");
+                        }
+                        if temp_function_name.ends_with("ExA") {
+                            panic!("Maybe add the function into the WINAPI list above!");
+                        }
+                        if temp_function_name.ends_with("W") {
+                            panic!("Maybe add the function into the WINAPI list above!");
+                        }
+                        if temp_function_name.ends_with("ExW") {
+                            panic!("Maybe add the function into the WINAPI list above!");
+                        }
+                    }
+                }
             }
         }
 
         {
             // parameters
+            //
+            //
             temp_parameter_count = ast_node.parameters.len();
             for i in 0..ast_node.parameters.len() {
                 let parameter_ast_node_id = ast_node.parameters[i];
@@ -1301,9 +1333,10 @@ impl TypeCheckingVisitor {
             }
         }
 
-        let mut return_type: DataType = DataType::DataTypeUnknown;
-
         // RHS - Return type
+        //
+        //
+        let mut return_type: DataType = DataType::DataTypeUnknown;
         let mut temp_data_type_as_string = String::new();
         let mut data_type_as_enum = DataType::DataTypeUnknown;
         if let Some(right_node_id) = ast_node.rhs {

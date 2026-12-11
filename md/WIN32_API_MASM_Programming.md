@@ -44,7 +44,47 @@ push rbp
 The old base pointer is pushed to the stack. push modifies rsp and since
 rbp i 8-byte, rsp jumps from off byte 8 byte to exactly 16-byte aligned.
 
-## Shadow space
+## Visual Studio System
+
+In the linker settings, it is possible to select the system.
+I am not sure what the system setting really affects.
+
+It has to be tested if windows function calls work if the system
+is set to *console* instead of *windows*.
+
+## Shadow space / home space
+
+How does the compiler know whether to add shadow space or not?
+The compiler adds shadow space based on the ABI it compiles for.
+
+The following is speculation:
+
+When you look at the declarations of windows functions, you see the
+WINAPI keyword:
+
+```
+WINUSERAPI
+ATOM
+WINAPI
+RegisterClassA(
+    _In_ CONST WNDCLASSA *lpWndClass);
+WINUSERAPI
+ATOM
+WINAPI
+RegisterClassW(
+    _In_ CONST WNDCLASSW *lpWndClass);
+#ifdef UNICODE
+#define RegisterClass  RegisterClassW
+#else
+#define RegisterClass  RegisterClassA
+#endif // !UNICODE
+```
+When the compiler detects WINAPI, it knows the function uses the windows ABI
+and it will generate shadow space.
+
+This means you need to either parse the windows headers in your compiler or
+you need some other feature to tell the compiler to enter windows ABI and
+generate shadow space.
 
 Shadow space has to be at least 32 bytes but may be larger if you want.
 Shadow space needs to be directly above rsp at the time a window function is called.
@@ -68,7 +108,7 @@ fields further down the struct are added to the right in the horizontal display.
 
 The red area is 32 byte of shadow space right before the windows function is called.
 The blue area is local variables area. It can be seen that the red area needs to
-be directly at the rsp and the local area is "before" the red area. This means no
+be directly at the rsp and the local area is "after" the red area. This means no
 local variable is allowed to live between rsp and the shadow space or within the
 shadow space because the callee is allowed to write into shadow space destroying
 any data!
@@ -133,6 +173,75 @@ main ENDP
 END
 ```
 
+
+## Parameters
+
+Some windows functions (the ones with the W suffix) use wide character string parameters.
+Wide characters means that a character is not encoded with a single ASCII byte but
+a character is using 2 bytes, hence it is called a wide-character.
+
+An example is the user-defined classname parameter for RegisterClassExW.
+In order to encode the classe name wide character string a define in the .data
+section might be used:
+
+```
+   .data
+_9871082405409145994 DB 'GLSample', 00h
+; UTF-16LE Unicode string ("MyClass" + null terminator)
+szClassName dw 'M','y','C','l','a','s','s', 0
+```
+
+Note that in the example above, the szClassName is using dw for wide-characters.
+dw is defined word. A word is a two byte (short) data type. (dword is double word = 4 byte = 32 bit).
+(qword is quad-word = 8 Byte = 64 bit).
+
+Then there is another define place before szClassName. This define is (wierdly) called _9871082405409145994.
+
+_9871082405409145994 is using defined byte (db or DB). This means that the existence of _9871082405409145994 affects the position of szClassName in memory since they are packed after each other. This means based on the length of _9871082405409145994 (here 9 characters including the null termination) szClassName might be 16-byte aligned or it might not be! In the example above it is not!
+
+This circumstance of szClassName not being 16 byte aligned makes your call to RegisterClassExW() fail!
+
+RegisterClassExW() as many WINAPI windows function calls need to have their wide-character data
+16-byte aligned! Otherwise they will crash!
+
+Here is what the AI has to say:
+
+``` AI
+In x86-64 MASM, data directives are packed tightly without automatic padding unless requested.
+• _9871082405409145994 ('GLSample', 00h) is 9 bytes long (an odd number).
+• Because szClassName is declared immediately after it without alignment, szClassName is placed at an odd memory address (e.g., 0x...0009).
+• Windows W (Unicode/UTF-16) API functions require wchar_t* strings (LPCWSTR) to be 2-byte aligned (even addresses). When lpszClassName points to an unaligned odd address, RegisterClassExW fails with ERROR_NOACCESS (998) or ERROR_INVALID_PARAMETER (87) and returns 0.
+• When you add/remove a character from _9871082405409145994 or delete it, szClassName shifts back to an even memory address, allowing the call to succeed.
+Fix: Add ALIGN 2 (or ALIGN 4) before dw declarations in your .data section:
+```
+
+The fix is to add ALIGN 2 before any declaration that uses dw!
+
+```
+    .data
+
+_9871082405409145994 DB 'GLSample', 00h
+
+align 2
+
+; UTF-16LE Unicode string ("MyClass" + null terminator)
+szClassName dw 'M','y','C','l','a','s','s', 0
+```
+
+Mind you, adding the align 2 to above _9871082405409145994 will not work.
+The reason is that _9871082405409145994 will then be 2 byte aligned but since it
+has an odd length of 9, it will still break the alignment of szClassName.
+The only option is to add align 2 before every variable!
+
+```
+    .data
+align 2
+_9871082405409145994 DB 'GLSample', 00h
+
+; UTF-16LE Unicode string ("MyClass" + null terminator)
+align 2
+szClassName dw 'M','y','C','l','a','s','s', 0
+```
 
 ## Strategy
 

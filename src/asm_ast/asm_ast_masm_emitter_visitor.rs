@@ -682,10 +682,10 @@ impl AsmAstMasmEmitterVisitor {
         // UCRT calls
         // if these calls are inserted, you need to link againts all the libs
         // link.exe /SUBSYSTEM:console /LARGEADDRESSAWARE:NO /ENTRY:main /OUT:build\main.exe /SUBSYSTEM:CONSOLE kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ucrt.lib build\main.obj >NUL 2>&1
-        self.string_buffer.push_str("extern putchar: proc\n");
-        self.string_buffer.push_str("extern getchar: proc\n");
-        self.string_buffer.push_str("extern fopen: proc\n");
-        self.string_buffer.push_str("extern malloc: proc\n");
+        //self.string_buffer.push_str("extern putchar: proc\n");
+        //self.string_buffer.push_str("extern getchar: proc\n");
+        //self.string_buffer.push_str("extern fopen: proc\n");
+        //self.string_buffer.push_str("extern malloc: proc\n");
 
         // WinAPI calls
         // extern GetStdHandle: proc
@@ -757,20 +757,22 @@ impl AsmAstMasmEmitterVisitor {
                     }
 
                     // zero terminate the string but do not add any newline
+                    self.string_buffer.push_str("align 2\n");
                     self.string_buffer.push_str(src_data.as_str());
                     self.string_buffer.push_str(" DB '");
                     self.string_buffer.push_str(format!("{}", dst_data).as_str());
                     self.string_buffer.push_str("', 00h\n");
-
-                    // for testing Win32 API windows
-                    self.string_buffer.push_str("; UTF-16LE Unicode string (\"MyClass\" + null terminator)\n");
-                    self.string_buffer.push_str("szClassName dw 'M','y','C','l','a','s','s', 0\n");
                 }
                 _ => {
                     todo!();
                 }
             }
         }
+
+        // for testing Win32 API windows
+        self.string_buffer.push_str("; UTF-16LE Unicode string (\"MyClass\" + null terminator)\n");
+        self.string_buffer.push_str("align 2 ; needs to be 2 byte aligned otherwise windows functions fail\n");
+        self.string_buffer.push_str("szClassName dw 'M','y','C','l','a','s','s', 0\n");
     }
 
     pub fn visit_asm_ast_program(&mut self, asm_ast_program: &mut AsmAstProgram) {
@@ -860,7 +862,7 @@ impl AsmAstMasmEmitterVisitor {
         //
         //
 
-        self.string_buffer.push_str("\n    ; prelude - create stack frame and shadow area\n");
+        self.string_buffer.push_str("\n    ; prelude - create stack frame\n");
 
         // 32_BIT
         // self.string_buffer.push_str("    push ebp ; save base of current stack frame to restore it later\n"); // save base of current stack frame to restore it later
@@ -958,7 +960,8 @@ impl AsmAstMasmEmitterVisitor {
             AsmAstInstructionType::Mov => {
 
                 // DEBUG
-                if !self.debug {
+                if self.debug {
+                    println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()]");
                     println!("---------------------------------------..................................");
                     println!("asm_ast_instruction: {:?}", asm_ast_instruction);
                 }
@@ -977,7 +980,11 @@ impl AsmAstMasmEmitterVisitor {
 
                 self.string_buffer.push_str("    mov ");
 
-                println!("destination");
+                // DEBUG
+                if self.debug {
+                    println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()] destination");
+                }
+
                 // destination
                 self.emit_asm_ast_operand(
                     &asm_ast_instruction.dst,
@@ -985,7 +992,11 @@ impl AsmAstMasmEmitterVisitor {
                     &asm_ast_instruction.assembly_type);
                 self.string_buffer.push_str(", ");
 
-                println!("source");
+                // DEBUG
+                if self.debug {
+                    println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()] source");
+                }
+
                 // source
                 self.emit_asm_ast_operand(
                     &asm_ast_instruction.src,
@@ -1550,17 +1561,6 @@ impl AsmAstMasmEmitterVisitor {
 
                         }
 
-                        // println!("\n    ; prelude - create stack frame and shadow area");
-                        // self.string_buffer.push_str("\n    ; prelude - create stack frame and shadow area\n");
-                        // // 64_BIT
-                        // println!("    push rbp ; save base of current stack frame to restore it later"); // save base of current stack frame to restore it later
-                        // self.string_buffer.push_str("    push rbp ; save base of current stack frame to restore it later\n"); // save base of current stack frame to restore it later
-                        // println!("    mov rbp, rsp ; set new base of new stack frame (to current stack pointer)"); // set new base of new stack frame (to current stack pointer)
-                        // self.string_buffer.push_str("    mov rbp, rsp ; set new base of new stack frame (to current stack pointer)\n"); // set new base of new stack frame (to current stack pointer)
-
-                        // // 64_BIT shadow register area so that Win32, Win64 functions can be called
-                        // println!("    sub rsp, 8 * (4 + 2) ; allocate shadow register area + 2 QWORDs for stack alignment");
-                        // self.string_buffer.push_str("    sub rsp, 8 * (4 + 2) ; allocate shadow register area + 2 QWORDs for stack alignment\n");
                     }
                     _ => {
 
@@ -1672,3 +1672,4 @@ impl AsmAstMasmEmitterVisitor {
         }
     }
 }
+

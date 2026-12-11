@@ -325,7 +325,10 @@ impl<'a> Lexer<'a> {
 
                         if token_is_type {
 
-                            println!("{}", self.token_string_buffer);
+                            // DEBUG
+                            if self.lexer_debug {
+                                println!("[Lexer::consume_character()] {}", self.token_string_buffer);
+                            }
 
                             // pass "TYPE_NAME" token to the parser instead of an "IDENTIFIER" token
                             parser.provide_input(

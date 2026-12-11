@@ -4559,8 +4559,11 @@ impl Parser<String> {
                                                     // new type name
                                                     let new_type_ast_node_id = self.ast_stack_pop().unwrap();
                                                     let new_type_ast_node = node_map.get(&new_type_ast_node_id).unwrap().clone();
+
                                                     // DEBUG
-                                                    println!("'{}'", &new_type_ast_node.string_val);
+                                                    if debug {
+                                                        println!("[Parser::consume()] '{}'", &new_type_ast_node.string_val);
+                                                    }
 
                                                     /*
                                                     // STRUCT-keyword
