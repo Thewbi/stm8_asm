@@ -166,7 +166,7 @@ impl Instruction {
 
         unsafe {
             // DEBUG
-            if TACKY_INSTRUCTION_ID == 7 {
+            if TACKY_INSTRUCTION_ID == 42 {
                 println!("[Tacky.rs Instruction] temp!");
             }
         }
@@ -451,70 +451,70 @@ pub fn print_tacky_instruction(instruction: &Instruction, string_buffer: &mut St
         }
 
         InstructionType::Return => {
-            string_buffer.push_str(format!("Return({:?})\n", instruction.src).as_str());
+            string_buffer.push_str(format!("Return(id:{:?}, src:{:?})\n", instruction.id, instruction.src).as_str());
         }
 
         InstructionType::Unary => {
-            string_buffer.push_str(format!("Unary({:?}, src:{:?}, dst:{:?})\n", instruction.unary_operator, instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("Unary(id:{:?},{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.unary_operator, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::Binary => {
-            string_buffer.push_str(format!("Binary({:?}, src_1:{:?}, src_2:{:?}, dst:{:?})\n", instruction.binary_operator, instruction.src, instruction.src_2, instruction.dst).as_str());
+            string_buffer.push_str(format!("Binary(id:{:?}, op:{:?}, src_1:{:?}, src_2:{:?}, dst:{:?})\n", instruction.id, instruction.binary_operator, instruction.src, instruction.src_2, instruction.dst).as_str());
         }
 
         InstructionType::Jump => {
-            string_buffer.push_str(format!("Jump({})\n", instruction.label).as_str());
+            string_buffer.push_str(format!("Jump(id:{:?}, label:{})\n", instruction.id, instruction.label).as_str());
         }
 
         InstructionType::JumpIfZero => {
-            string_buffer.push_str(format!("JumpIfZero({:?}, {})\n", instruction.src, instruction.label).as_str());
+            string_buffer.push_str(format!("JumpIfZero(id:{:?}, src:{:?}, label:{})\n", instruction.id, instruction.src, instruction.label).as_str());
         }
 
         InstructionType::JumpIfNotZero => {
-            string_buffer.push_str(format!("JumpIfNotZero({:?}, {})\n", instruction.src, instruction.label).as_str());
+            string_buffer.push_str(format!("JumpIfNotZero(id:{:?}, src:{:?}, label:{})\n", instruction.id, instruction.src, instruction.label).as_str());
         }
 
         InstructionType::Copy => {
-            string_buffer.push_str(format!("Copy(src:{:?}, dst:{:?}, data_type:{:?})\n", instruction.src, instruction.dst, instruction.data_type).as_str());
+            string_buffer.push_str(format!("Copy(id:{:?}, src:{:?}, dst:{:?}, data_type:{:?})\n", instruction.id, instruction.src, instruction.dst, instruction.data_type).as_str());
         }
 
         InstructionType::Load => {
-            string_buffer.push_str(format!("Load(src_ptr:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("Load(id:{:?}, src_ptr:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::Store => {
-            string_buffer.push_str(format!("Store(src:{:?}, dst_ptr:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("Store(id:{:?}, src:{:?}, dst_ptr:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::GetAddress => {
-            string_buffer.push_str(format!("GetAddress(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("GetAddress(id: {:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::AddPtr => {
             // val ptr, val index, int scale, val dst
-            string_buffer.push_str(format!("AddPtr(ptr:{:?}, index:{:?}, scale:{:?}, dst:{:?})\n", instruction.src, instruction.index, instruction.scale, instruction.dst).as_str());
+            string_buffer.push_str(format!("AddPtr(id:{:?}, ptr:{:?}, index:{:?}, scale:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.index, instruction.scale, instruction.dst).as_str());
         }
 
         InstructionType::CopyToOffset => {
-            string_buffer.push_str(format!("CopyToOffset(src:{:?}, dst:{:?}, offset:{})\n", instruction.src, instruction.dst, instruction.offset).as_str());
+            string_buffer.push_str(format!("CopyToOffset(id:{:?}, src:{:?}, dst:{:?}, offset:{})\n", instruction.id, instruction.src, instruction.dst, instruction.offset).as_str());
         }
 
         InstructionType::CopyFromOffset => {
             // why has label been used here ?
             //string_buffer.push_str(format!("CopyFromOffset(src:{:?}, offset:{}, dst:{:?})\n", instruction.label, instruction.offset, instruction.dst).as_str());
-            string_buffer.push_str(format!("CopyFromOffset(src:{:?}, offset:{}, dst:{:?})\n", instruction.src, instruction.offset, instruction.dst).as_str());
+            string_buffer.push_str(format!("CopyFromOffset(id:{:?}, src:{:?}, offset:{}, dst:{:?})\n", instruction.id, instruction.src, instruction.offset, instruction.dst).as_str());
         }
 
         InstructionType::CopyFromOffsetPointerDeref => {
-            string_buffer.push_str(format!("CopyFromOffsetPointerDeref(src:{:?}, offset:{}, dst:{:?})\n", instruction.src, instruction.offset, instruction.dst).as_str());
+            string_buffer.push_str(format!("CopyFromOffsetPointerDeref(id:{:?}, src:{:?}, offset:{}, dst:{:?})\n", instruction.id, instruction.src, instruction.offset, instruction.dst).as_str());
         }
 
         InstructionType::Label => {
-            string_buffer.push_str(format!("Label(\"{}\")\n", instruction.label).as_str());
+            string_buffer.push_str(format!("Label(id:{:?}, \"{}\")\n", instruction.id, instruction.label).as_str());
         }
 
         InstructionType::FunCall => {
-            string_buffer.push_str(format!("FunCall({:?}", instruction.function_name).as_str());
+            string_buffer.push_str(format!("FunCall(id:{:?}, func_name:{:?}", instruction.id, instruction.function_name).as_str());
 
             for i in 0..instruction.parameters.len() {
                 string_buffer.push_str(format!(", src:{:?}", instruction.parameters[i]).as_str());
@@ -528,31 +528,31 @@ pub fn print_tacky_instruction(instruction: &Instruction, string_buffer: &mut St
         }
 
         InstructionType::ZeroExtend => {
-            string_buffer.push_str(format!("ZeroExtend(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("ZeroExtend(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::SignExtend => {
-            string_buffer.push_str(format!("SignExtend(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("SignExtend(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::Truncate => {
-            string_buffer.push_str(format!("Truncate(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("Truncate(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::IntToDouble => {
-            string_buffer.push_str(format!("IntToDouble(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("IntToDouble(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::DoubleToInt => {
-            string_buffer.push_str(format!("DoubleToInt(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("DoubleToInt(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::UIntToDouble => {
-            string_buffer.push_str(format!("UIntToDouble(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("UIntToDouble(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::DoubleToUInt => {
-            string_buffer.push_str(format!("DoubleToUInt(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("DoubleToUInt(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::VariableDeclaration => {
@@ -560,28 +560,29 @@ pub fn print_tacky_instruction(instruction: &Instruction, string_buffer: &mut St
             if debug {
                 println!("instruction: {:?}", instruction);
             }
-            string_buffer.push_str(format!("VariableDeclaration(label:{:?}, data_type:{:?})\n", instruction.label, instruction.data_type.to_string()).as_str());
+            string_buffer.push_str(format!("VariableDeclaration(id:{:?}, label:{:?}, data_type:{:?})\n", instruction.id, instruction.label, instruction.data_type.to_string()).as_str());
         }
 
         InstructionType::AddAssignment => {
-            string_buffer.push_str(format!("AddAssignment(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("AddAssignment(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::SubAssignment => {
-            string_buffer.push_str(format!("SubAssignment(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("SubAssignment(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::MulAssignment => {
-            string_buffer.push_str(format!("MulAssignment(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("MulAssignment(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::RightShiftAssignment => {
-            string_buffer.push_str(format!("RightShiftAssignment(src:{:?}, dst:{:?})\n", instruction.src, instruction.dst).as_str());
+            string_buffer.push_str(format!("RightShiftAssignment(id:{:?}, src:{:?}, dst:{:?})\n", instruction.id, instruction.src, instruction.dst).as_str());
         }
 
         InstructionType::SubscriptSrc => {
             string_buffer.push_str(
-                format!("SubscriptSrc(src:{:?}, dst:{:?}, data_type:{:?}, index:{:?})\n",
+                format!("SubscriptSrc(id:{:?}, src:{:?}, dst:{:?}, data_type:{:?}, index:{:?})\n",
+                    instruction.id,
                     instruction.src,
                     instruction.dst,
                     instruction.data_type,
@@ -591,7 +592,8 @@ pub fn print_tacky_instruction(instruction: &Instruction, string_buffer: &mut St
 
         InstructionType::SubscriptDst => {
             string_buffer.push_str(
-                format!("SubscriptDst(src:{:?}, dst:{:?}, data_type:{:?}, index:{:?})\n",
+                format!("SubscriptDst(id:{:?}, src:{:?}, dst:{:?}, data_type:{:?}, index:{:?})\n",
+                    instruction.id,
                     instruction.src,
                     instruction.dst,
                     instruction.data_type,
@@ -601,7 +603,8 @@ pub fn print_tacky_instruction(instruction: &Instruction, string_buffer: &mut St
 
         InstructionType::InlineAssembly => {
             string_buffer.push_str(
-                format!("InlineAssembly(src:{:?})\n",
+                format!("InlineAssembly(id:{:?}, src:{:?})\n",
+                    instruction.id,
                     instruction.src)
             .as_str());
         }

@@ -49,7 +49,7 @@ int main() {
     window_class.lpszMenuName = 0;
 
     // //window_class.lpszClassName = L"GLSample";
-    window_class.lpszClassName = "GLSample";     // 8 byte (32-Bit: +64)
+    window_class.lpszClassName = "L(GLSample)";     // 8 byte (32-Bit: +64)
     //window_class.lpszClassName = szClassName;
 
     window_class.hIconSmall = 0;                 // 8 byte (32-Bit: +72)

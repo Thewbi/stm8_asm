@@ -222,7 +222,7 @@ impl AsmAstInstruction {
         // DEBUG
         unsafe {
             // DEBUG
-            if INSTRUCTION_ID == 28 {
+            if INSTRUCTION_ID == 23 {
                 println!("temp!");
             }
         }

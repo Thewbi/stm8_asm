@@ -1239,7 +1239,6 @@ impl TypeCheckingVisitor {
         node_map.insert(ast_node.id, ast_node);
 
         return lhs_data_type;
-        //return rhs_data_type;
     }
 
     fn function_declaration_handler(&mut self,

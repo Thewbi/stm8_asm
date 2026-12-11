@@ -129,7 +129,7 @@ HMODULE GetModuleHandleW(char* lpModuleName);
 //// Return Wenn die Funktion fehlschlaegt, ist der Rueckgabewert null.
 //// Rufen Sie GetLastError auf, um erweiterte Fehlerinformationen zu erhalten.
 ////long RegisterClassW(WNDCLASSW *lpWndClass);
-int RegisterClassExW(WNDCLASSEXW *lpWndClass);
+long RegisterClassExW(WNDCLASSEXW *lpWndClass);
 
 //LRESULT DefWindowProcW(
 //  [in] HWND   hWnd,

@@ -713,15 +713,17 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern GetLastError:PROC\n");
     }
 
+    // non-util, implementation functions
     //
-    // non-util, implementation function
     //
 
     pub fn visit_data_section(&mut self, data_section: &mut Vec<Box<AsmAstInstruction>>) {
+
         self.string_buffer.push_str("\n");
         self.string_buffer.push_str("    .data\n");
 
         for i in 0..data_section.len() {
+
             let asm_ast_instruction = &data_section[i];
 
             // DEBUG
@@ -730,8 +732,11 @@ impl AsmAstMasmEmitterVisitor {
             }
 
             match asm_ast_instruction.instruction_type {
+
                 AsmAstInstructionType::GlobalConstantDeclaration => {
 
+                    // src - the name of the constant
+                    //
                     let src_asm_ast_operand: &AsmAstOperand = &asm_ast_instruction.src;
                     let asm_ast_operand_type: &AsmAstOperandType = &src_asm_ast_operand.operand_type;
                     let mut src_data = String::new();
@@ -744,6 +749,8 @@ impl AsmAstMasmEmitterVisitor {
                         }
                     }
 
+                    // dst - the value of the data constant
+                    //
                     let dst_asm_ast_operand: &AsmAstOperand = &asm_ast_instruction.dst;
                     let asm_ast_operand_type: &AsmAstOperandType = &dst_asm_ast_operand.operand_type;
                     let mut dst_data = String::new();
@@ -756,13 +763,43 @@ impl AsmAstMasmEmitterVisitor {
                         }
                     }
 
-                    // zero terminate the string but do not add any newline
-                    self.string_buffer.push_str("align 2\n");
-                    self.string_buffer.push_str(src_data.as_str());
-                    self.string_buffer.push_str(" DB '");
-                    self.string_buffer.push_str(format!("{}", dst_data).as_str());
-                    self.string_buffer.push_str("', 00h\n");
+                    // if the content/data is wrapped in L(...), create a
+                    // 2 byte aligned wide string constant
+                    // otherwise create a ASCII byte string
+
+                    if dst_data.starts_with("L(") {
+
+                        //let (idx, _) = dst_data.char_indices().rev().nth(0).unwrap();
+                        let idx = dst_data.len()-1;
+                        let slice = &dst_data[2..idx];
+
+                        self.string_buffer.push_str("align 2\n");
+                        self.string_buffer.push_str(src_data.as_str());
+                        self.string_buffer.push_str(" DW ");
+                        let mut cnt = 0;
+                        for c in slice.chars() {
+                            if cnt > 0 {
+                                self.string_buffer.push(',');
+                            }
+                            self.string_buffer.push('\'');
+                            self.string_buffer.push(c);
+                            self.string_buffer.push('\'');
+                            cnt = cnt + 1;
+                        }
+                        self.string_buffer.push_str(", 00h\n");
+
+                    } else {
+
+                        // zero terminate the string but do not add any newline
+                        self.string_buffer.push_str("align 1\n");
+                        self.string_buffer.push_str(src_data.as_str());
+                        self.string_buffer.push_str(" DB '");
+                        self.string_buffer.push_str(format!("{}", dst_data).as_str());
+                        self.string_buffer.push_str("', 00h\n");
+
+                    }
                 }
+
                 _ => {
                     todo!();
                 }

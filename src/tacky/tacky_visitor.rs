@@ -1091,7 +1091,7 @@ impl TackyVisitor {
                 let field_option = struct_decl.members.get(field_index);
                 let field = field_option.unwrap();
 
-                println!("[TackyVisitor] field: {:?}", field);
+                println!("[TackyVisitor::ast_node_to_copy_from_offset_instruction] field: {:?}", field);
 
                 // Honolulu
                 let data_type_size = field.data_type.get_size(&self.type_system.borrow());
@@ -1654,7 +1654,7 @@ impl TackyVisitor {
                                     // (which already assigns, as stated above).
                                     //
                                     // Therefore if an assignment wraps a binary instruction, the copy instruction
-                                    // is not emitted. If a assignment does not wrap a binary instruction, the
+                                    // is not emitted. If an assignment does not wrap a binary instruction, the
                                     // copy is emitted
                                     let mut output_copy_instruction = true;
 
@@ -1699,8 +1699,13 @@ impl TackyVisitor {
 
                                             AstNodeType::Expression => {
                                                 // DEBUG
-                                                // println!("binary");
-                                                output_copy_instruction = false;
+                                                // println!("expression");
+
+                                                // assigning false here, destroys the following
+                                                // code from res\C\samples\opengl\register_class_3.c
+                                                //
+                                                // window_class.lpszClassName = "L(GLSample)";
+                                                output_copy_instruction = !false;
                                             }
 
                                             AstNodeType::Subscript => {

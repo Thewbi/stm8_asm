@@ -1776,8 +1776,9 @@ impl TackyToIntermediateAsmConversionVisitor {
         tacky_node_copy_to_offset: &Instruction)
     {
         // DEBUG
-        if !self.debug {
-            println!("[asm_ast_conversion_visitor::visit_tacky_copy_to_offset()] {:?}", tacky_node_copy_to_offset);
+        if self.debug {
+            println!("[asm_ast_conversion_visitor::visit_tacky_copy_to_offset()] {:?}",
+                tacky_node_copy_to_offset);
         }
 
         // page 414
@@ -1855,7 +1856,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         match &tacky_node_copy_to_offset.dst {
             ValueElement::Variable(var_name) => {
 
-                println!("[T2IASM] destination var_name: '{}'", var_name);
+                // DEBUG
+                if self.debug {
+                    println!("[T2IASM] destination var_name: '{}'", var_name);
+                }
 
                 let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
                 let symbol_table_entry = symbol_table_entry_option
@@ -2620,8 +2624,8 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         asm_ast_function.body.push(Box::new(lea));
 
-        //
         // MOVE RBX to destination memory
+        //
         //
 
         // 2. Mov = Mov(<dst_type>, Memory(BX, 0), dst)
@@ -2635,6 +2639,8 @@ impl TackyToIntermediateAsmConversionVisitor {
         mov_2.src = AsmAstOperand{ operand_type: AsmAstOperandType::Reg(AsmAstReg::BX) };
         match &tacky_instruction_get_address.dst {
             ValueElement::Variable(var_name) => {
+
+                println!("[T2IASM] var_name: {}", var_name);
                 mov_2.dst = AsmAstOperand {
                     operand_type: AsmAstOperandType::Pseudo(var_name.clone())
                 };
@@ -2864,8 +2870,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                 operand_type: AsmAstOperandType::Reg(REGISTER_ORDER[index].clone())
             };
 
-            //mov.assembly_type = AsmAstAssemblyType::Doubleword;
-            //mov.assembly_type = tacky_node_fun_call.
             let formal_param_data_type = formal_function_parameter_data_types.get(index).unwrap();
             mov.assembly_type = AsmAstAssemblyType::from_data_type(formal_param_data_type);
 
