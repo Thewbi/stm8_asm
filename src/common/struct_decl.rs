@@ -161,14 +161,19 @@ impl StructDecl {
         for i in 0..len {
 
             let dt = &self.members[i].data_type;
-            println!("[struct_decl.rs] data_type: {}", dt);
             let dt_size = DataType::get_size(&dt, type_system);
-            println!("[struct_decl.rs] dt_size: {}", dt_size);
             let dt_align = DataType::get_align(&dt, type_system);
-            println!("[struct_decl.rs] dt_align: {}", dt_align);
 
             // DEBUG
             if self.debug {
+
+                println!("/////////////////////////////////////////////");
+
+                println!("{:?}", &self.members[i]);
+
+                // println!("[struct_decl.rs] data_type: {}", dt);
+                // println!("[struct_decl.rs] dt_size: {}", dt_size);
+                // println!("[struct_decl.rs] dt_align: {}", dt_align);
                 println!("data_type: {}, dt_size: {}, dt_align: {}", dt, dt_size, dt_align);
             }
 

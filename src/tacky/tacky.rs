@@ -164,12 +164,12 @@ impl Instruction {
         // TODO: REMOVE because it is used with the unsafe keyword
         unsafe { TACKY_INSTRUCTION_ID = TACKY_INSTRUCTION_ID + 1 };
 
-        unsafe {
-            // DEBUG
-            if TACKY_INSTRUCTION_ID == 42 {
-                //println!("[Tacky.rs Instruction] temp!");
-            }
-        }
+        //unsafe {
+        //    // DEBUG
+        //    if TACKY_INSTRUCTION_ID == 11 {
+        //        println!("[Tacky.rs Instruction] temp!");
+        //    }
+        //}
 
         Instruction {
             // id: 0usize,

@@ -1091,7 +1091,10 @@ impl TackyVisitor {
                 let field_option = struct_decl.members.get(field_index);
                 let field = field_option.unwrap();
 
-                println!("[TackyVisitor::ast_node_to_copy_from_offset_instruction] field: {:?}", field);
+                // DEBUG
+                if self.debug {
+                    println!("[TackyVisitor::ast_node_to_copy_from_offset_instruction] field: {:?}", field);
+                }
 
                 // Honolulu
                 let data_type_size = field.data_type.get_size(&self.type_system.borrow());

@@ -434,10 +434,10 @@ impl TypeCheckingVisitor {
     {
         let mut ast_node = node_map.get(&ast_node_id).unwrap().clone();
 
-        //// DEBUG
-        //if ast_node.id == 40 {
-        //    println!("[TCV] test test");
-        //}
+        // DEBUG
+        if ast_node.id == 241 {
+            println!("[TCV] test test");
+        }
 
         // DEBUG
         if self.debug {
@@ -570,7 +570,6 @@ impl TypeCheckingVisitor {
                     return DataType::DataTypeString;
                 }
                 AstNodeType::Conditional => {
-                    //let rhs_data_type = right_node.get_analyzed_data_type();
 
                     let mut lhs_data_type: DataType = DataType::DataTypeUnknown;
                     let mut rhs_data_type: DataType = DataType::DataTypeUnknown;
@@ -700,11 +699,6 @@ impl TypeCheckingVisitor {
             {
                 // if both types are pointers, do not add a cast!
             }
-            // else if matches!(&lhs_data_type, DataType::DataTypePointer(DataTypeChar))
-            //     && matches!(rhs_data_type, DataType::DataTypeString)
-            // {
-            //     todo!();
-            // }
             else if lhs_data_type != *expected_return_data_type {
 
                 // insert a cast node into the AST!
@@ -767,12 +761,9 @@ impl TypeCheckingVisitor {
                 println!("[TCV] lhs_type: {:?}, rhs_type: {:?}", lhs_data_type, rhs_data_type);
             }
 
-            if lhs_data_type == DataType::DataTypeUnknown {
-                todo!();
-            }
-            if rhs_data_type == DataType::DataTypeUnknown {
-                todo!();
-            }
+            // ASSERT
+            assert_ne!(lhs_data_type, DataType::DataTypeUnknown);
+            assert_ne!(rhs_data_type, DataType::DataTypeUnknown);
 
             //
             // check for and insert CAST node into AST if the types differ
@@ -1170,8 +1161,10 @@ impl TypeCheckingVisitor {
                 let struct_decl_member = struct_decl.members.iter().find(|f| f.member_name == field_name);
                 let return_data_type = struct_decl_member.unwrap().data_type.clone();
                 // DEBUG
-                // println!("[TCV] For base-object: '{}', field-Name: '{}' returning data type: \n\n{:?}",
-                //     base_object_name, field_name, return_data_type);
+                if self.debug {
+                    println!("[TCV] For base-object: '{}', field-Name: '{}' returning data type: {:?}",
+                        base_object_name, field_name, return_data_type);
+                }
                 return return_data_type;
             }
             _ => {

@@ -1,35 +1,28 @@
-// res\C\samples\opengl\get_message_0.c
+// res\C\samples\opengl\register_class_3.c
 
 #include <windows.h>
 
-struct tagtest {
-    int a;
-};
-
-typedef struct tagtest test;
-
-int func_1(test* param_1) {
-    return 0;
-}
-
 int main() {
+    HMODULE hInstance = GetModuleHandleW(0);
 
-    test t;
+    WNDCLASSEXW window_class;
+    window_class.cbSize = 0x50;                     // 4 byte (+0)
+    window_class.style = 3;                         // 4 byte (+4)
+    // window_class.lpfnWndProc = WndProc;          // 8 byte (+8)
+    window_class.lpfnWndProc = DefWindowProcW;
+    window_class.cbClsExtra = 0;                    // 4 byte (32-Bit: +12, 64-Bit: +16)
+    window_class.cbWndExtra = 0;                    // 4 byte (32-Bit: +16)
+    window_class.hInstance = hInstance;            // 8 byte (32-Bit: +24)
+    window_class.hIcon = 0;                         // 8 byte (32-Bit: +32)
+    window_class.hCursor = 0;                       // 8 byte (32-Bit: +40)
+    // window_class.hbrBackground = COLOR_HOTLIGHT; // 8 byte (32-Bit: +48)
+    window_class.hbrBackground = 0;
+    // window_class.lpszMenuName = NULL;            // 8 byte (32-Bit: +56)
+    window_class.lpszMenuName = 0;
+    window_class.lpszClassName = "L(GLSample)";     // 8 byte (32-Bit: +64)
+    window_class.hIconSm = 0;                       // 8 byte (32-Bit: +72)
 
-    func_1(&t);
-
-    MSG msg;
-    int a;
-    //GetMessageW(&msg, 0, 0, 0); // Does not work
-
-    cannot apply the & operator to TYPE token!
-    test is a variable of a typedeffed type!
-    They cause parser invalid state!
-
-    GetMessageW(&test, 0, 0, 0); // Does not work
-
-    //GetMessageW(a, 0, 0, 0); // ok
-    //GetMessageW(&a, 0, 0, 0); // ok
+    long register_class_result = RegisterClassExW(&window_class);
 
     return 0;
 }

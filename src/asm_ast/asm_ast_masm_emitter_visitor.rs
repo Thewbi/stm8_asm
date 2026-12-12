@@ -377,7 +377,7 @@ impl AsmAstMasmEmitterVisitor {
                     format!("word ptr [{}{}+{}]", register.to_string(), stack_val, offset)
                 }
             }
-            AsmAstAssemblyType::Doubleword => {
+            AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -702,7 +702,7 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern LoadIconW:PROC\n");
         self.string_buffer.push_str("extern RegisterClassExW:PROC\n");
         // self.string_buffer.push_str("extern RegisterClassW:PROC\n");
-        self.string_buffer.push_str("extern CreateWindowEx:PROC\n");
+        // self.string_buffer.push_str("extern CreateWindowEx:PROC\n");
         self.string_buffer.push_str("extern CreateWindowExW:PROC\n");
         self.string_buffer.push_str("extern ShowWindow:PROC\n");
         self.string_buffer.push_str("extern UpdateWindow:PROC\n");

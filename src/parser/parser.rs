@@ -6016,9 +6016,10 @@ impl Parser<String> {
                                                                 data.push_str(member_type_node_lhs.string_val.clone().as_str());
 
                                                                 // string
-                                                                struct_member.member_type = data;
+                                                                struct_member.member_type = data.clone();
 
-                                                                let data_type = DataType::from_str(&member_type_node_lhs.string_val.clone()).expect("REASON");
+                                                                //let data_type = DataType::from_str(&member_type_node_lhs.string_val.clone()).expect("REASON");
+                                                                let data_type = DataType::from_str(&data).expect("REASON");
                                                                 struct_member.data_type = data_type;
                                                             }
 
