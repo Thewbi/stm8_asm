@@ -101,7 +101,7 @@ impl<'a> Preprocessor<'a> {
         // so far, because the same preprocessor context needs to be used for
         // all C files otherwise the include guards (#ifndef, #define ... #endif)
         // do not prevent a header file from being included more than once!
-        if !self.debug {
+        if self.debug {
             println!("[Preprocessor] DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
             println!("[Preprocessor] output all symbols so far: symbol count: {}", defined_symbol_map.len());
             for (key, value) in defined_symbol_map.into_iter() {
@@ -1988,7 +1988,7 @@ impl<'a> Preprocessor<'a> {
         // so far, because the same preprocessor context needs to be used for
         // all C files otherwise the include guards (#ifndef, #define ... #endif)
         // do not prevent a header file from being included more than once!
-        if !self.debug {
+        if self.debug {
             println!("[Preprocessor] DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
             println!("[Preprocessor] output all symbols so far: symbol count: {}", defined_symbol_map.len());
             for (key, value) in defined_symbol_map.into_iter() {

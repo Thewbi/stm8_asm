@@ -640,112 +640,7 @@ display the parse table. Use them to compare your parse table to them!
 
 In theory, for the parser, you could scrape the parse table from these online tools HTML output to get your parse table quickly, but what fun is that?
 
-# Lexer/Parser - Handling the typedef Keyword
 
-The C language's typedef keyword can be used to create aliases over types which help you save typing work which increases your chances to write correct applications by excluding subtle typos.
-
-For example a struct can be typedef'ed into a new type:
-
-```
-struct point {
-    int x;
-    int y;
-};
-
-typedef struct point point_t;
-
-int main()
-{
-    struct point p1;
-    p1.x = 1;
-    p1.y = 1;
-
-    point_t p2;
-    p2.x = 2;
-    p2.x = 3;
-
-    return p1.x;
-}
-```
-
-The point p1 in the example above is defined using the default notation for structs in C. You need to repeat the keyword struct to create a struct. Point p2 uses the typedef for the point struct called *point_t*. Using this typedef it is possible to create struct variables without the need to explicitly add the struct keyword. typedef also works for arrays and other types.
-
-The grammar contains the following rule for types defined via typedefs:
-
-```
-type_specifier -> TYPE_NAME
-```
-
-The TYPE_NAME terminal is not an IDENTIFIER terminal! The TYPE_NAME terminal is used in the grammer for user-defined types!
-
-This is a especially nasty trick in the grammar! The lexer is usually responsible for creating token which then are used as terminals by the parser. To the lexer, everything that is not a keyword, a numeric, char or string literal is an IDENTIFIER token! The lexer has no idea about user-defined types!
-
-A user defined type is an occasion where an IDENTIFIER changes into a TYPE_NAME!
-
-Initially, I did the following test: I changed the rule from
-
-```
-type_specifier -> TYPE_NAME
-```
-
-to
-
-```
-type_specifier -> IDENTIFIER
-```
-
-in the hopes that the problem of custom typedef types can be moved into a later phase, where the AST is available!
-
-The result of the test is that the grammar becomes ambiguous and that the LALR(1) parser is not able to parse the grammar any more! When injecting custom TYPE_NAME token, the grammar stays parseable even when using custom types when declaring variables!
-
-The second idea is to let the parser interact with the lexer. Whenever the parser knows that it parses a typedef, it tells the lexer to return a TYPE_NAME token instead of an IDENTIFIER token.
-
-I tried this approach and I found it does not work because the parser draws in a token from the lexer before it knows that it needs a TYPE_NAME next! This is because a lookahead is pulled in before reducing the struct_or_union_specifier rule. Only after the struct_or_union_specifier rule can the lexer be switched from IDENTIFIER to TYPE_NAME because the struct_or_union_specifier requires an IDENTIFIER first (the name of the struct to typedef over). Once the lookahead is already pulled in as an IDENTIFIER, switching the lexer around does not make any difference any more!
-
-The solution is to change the lookahead token's type in the parser itself. When the parser has reduced the struct_or_union_specifier rule it will turn the next identifier into a TYPE_NAME token. That way the correct rules are reduced and the type is finally defined. The lexer will insert the new user-defined type into the type table.
-
-From here on out, when the lexer sees and IDENTIFIER that matches a user-definde type it will turn the IDENTIFIER token into a TYPE_NAME token before passing it to the parser.
-
-Instead, the example grammar makes the lexer output this token type TYPE_NAME, if a typedef'ed type is encountered. The lexer needs to be extended to detect typedef types! When the parser has parsed a typedef rule such as
-
-```
-typedef struct point point_t;
-```
-
-the parser needs to talk to the lexer and reprogram the lexer!
-
-The parser needs to tell the lexer that point_t is a type! From then on, whenever the lexer has detected an IDENTIFIER token, it needs to run that IDENTIFIER token through an additional filter. The filter will check if the IDENTIFIER matches a type from the lexer's type database that is filled by the parser. When the lexer has a type registered for the specific IDENTIFIER, instead of returning an IDENTIFIER token, it will return a TYPE_NAME token to satisfy the grammar!
-
-In this implementation, IDENTIFIER token are checked if they are types inside the *consume_character()* function. Before the lexer outputs a token to the parser, it first checks the token_id. If it is whitespace or newline, then the token is not forwarded to the parser at all. If it is IDENTIFIER and if the text matches one of the typedefs, then instead of a IDENFITIFER token, a TYPE_NAME token is passed to the parser. Otherwise a normal IDENTIFIER token is passed to the parser.
-
-The parser will parse a typedef in the form of a declaration_specifiers rule:
-
-```
-declaration_specifiers -> storage_class_specifier declaration_specifiers
-```
-
-This rule is displayed as the left-most subtree in the tree-graph below.
-
-```
-typedef struct point point_t;
-
-void main () {
-    point_t pp;
-}
-```
-
-Whenever the *declaration_specifiers* rule is reduced, the parser needs to check the subtree for a typedef!
-
-The parser does not create a full subtree with nodes and parents and children. Instead, the parser struct is extended by some properties so it can store the last typedef it has seen as a *temporary storage* if you will.
-
-TODO: update this! This is outdated!
-The parser
-* Inside the handler for the rule ```type_specifier -> IDENTIFIER``` stores the last type_specifier if the type_specifier node has a single child only (Reason: looking at the parse tree, this situation describes the new typedef's name during parsing. point_t in the example above.)
-* Inside the handler for the rule ```struct_or_union_specifier -> struct_or_union IDENTIFIER``` will store the source type which is the original type from which a new type is typedef'ed.
-* Inside the handler for the rule ```storage_class_specifier -> TYPEDEF``` the property *typedef_found* is set to true.
-* Inside the handler for the rule ```declaration_specifiers -> storage_class_specifier declaration_specifiers```, if the *typedef_found* property is true, it is set to false and a new typedef is inserted into the types database using the properties *last_type_specifier* and *last_source_type*.
-
-![typedef tree](res/images/typedef_declaration_specifier_tree.svg "typedef tree")
 
 ## Debugging the Parser
 
@@ -1072,22 +967,173 @@ The src\tacky\tacky_visitor.rs visitor creates symbol table entries for temporar
 
 Whenever the tacky visitor creates a temporary variable, that temporary variable is inserted into the symbol table.
 
+
+
+
 ## The Type System
 
-src\common\data_type.rs contains the DataType struct which defines the basic data types that the compiler knows out of the box.
+src\common\data_type.rs contains the DataType struct which defines the basic data types.
 
-When new types are defined using the typedef keyword, they are added to the type system.
+The standard C types, that the compiler knows out of the box, are defined in main.rs.
+The standard types are inserted into the type system inside the function define_standard_types().
+The standard types are inserted in lowercase fashion, e.g.:
 
-The type system is organized
+```
+// 1 Byte
+type_system.insert("char".to_string(), DataType::DataTypeChar);
+type_system.insert("signed char".to_string(), DataType::DataTypeChar);
+type_system.insert("uchar".to_string(), DataType::DataTypeUnsignedChar);
+type_system.insert("unsigned char".to_string(), DataType::DataTypeUnsignedChar);
+```
+
+When new types are defined using the *typedef* keyword, they are added to the type system.
+In order to learn how this works, read the section: "Lexer/Parser - Handling the typedef Keyword"
+The typedeffed types are inserted in the case, which the user has specified, the types
+are not turn into lowercase!
+
+Search parser.rs for the word *Typedeffing:*. It is placed at all occurences where the parser
+inserts typedeffed types into the typesystem. The types are inserted in the case, the user
+has defined them. They are not lowercased.
+
+To identify/debug if the lexer identifies a token as type or an identifier, edit lexer.rs and
+use the following print statement:
+
+```
+// DEBUG
+if self.lexer_debug {
+    if token_is_type {
+        println!("[LEXER][LEXER_TYPE_RESOLUTION] [{}:{}]: '{}' is a type!", self.file, self.line, self.token_string_buffer);
+    } else {
+        println!("[LEXER][LEXER_TYPE_RESOLUTION] [{}:{}]: '{}' is NOT a type!", self.file, self.line, self.token_string_buffer);
+    }
+}
+```
 
 TODO new !!! Next steps, learn about where the data types are stored.
 maybe type_checking_visitor.symbol_table which is a Rc<RefCell<SymbolTable>>.
 The original symbol table lives in main!
-symbol table != type system table! I think there is currently no type system!
-The compiler only manages standard types! It does not record typedefs
+symbol table != type system table!
+
+I think there is currently no type system!
+The compiler only manages standard types!
+It does not record typedefs
 The parser has self.defined_types where it stores typedeffed types!
 The lexer has a reference to the parser and uses it's defined_types member.
 Maybe, upgrade parser.defined_types to become the type system table?!?!??
+
+
+
+## Lexer/Parser - Handling the typedef Keyword
+
+The C language's typedef keyword can be used to create aliases over types which help you save typing work which increases your chances to write correct applications by excluding subtle typos.
+
+For example a struct can be typedef'ed into a new type:
+
+```
+struct point {
+    int x;
+    int y;
+};
+
+typedef struct point point_t;
+
+int main()
+{
+    struct point p1;
+    p1.x = 1;
+    p1.y = 1;
+
+    point_t p2;
+    p2.x = 2;
+    p2.x = 3;
+
+    return p1.x;
+}
+```
+
+The point p1 in the example above is defined using the default notation for structs in C. You need to repeat the keyword struct to create a struct. Point p2 uses the typedef for the point struct called *point_t*. Using this typedef it is possible to create struct variables without the need to explicitly add the struct keyword. typedef also works for arrays and other types.
+
+The grammar contains the following rule for types defined via typedefs:
+
+```
+type_specifier -> TYPE_NAME
+```
+
+The TYPE_NAME terminal is not an IDENTIFIER terminal!
+The TYPE_NAME terminal is used in the grammer for user-defined types!
+
+This is a especially nasty trick in the grammar! The lexer is usually responsible for creating token which then are used as terminals by the parser. To the lexer, everything that is not a keyword, a numeric, char or string literal is an IDENTIFIER token! The lexer has no idea about user-defined types!
+
+A user defined type is an occasion where an IDENTIFIER changes into a TYPE_NAME!
+
+Initially, I did the following test: I changed the rule from
+
+```
+type_specifier -> TYPE_NAME
+```
+
+to
+
+```
+type_specifier -> IDENTIFIER
+```
+
+in the hopes that the problem of custom typedef types can be moved into a later phase, where the AST is available!
+
+The result of the test is that the grammar becomes ambiguous and that the LALR(1) parser is not able to parse the grammar any more! When injecting custom TYPE_NAME token, the grammar stays parseable even when using custom types when declaring variables!
+
+The second idea is to let the parser interact with the lexer. Whenever the parser knows that it parses a typedef, it tells the lexer to return a TYPE_NAME token instead of an IDENTIFIER token.
+
+I tried this approach and I found it does not work because the parser draws in a token from the lexer before it knows that it needs a TYPE_NAME next! This is because a lookahead is pulled in before reducing the struct_or_union_specifier rule. Only after the struct_or_union_specifier rule can the lexer be switched from IDENTIFIER to TYPE_NAME because the struct_or_union_specifier requires an IDENTIFIER first (the name of the struct to typedef over). Once the lookahead is already pulled in as an IDENTIFIER, switching the lexer around does not make any difference any more!
+
+The solution is to change the lookahead token's type in the parser itself. When the parser has reduced the struct_or_union_specifier rule it will turn the next identifier into a TYPE_NAME token. That way the correct rules are reduced and the type is finally defined. The lexer will insert the new user-defined type into the type table.
+
+From here on out, when the lexer sees and IDENTIFIER that matches a user-definde type it will turn the IDENTIFIER token into a TYPE_NAME token before passing it to the parser.
+
+Instead, the example grammar makes the lexer output this token type TYPE_NAME, if a typedef'ed type is encountered. The lexer needs to be extended to detect typedef types! When the parser has parsed a typedef rule such as
+
+```
+typedef struct point point_t;
+```
+
+the parser needs to talk to the lexer and reprogram the lexer!
+
+The parser needs to tell the lexer that point_t is a type! From then on, whenever the lexer has detected an IDENTIFIER token, it needs to run that IDENTIFIER token through an additional filter. The filter will check if the IDENTIFIER matches a type from the lexer's type database that is filled by the parser. When the lexer has a type registered for the specific IDENTIFIER, instead of returning an IDENTIFIER token, it will return a TYPE_NAME token to satisfy the grammar!
+
+In this implementation, IDENTIFIER token are checked if they are types inside the *consume_character()* function. Before the lexer outputs a token to the parser, it first checks the token_id. If it is whitespace or newline, then the token is not forwarded to the parser at all. If it is IDENTIFIER and if the text matches one of the typedefs, then instead of a IDENFITIFER token, a TYPE_NAME token is passed to the parser. Otherwise a normal IDENTIFIER token is passed to the parser.
+
+The parser will parse a typedef in the form of a declaration_specifiers rule:
+
+```
+declaration_specifiers -> storage_class_specifier declaration_specifiers
+```
+
+This rule is displayed as the left-most subtree in the tree-graph below.
+
+```
+typedef struct point point_t;
+
+void main () {
+    point_t pp;
+}
+```
+
+Whenever the *declaration_specifiers* rule is reduced, the parser needs to check the subtree for a typedef!
+
+The parser does not create a full subtree with nodes and parents and children. Instead, the parser struct is extended by some properties so it can store the last typedef it has seen as a *temporary storage* if you will.
+
+TODO: update this! This is outdated!
+The parser
+* Inside the handler for the rule ```type_specifier -> IDENTIFIER``` stores the last type_specifier if the type_specifier node has a single child only (Reason: looking at the parse tree, this situation describes the new typedef's name during parsing. point_t in the example above.)
+* Inside the handler for the rule ```struct_or_union_specifier -> struct_or_union IDENTIFIER``` will store the source type which is the original type from which a new type is typedef'ed.
+* Inside the handler for the rule ```storage_class_specifier -> TYPEDEF``` the property *typedef_found* is set to true.
+* Inside the handler for the rule ```declaration_specifiers -> storage_class_specifier declaration_specifiers```, if the *typedef_found* property is true, it is set to false and a new typedef is inserted into the types database using the properties *last_type_specifier* and *last_source_type*.
+
+![typedef tree](res/images/typedef_declaration_specifier_tree.svg "typedef tree")
+
+
+
+
 
 
 

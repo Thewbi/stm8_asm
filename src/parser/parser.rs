@@ -42,6 +42,8 @@ use crate::c_ast::ast_node::from_data_type;
 
 pub struct Transition<T>(pub usize, pub RuleElement<T>);
 
+pub const LOWER_CASE_TYPES: bool = false;
+
 static DEBUG_NODE_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Debug)]
@@ -702,8 +704,7 @@ impl Parser<String> {
 
                         ParseStackElementType::StateId(current_state_id) => {
 
-                            // DEBUG
-                            // print the type system for debugging
+                            // DEBUG - print the type system for debugging
                             if debug {
                                 let ts = self.type_system.borrow_mut();
                                 println!("[Parser] TYPE SYSTEM ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^");
@@ -4289,16 +4290,32 @@ impl Parser<String> {
                                                     let new_type_name = new_type_ast_node.string_val.clone();
 
                                                     // DEBUG
-                                                    // if debug {
-                                                        println!("[TYPE-SYSTEM-1] Typedeffing: '{}' -> '{}'", old_type_name.to_lowercase(), new_type_name );
-                                                    // }
+                                                    if !debug {
+                                                        if LOWER_CASE_TYPES {
+                                                            println!("[TYPE-SYSTEM-1] Typedeffing: '{}' -> '{}'", old_type_name.to_lowercase(), new_type_name);
+                                                        } else {
+                                                            println!("[TYPE-SYSTEM-1] Typedeffing: '{}' -> '{}'", old_type_name, new_type_name);
+                                                        }
+                                                    }
 
                                                     // handle type system here
 
                                                     {
+                                                        let old_type_temp: String;
+                                                        let new_type_temp: String;
+
+                                                        if LOWER_CASE_TYPES {
+                                                            old_type_temp = old_type_name.clone().to_lowercase();
+                                                            new_type_temp = new_type_name.clone().to_lowercase();
+                                                        } else {
+                                                            old_type_temp = old_type_name.clone();
+                                                            new_type_temp = new_type_name.clone();
+                                                        }
+
                                                         let mut ts = self.type_system.borrow_mut();
-                                                        let old_data_type: DataType = ts.get(&old_type_name.to_lowercase()).unwrap().clone();
-                                                        ts.insert(new_type_name.clone().to_lowercase(), old_data_type);
+                                                        let old_data_type: DataType = ts.get(&old_type_temp).unwrap().clone();
+
+                                                        ts.insert(new_type_temp, old_data_type);
                                                     }
 
                                                     // insert the typedef back into the AST
@@ -4619,8 +4636,13 @@ impl Parser<String> {
 
                                                     // DEBUG
                                                     if debug {
-                                                        println!("[Parser] [TYPE-SYSTEM-2] Typedeffing: '{}' -> '{}'",
-                                                            old_type_name.to_lowercase(), new_type_name);
+                                                        if LOWER_CASE_TYPES {
+                                                            println!("[Parser] [TYPE-SYSTEM-2] Typedeffing: '{}' -> '{}'",
+                                                                old_type_name.to_lowercase(), new_type_name);
+                                                        } else {
+                                                            println!("[Parser] [TYPE-SYSTEM-2] Typedeffing: '{}' -> '{}'",
+                                                                old_type_name, new_type_name);
+                                                        }
                                                         println!("[Parser] struct: {:?}", self.struct_decl);
                                                     }
 
@@ -4629,9 +4651,16 @@ impl Parser<String> {
                                                     // handle type system here
                                                     {
                                                         let mut ts = self.type_system.borrow_mut();
-                                                        ts.insert(
-                                                            new_type_name.clone().to_lowercase(),
-                                                            DataType::DataTypeStruct(self.struct_decl.clone()));
+
+                                                        if LOWER_CASE_TYPES {
+                                                            ts.insert(
+                                                                new_type_name.clone().to_lowercase(),
+                                                                DataType::DataTypeStruct(self.struct_decl.clone()));
+                                                        } else {
+                                                            ts.insert(
+                                                                new_type_name.clone(),
+                                                                DataType::DataTypeStruct(self.struct_decl.clone()));
+                                                        }
                                                     }
 
                                                     //
@@ -4704,10 +4733,6 @@ impl Parser<String> {
                                             // DEBUG
                                             // print the debug_node stack
                                             // println!("debug_node_stack: {:?}", debug_node_stack);
-
-
-
-
 
                                             // push new node to stack
                                             debug_node_stack.push(debug_node);
@@ -5978,7 +6003,13 @@ impl Parser<String> {
                                                                 // println!("[Parser][Rule 107] member_type_as_string: '{}'", member_type_as_string);
 
                                                                 let ts = self.type_system.borrow();
-                                                                let data_type: DataType = ts.get(&member_type_as_string.to_lowercase()).unwrap().clone();
+
+                                                                let data_type: DataType;
+                                                                if LOWER_CASE_TYPES {
+                                                                    data_type = ts.get(&member_type_as_string.to_lowercase()).unwrap().clone();
+                                                                } else {
+                                                                    data_type = ts.get(&member_type_as_string).unwrap().clone();
+                                                                }
 
                                                                 struct_member.data_type = data_type;
                                                                 struct_member.member_type = member_type_as_string.clone();
@@ -5997,7 +6028,12 @@ impl Parser<String> {
                                                                 // struct_member.member_type = data;
 
                                                                 let ts = self.type_system.borrow();
-                                                                let data_type: DataType = ts.get(&member_type_as_string.to_lowercase()).unwrap().clone();
+                                                                let data_type: DataType;
+                                                                if LOWER_CASE_TYPES {
+                                                                    data_type = ts.get(&member_type_as_string.to_lowercase()).unwrap().clone();
+                                                                } else {
+                                                                    data_type = ts.get(&member_type_as_string).unwrap().clone();
+                                                                }
 
                                                                 // println!("data_type: {}", data_type);
 
@@ -6039,7 +6075,12 @@ impl Parser<String> {
                                                                 //struct_member.data_type = DataType::DataTypeUnknown;
 
                                                                 let ts = self.type_system.borrow();
-                                                                let data_type: DataType = ts.get(&type_as_string.to_lowercase()).unwrap().clone();
+                                                                let data_type: DataType;
+                                                                if LOWER_CASE_TYPES {
+                                                                    data_type = ts.get(&type_as_string.to_lowercase()).unwrap().clone();
+                                                                } else {
+                                                                    data_type = ts.get(&type_as_string).unwrap().clone();
+                                                                }
 
                                                                 // let data_type = DataType::from_str(&type_as_string).expect("[Parser][Rule: 107] REASON");
                                                                 struct_member.data_type = data_type;
@@ -6145,7 +6186,11 @@ impl Parser<String> {
 
                                                 // DEBUG
                                                 if debug {
-                                                    println!("[TYPE-SYSTEM-3] Inserting Struct Type: '{}'", &struct_tag.to_lowercase());
+                                                    if LOWER_CASE_TYPES {
+                                                        println!("[TYPE-SYSTEM-3] Inserting Struct Type: '{}'", &struct_tag.to_lowercase());
+                                                    } else {
+                                                        println!("[TYPE-SYSTEM-3] Inserting Struct Type: '{}'", &struct_tag);
+                                                    }
                                                 }
 
                                                 let struct_declaration_ast_node = self.ast_stack_pop().unwrap();
@@ -6155,7 +6200,12 @@ impl Parser<String> {
 
                                                 // insert the struct into the type-system
                                                 let mut ts = self.type_system.borrow_mut();
-                                                ts.insert(struct_tag_clone.to_lowercase(), temp_data_type);
+
+                                                if LOWER_CASE_TYPES {
+                                                    ts.insert(struct_tag_clone.to_lowercase(), temp_data_type);
+                                                } else {
+                                                    ts.insert(struct_tag_clone, temp_data_type);
+                                                }
 
                                                 // reset
                                                 self.struct_field_counter = 0;
@@ -10090,11 +10140,17 @@ impl Parser<String> {
         let new_type_name = new_type_ast_node.string_val.clone();
 
         // DEBUG
-        // if debug {
-            println!("[Parser][Rule-136] [TYPE-SYSTEM-3] Typedeffing: '{}' -> '{}'",
-                old_type_name.to_lowercase(), new_type_name
-            );
-        // }
+        if !debug {
+            if LOWER_CASE_TYPES {
+                println!("[Parser][Rule-136] [TYPE-SYSTEM-4] Typedeffing: '{}' -> '{}'",
+                    old_type_name.to_lowercase(), new_type_name
+                );
+            } else {
+                println!("[Parser][Rule-136] [TYPE-SYSTEM-4] Typedeffing: '{}' -> '{}'",
+                    old_type_name, new_type_name
+                );
+            }
+        }
 
         let mut type_type: DataType = DataType::DataTypeUnknown;
         let mut ts = self.type_system.borrow_mut();
@@ -10103,10 +10159,15 @@ impl Parser<String> {
         } else {
             panic!("[Parser][Rule-136] TypeSystem has no type: '{:?}'", old_type_name);
         }
+
         // This will change how the lexer works. Instead of IDENTIFIERS
         // it will now return a TYPE_NAME token if the input matches a type
         // defined in the type system.
-        ts.insert(new_type_name.clone().to_lowercase(), type_type.clone());
+        if LOWER_CASE_TYPES {
+            ts.insert(new_type_name.clone().to_lowercase(), type_type.clone());
+        } else {
+            ts.insert(new_type_name.clone(), type_type.clone());
+        }
     }
 
     fn get_new_ast_node_id(&mut self) -> usize

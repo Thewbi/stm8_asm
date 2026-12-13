@@ -5,6 +5,7 @@ use std::str::FromStr;
 use std::error::Error;
 
 use crate::common::struct_decl::StructDecl;
+use crate::parser::parser::LOWER_CASE_TYPES;
 
 #[derive(Clone, Debug)]
 pub enum DataType {
@@ -253,8 +254,14 @@ impl DataType {
             DataType::DataTypeStruct(data_type) => {
                 // reload the type from the type system because it
                 // could have been udpdated in the type system
-                let type_system_entry_option = type_system.get(&data_type.tag.to_lowercase());
-                assert!(type_system_entry_option.is_some(), "Could not load type system entry for: '{}'", data_type.tag);
+                let type_system_entry_option: Option<&DataType>;
+                if LOWER_CASE_TYPES {
+                    type_system_entry_option = type_system.get(&data_type.tag.to_lowercase());
+                } else {
+                    type_system_entry_option = type_system.get(&data_type.tag);
+                }
+                assert!(type_system_entry_option.is_some(),
+                    "Could not load type system entry for: '{}'", data_type.tag);
                 let dt = type_system_entry_option.unwrap().clone();
                 match dt {
                     DataType::DataTypeStruct(st_decl) => {

@@ -241,6 +241,66 @@ impl PpIfFrame {
 
 const INPUT_FILENAME_PARAM_NAME: &'static str = "-i";
 
+fn define_standard_types(type_system: &mut HashMap::<String, DataType>)
+{
+    // int             DataType::DataTypeInt
+
+    // uint            DataType::DataTypeUnsignedInt
+    // unsigned int    DataType::DataTypeUnsignedInt
+
+    // char            DataType::DataTypeChar
+    // unsigned char   DataType::DataTypeUnsignedChar
+
+    // short           DataTypeShort
+
+    // long            DataTypeLong
+
+    // ulong           DataType::DataTypeUnsignedLong
+    // unsigned long   DataType::DataTypeUnsignedLong
+
+    // float           DataTypeFloat
+
+    // double          DataType::DataTypeDouble
+
+    // void            DataType::DataTypeVoid
+
+    // 1 Byte
+    type_system.insert("char".to_string(), DataType::DataTypeChar);
+    type_system.insert("signed char".to_string(), DataType::DataTypeChar);
+    type_system.insert("uchar".to_string(), DataType::DataTypeUnsignedChar);
+    type_system.insert("unsigned char".to_string(), DataType::DataTypeUnsignedChar);
+
+    // 2 Byte
+    type_system.insert("short".to_string(), DataType::DataTypeShort);
+    type_system.insert("signed short".to_string(), DataType::DataTypeShort);
+    type_system.insert("ushort".to_string(), DataType::DataTypeUnsignedShort);
+    type_system.insert("unsigned short".to_string(), DataType::DataTypeUnsignedShort);
+
+    // Windows: 4 Byte, Linux: 4 Byte
+    type_system.insert("int".to_string(), DataType::DataTypeInt);
+    type_system.insert("signed int".to_string(), DataType::DataTypeInt);
+    type_system.insert("uint".to_string(), DataType::DataTypeUnsignedInt);
+    type_system.insert("unsigned int".to_string(), DataType::DataTypeUnsignedInt);
+
+    // Windows: 4 Byte, Linux: 8 Byte
+    type_system.insert("long".to_string(), DataType::DataTypeLong);
+    type_system.insert("signed long".to_string(), DataType::DataTypeLong);
+    type_system.insert("ulong".to_string(), DataType::DataTypeUnsignedLong);
+    type_system.insert("unsigned long".to_string(), DataType::DataTypeUnsignedLong);
+
+    // long long ???
+
+    type_system.insert("float".to_string(), DataType::DataTypeFloat);
+
+    type_system.insert("double".to_string(), DataType::DataTypeDouble);
+
+    type_system.insert("void".to_string(), DataType::DataTypeVoid);
+
+    // should be _Bool, but everything is converted to lowercase during type system lookup
+    type_system.insert("_bool".to_string(), DataType::DataTypeBool);
+    type_system.insert("_Bool".to_string(), DataType::DataTypeBool);
+}
+
 fn main() {
 
     // println!("start");
@@ -856,69 +916,14 @@ fn main() {
 
     let file_content = input_tuple.0.clone();
 
-    // the type system. Mapping from type name to DataType
-    let mut type_system = HashMap::<String, DataType>::new();
-
-    // int             DataType::DataTypeInt
-
-    // uint            DataType::DataTypeUnsignedInt
-    // unsigned int    DataType::DataTypeUnsignedInt
-
-    // char            DataType::DataTypeChar
-    // unsigned char   DataType::DataTypeUnsignedChar
-
-    // short           DataTypeShort
-
-    // long            DataTypeLong
-
-    // ulong           DataType::DataTypeUnsignedLong
-    // unsigned long   DataType::DataTypeUnsignedLong
-
-    // float           DataTypeFloat
-
-    // double          DataType::DataTypeDouble
-
-    // void            DataType::DataTypeVoid
-
-    // 1 Byte
-    type_system.insert("char".to_string(), DataType::DataTypeChar);
-    type_system.insert("signed char".to_string(), DataType::DataTypeChar);
-    type_system.insert("uchar".to_string(), DataType::DataTypeUnsignedChar);
-    type_system.insert("unsigned char".to_string(), DataType::DataTypeUnsignedChar);
-
-    // 2 Byte
-    type_system.insert("short".to_string(), DataType::DataTypeShort);
-    type_system.insert("signed short".to_string(), DataType::DataTypeShort);
-    type_system.insert("ushort".to_string(), DataType::DataTypeUnsignedShort);
-    type_system.insert("unsigned short".to_string(), DataType::DataTypeUnsignedShort);
-
-    // Windows: 4 Byte, Linux: 4 Byte
-    type_system.insert("int".to_string(), DataType::DataTypeInt);
-    type_system.insert("signed int".to_string(), DataType::DataTypeInt);
-    type_system.insert("uint".to_string(), DataType::DataTypeUnsignedInt);
-    type_system.insert("unsigned int".to_string(), DataType::DataTypeUnsignedInt);
-
-    // Windows: 4 Byte, Linux: 8 Byte
-    type_system.insert("long".to_string(), DataType::DataTypeLong);
-    type_system.insert("signed long".to_string(), DataType::DataTypeLong);
-    type_system.insert("ulong".to_string(), DataType::DataTypeUnsignedLong);
-    type_system.insert("unsigned long".to_string(), DataType::DataTypeUnsignedLong);
-
-    // long long ???
-
-    type_system.insert("float".to_string(), DataType::DataTypeFloat);
-
-    type_system.insert("double".to_string(), DataType::DataTypeDouble);
-
-    type_system.insert("void".to_string(), DataType::DataTypeVoid);
-
-    // should be _Bool, but everything is converted to lowercase during type system lookup
-    type_system.insert("_bool".to_string(), DataType::DataTypeBool);
-    type_system.insert("_Bool".to_string(), DataType::DataTypeBool);
-
     //
     // Type System
     //
+
+    // the type system. Mapping from type name to DataType
+    let mut type_system = HashMap::<String, DataType>::new();
+
+    define_standard_types(&mut type_system);
 
     let type_system_rc_1 = Rc::new(RefCell::new(type_system)); // parser
     let type_system_rc_22 = type_system_rc_1.clone(); // type checking visitor

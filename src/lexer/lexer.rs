@@ -11,6 +11,7 @@ use crate::example_lexers::c_lexer::IDENTIFIER_TOKEN_ID;
 use crate::example_lexers::c_lexer::NEWLINE_TOKEN_ID;
 use crate::example_lexers::c_lexer::TABULATOR_TOKEN_ID;
 use crate::example_lexers::c_lexer::WHITESPACE_TOKEN_ID;
+use crate::parser::parser::LOWER_CASE_TYPES;
 use crate::parser::parser::ParserMode;
 use crate::parser::parser::ParserTrait;
 use crate::regex::enfa::transition_dfa;
@@ -311,8 +312,14 @@ impl<'a> Lexer<'a> {
                         // turn an identifier into a TYPE_NAME,
                         // if the identifier matches a user-defined type
 
-                        let token_is_type = parser.type_system.borrow()
-                            .contains_key(&self.token_string_buffer.to_lowercase());
+                        let token_is_type: bool;
+                        if LOWER_CASE_TYPES {
+                            token_is_type = parser.type_system.borrow()
+                                .contains_key(&self.token_string_buffer.to_lowercase());
+                        } else {
+                            token_is_type = parser.type_system.borrow()
+                                .contains_key(&self.token_string_buffer);
+                        }
 
                         // DEBUG
                         if self.lexer_debug {

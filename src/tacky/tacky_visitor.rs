@@ -24,6 +24,7 @@ use crate::common::struct_decl::StructDeclMember;
 use crate::common::symbol_table::SymbolTable;
 use crate::common::symbol_table::SymbolTableEntry;
 use crate::common::symbol_table::SymbolTableEntryType;
+use crate::parser::parser::LOWER_CASE_TYPES;
 use crate::tacky::tacky::Program;
 use crate::tacky::tacky::TopLevel;
 use crate::tacky::tacky::TopLevelType;
@@ -2159,7 +2160,12 @@ impl TackyVisitor {
 
                 _ => {
                     let ts = self.type_system.borrow_mut();
-                    lhs_data_type = ts.get(data_type_as_string.to_lowercase().as_str()).unwrap().clone();
+
+                    if LOWER_CASE_TYPES {
+                        lhs_data_type = ts.get(data_type_as_string.to_lowercase().as_str()).unwrap().clone();
+                    } else {
+                        lhs_data_type = ts.get(data_type_as_string.as_str()).unwrap().clone();
+                    }
                 }
             }
         }
@@ -2263,8 +2269,12 @@ impl TackyVisitor {
         let mut var_declaration: Instruction = Instruction::new();
         var_declaration.instruction_type = InstructionType::VariableDeclaration;
 
-        let data_type: DataType
-            = self.type_system.borrow().get(&data_type_as_string.to_lowercase()).unwrap().clone();
+        let data_type: DataType;
+        if LOWER_CASE_TYPES {
+            data_type = self.type_system.borrow().get(&data_type_as_string.to_lowercase()).unwrap().clone();
+        } else {
+            data_type = self.type_system.borrow().get(&data_type_as_string).unwrap().clone();
+        }
 
         // DEBUG
         if self.debug {

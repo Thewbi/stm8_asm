@@ -20,6 +20,7 @@ use crate::common::data_type::get_common_type;
 use crate::common::struct_decl::StructDecl;
 use crate::common::symbol_table::SymbolTableEntry;
 use crate::common::symbol_table::SymbolTableEntryType;
+use crate::parser::parser::LOWER_CASE_TYPES;
 
 // Nora Sandler, page 178
 //
@@ -2302,7 +2303,13 @@ impl TypeCheckingVisitor {
                     println!("[TCV] struct ast_node: {:?}", ast_node);
                 }
 
-                let struct_data_type = self.type_system.borrow_mut().get(&ast_node.string_val.to_lowercase()).unwrap().clone();
+                let struct_data_type: DataType;
+
+                if LOWER_CASE_TYPES {
+                    struct_data_type = self.type_system.borrow_mut().get(&ast_node.string_val.to_lowercase()).unwrap().clone();
+                } else {
+                    struct_data_type = self.type_system.borrow_mut().get(&ast_node.string_val).unwrap().clone();
+                }
 
                 match struct_data_type {
                     DataType::DataTypeStruct(struct_decl) => {
@@ -3153,10 +3160,23 @@ impl TypeCheckingVisitor {
                     println!("[TCV] type_name: '{}'", type_name);
                 }
                 let ts = self.type_system.borrow_mut();
-                if !ts.contains_key(&type_name.to_lowercase()) {
+
+                let type_name_temp: String;
+                if LOWER_CASE_TYPES {
+                    type_name_temp = type_name.clone().to_lowercase();
+                } else {
+                    type_name_temp = type_name.clone();
+                }
+
+                if !ts.contains_key(&type_name_temp) {
                     panic!("[TCV] Type is not known: {:?}", &type_name);
                 }
-                ts.get(&type_name.to_lowercase()).unwrap().clone()
+
+                if LOWER_CASE_TYPES {
+                    ts.get(&type_name.to_lowercase()).unwrap().clone()
+                } else {
+                    ts.get(&type_name).unwrap().clone()
+                }
             }
 
             AstNodeType::InlineAssembly => {
