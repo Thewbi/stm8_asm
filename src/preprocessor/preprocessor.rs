@@ -98,13 +98,16 @@ impl<'a> Preprocessor<'a> {
         defined_symbol_map: &mut HashMap<String, DefineSymbol>)
     {
         // DEBUG - output all symbols detected by the preprocessor so far
-        if self.debug {
-            println!("DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
-            println!("output all symbols so far: symbol count: {}", defined_symbol_map.len());
+        // so far, because the same preprocessor context needs to be used for
+        // all C files otherwise the include guards (#ifndef, #define ... #endif)
+        // do not prevent a header file from being included more than once!
+        if !self.debug {
+            println!("[Preprocessor] DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
+            println!("[Preprocessor] output all symbols so far: symbol count: {}", defined_symbol_map.len());
             for (key, value) in defined_symbol_map.into_iter() {
                 println!("{} / {}", key, value);
             }
-            println!("DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
+            println!("[Preprocessor] DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
         }
 
         // the expression parser is used to parse well-formed text to an AST for evaluation
@@ -1162,6 +1165,11 @@ impl<'a> Preprocessor<'a> {
                                     defined_symbol.name = node.data.text.clone();
                                 }
 
+                                // DEBUG
+                                if self.debug {
+                                    println!("[Preprocessor] Inserting new define: {:?} ", defined_symbol);
+                                }
+
                                 // insert the symbol into the symbol map
                                 defined_symbol_map.insert(defined_symbol.name.clone(), defined_symbol);
 
@@ -1974,6 +1982,19 @@ impl<'a> Preprocessor<'a> {
             } else {
                 lexer_done = true;
             }
+        }
+
+        // DEBUG - output all symbols detected by the preprocessor so far
+        // so far, because the same preprocessor context needs to be used for
+        // all C files otherwise the include guards (#ifndef, #define ... #endif)
+        // do not prevent a header file from being included more than once!
+        if !self.debug {
+            println!("[Preprocessor] DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
+            println!("[Preprocessor] output all symbols so far: symbol count: {}", defined_symbol_map.len());
+            for (key, value) in defined_symbol_map.into_iter() {
+                println!("{} / {}", key, value);
+            }
+            println!("[Preprocessor] DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
         }
     }
 

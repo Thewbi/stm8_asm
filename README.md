@@ -75,6 +75,23 @@ which type the point to!
 
 # Source Code Structure
 
+## How to output all preprocessor symbols for debugging?
+
+Edit preprocessor.rs. Inside the pub fn process() function, turn on the
+output of all symbols:
+
+```
+// DEBUG - output all symbols detected by the preprocessor so far
+if self.debug {
+    println!("DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
+    println!("output all symbols so far: symbol count: {}", defined_symbol_map.len());
+    for (key, value) in defined_symbol_map.into_iter() {
+        println!("{} / {}", key, value);
+    }
+    println!("DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG DEBUG");
+}
+```
+
 ## How to regenerate the parser?
 
 In main.rs look for the if-statement:

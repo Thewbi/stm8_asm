@@ -7824,7 +7824,7 @@ impl Parser<String> {
 
                                         // 142;direct_declarator;direct_declarator;OPENING_BRACKET;identifier_list;CLOSING_BRACKET
                                         142 => {
-                                            todo!();
+                                            todo!("142;direct_declarator;direct_declarator;OPENING_BRACKET;identifier_list;CLOSING_BRACKET");
                                         }
 
                                         // 143;direct_declarator;direct_declarator;OPENING_BRACKET;CLOSING_BRACKET
@@ -8183,7 +8183,7 @@ impl Parser<String> {
 
                                         // 157;identifier_list;IDENTIFIER
                                         157 => {
-                                            todo!();
+                                            self.node_to_node("identifier_list", found_rule.original_id, string_buffer, debug_node_stack);
                                         }
 
                                         // 158;identifier_list;identifier_list;COMMA;IDENTIFIER
