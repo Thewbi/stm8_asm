@@ -106,7 +106,6 @@
 // The window has a vertical scroll bar.
 #define WS_VSCROLL 0x00200000
 
-
 #define MAKEINTRESOURCE(a) a
 
 #define IDI_APPLICATION     MAKEINTRESOURCE(32512)
@@ -149,53 +148,6 @@
 //typedef void* LPVOID; // fix this, the parser fails to correctly process this
 #define LPVOID void*
 
-////WNDCLASSEXW STRUCT     ; (https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-wndclassexw)
-////  cbSize          DWORD   ?
-////  style           DWORD   ?
-////  lpfnWndProc     QWORD   ?
-////  cbClsExtra      DWORD   ?
-////  cbWndExtra      DWORD   ?
-////  hInstance       QWORD   ?
-////  hIcon           QWORD   ?
-////  hCursor         QWORD   ?
-////  hbrBackground   QWORD   ?
-////  lpszMenuName    QWORD   ?
-////  lpszClassName   QWORD   ?
-////  hIconSm         QWORD   ?
-////WNDCLASSEXW ENDS
-//
-////typedef struct tagWNDCLASSW {
-////    UINT        style;
-////    //WNDPROC     lpfnWndProc;
-////    //int         cbClsExtra;
-////    //int         cbWndExtra;
-////    //HINSTANCE   hInstance;
-////    //HICON       hIcon;
-////    //HCURSOR     hCursor;
-////    //HBRUSH      hbrBackground;
-////    //LPCWSTR     lpszMenuName;
-////    //LPCWSTR     lpszClassName;
-////} WNDCLASSW;
-//
-///*
-//struct tagWNDCLASSW {
-//    //UINT        cbSize;
-//    UINT        style;          // 4 Byte
-//    WNDPROC     lpfnWndProc;    // 8 Byte
-//    int         cbClsExtra;     // 4 Byte
-//    int         cbWndExtra;     // 4 Byte
-//    HINSTANCE   hInstance;      // 8 Byte
-//    HICON       hIcon;          // 8 Byte
-//    HCURSOR     hCursor;        // 8 Byte
-//    HBRUSH      hbrBackground;  // 8 Byte
-//    LPCWSTR     lpszMenuName;   // 8 Byte
-//    LPCWSTR     lpszClassName;  // 8 Byte
-//};
-//*/
-//
-//// typedef <oldname> <newname>
-////typedef struct tagWNDCLASSW WNDCLASSW;
-//
 // 80 bytes
 struct tagWNDCLASSEXW {
     UINT        cbSize;         // 4 Byte for 64 bit
@@ -229,7 +181,7 @@ struct tagMSG {
     WPARAM      wParam;
     LPARAM      lParam;
     DWORD       time;
-    //POINT       pt;
+    POINT       pt;
 #ifdef _MAC
     DWORD       lPrivate;
 #endif
@@ -255,21 +207,20 @@ HMODULE GetModuleHandleW(char* lpModuleName);
 ////   [in]           LPCWSTR   lpCursorName
 //// );
 //HCURSOR LoadCursorW(HINSTANCE hInstance, UINT lpCursorName);
-//
-//// ATOM RegisterClassW(
-////   [in] const WNDCLASSW *lpWndClass
-//// );
-//// Return Wenn die Funktion fehlschlaegt, ist der Rueckgabewert null.
-//// Rufen Sie GetLastError auf, um erweiterte Fehlerinformationen zu erhalten.
-////long RegisterClassW(WNDCLASSW *lpWndClass);
+
+// ATOM RegisterClassExW(
+//   [in] const WNDCLASSW *lpWndClass
+// );
+// Return Wenn die Funktion fehlschlaegt, ist der Rueckgabewert null.
+// Rufen Sie GetLastError auf, um erweiterte Fehlerinformationen zu erhalten.
 long RegisterClassExW(WNDCLASSEXW *lpWndClass);
 
-//LRESULT DefWindowProcW(
-//  [in] HWND   hWnd,
-//  [in] UINT   Msg,
-//  [in] WPARAM wParam,
-//  [in] LPARAM lParam
-//);
+// LRESULT DefWindowProcW(
+//   [in] HWND   hWnd,
+//   [in] UINT   Msg,
+//   [in] WPARAM wParam,
+//   [in] LPARAM lParam
+// );
 LRESULT DefWindowProcW(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 // https://learn.microsoft.com/de-de/windows/win32/api/winuser/nf-winuser-createwindowexw
@@ -303,20 +254,40 @@ HWND CreateWindowExW(
     LPVOID    lpParam
 );
 
-//BOOL ShowWindow(
-//  [in] HWND hWnd,
-//  [in] int  nCmdShow
-//);
+// BOOL ShowWindow(
+//   [in] HWND hWnd,
+//   [in] int  nCmdShow
+// );
 BOOL ShowWindow(
   HWND hWnd,
   int nCmdShow
 );
 
+// BOOL GetMessageW(
+//   [out]          LPMSG lpMsg,
+//   [in, optional] HWND  hWnd,
+//   [in]           UINT  wMsgFilterMin,
+//   [in]           UINT  wMsgFilterMax
+// );
 BOOL GetMessageW(
     struct tagMSG* lpMsg,
     HWND hWnd,
     UINT wMsgFilterMin,
     UINT wMsgFilterMax
+);
+
+// BOOL TranslateMessage(
+//   [in] const MSG *lpMsg
+// );
+BOOL TranslateMessage(
+   MSG *lpMsg
+);
+
+// LRESULT DispatchMessageW(
+//   [in] const MSG *lpMsg
+// );
+LRESULT DispatchMessageW(
+  MSG *lpMsg
 );
 
 #endif

@@ -96,6 +96,7 @@ pub struct TackyToIntermediateAsmConversionVisitor {
     structure_naming_source: Rc<RefCell<VariableNamingSource>>,
     symbol_table: Rc<RefCell<SymbolTable>>, // https://www.youtube.com/watch?v=8O0Nt9qY_vo
     type_system: Rc<RefCell<HashMap::<String, DataType>>>,
+    data_section_memory: HashMap::<String, String>,
     debug: bool,
 }
 
@@ -114,6 +115,7 @@ impl TackyToIntermediateAsmConversionVisitor {
             structure_naming_source: structure_naming_source_param,
             symbol_table: symbol_table_param,
             type_system: type_system_param,
+            data_section_memory: HashMap::<String, String>::new(),
             debug: false
         }
     }
@@ -2560,34 +2562,45 @@ impl TackyToIntermediateAsmConversionVisitor {
                     println!("[T2InterASM] const_val: '{}'", const_val);
                 }
 
-                let mut hasher = DefaultHasher::new();
-                const_val.hash(&mut hasher);
-                let hash_value: u64 = hasher.finish();
-                let hash_value_as_string = hash_value.to_string();
+                let mut st: String = String::new();
 
-                // println!("Hash is {:?}!", &hash_value_as_string);
+                if self.data_section_memory.contains_key(const_val) {
 
-                // prefix underscore because the first character in
-                // the assembly code for a label needs to be underscore
-                // or character but not digit
-                let mut st = String::from("_");
-                st.push_str(hash_value_as_string.as_str());
+                    st = self.data_section_memory.get(const_val).unwrap().clone();
 
-                //
-                // data section
-                //
-                // add a global const which needs to go into the data section
-                // add it into the application
-                let mut global_constant_instruction = AsmAstInstruction::new();
-                global_constant_instruction.instruction_type
-                    = AsmAstInstructionType::GlobalConstantDeclaration;
-                global_constant_instruction.src = AsmAstOperand {
-                        operand_type: AsmAstOperandType::ImmString(st.clone())
-                    };
-                global_constant_instruction.dst = AsmAstOperand {
-                        operand_type: AsmAstOperandType::ImmString(String::from(const_val))
-                    };
-                self.data_section.push(Box::new(global_constant_instruction));
+                } else {
+
+                    let mut hasher = DefaultHasher::new();
+                    const_val.hash(&mut hasher);
+                    let hash_value: u64 = hasher.finish();
+                    let hash_value_as_string = hash_value.to_string();
+
+                    // println!("Hash is {:?}!", &hash_value_as_string);
+
+                    // prefix underscore because the first character in
+                    // the MASM assembly code for a label needs to be underscore
+                    // or character but digits are not allowed!
+                    st = String::from("_");
+                    st.push_str(hash_value_as_string.as_str());
+
+                    self.data_section_memory.insert(const_val.clone(), st.clone());
+
+                    // data section
+                    //
+                    // add a global const which needs to go into the data section
+                    // add it into the application
+                    let mut global_constant_instruction = AsmAstInstruction::new();
+                    global_constant_instruction.instruction_type
+                        = AsmAstInstructionType::GlobalConstantDeclaration;
+                    global_constant_instruction.src = AsmAstOperand {
+                            operand_type: AsmAstOperandType::ImmString(st.clone())
+                        };
+                    global_constant_instruction.dst = AsmAstOperand {
+                            operand_type: AsmAstOperandType::ImmString(String::from(const_val))
+                        };
+
+                    self.data_section.push(Box::new(global_constant_instruction));
+                }
 
                 // SYMBOL_TABLE_CONST_STRING
                 //
@@ -2654,14 +2667,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function.body.push(Box::new(mov_2));
     }
 
-    // pub fn visit_tacky_fun_call_winapi_abi(&mut self,
-    //     asm_ast_function: &mut AsmAstFunction,
-    //     tacky_node_fun_call: &Instruction)
-    // {
-    //     panic!();
-    // }
-
-    //pub fn visit_tacky_fun_call_system_v_abi(
     pub fn visit_tacky_fun_call(
         &mut self,
         asm_ast_function: &mut AsmAstFunction,
@@ -2678,10 +2683,11 @@ impl TackyToIntermediateAsmConversionVisitor {
         let called_function_name = tacky_node_fun_call.function_name.clone();
         let function_declaration_data_type = ts.get(&called_function_name).unwrap();
 
-        //println!("[T2InterASM] function_declaration_type_system_entry: {:?}", function_declaration_type_system_entry);
+        //println!("[T2InterASM] function_declaration_type_system_entry: {:?}",
+        //  function_declaration_type_system_entry);
 
-        //
         // allocate stack
+        //
         //
 
         let total_param_count: usize = tacky_node_fun_call.parameters.len();
@@ -2708,14 +2714,16 @@ impl TackyToIntermediateAsmConversionVisitor {
         let mut stack_padding: usize = 0usize;
         let mut parameter_sizes: usize = 0usize;
 
-        // [PARAMETER STACK PUSH - STEP 1] - all parameters which do not fit into registers any more
+        // [PARAMETER STACK PUSH - STEP 1]
+        // all parameters which do not fit into registers any more
         // and need to go on the stack need to get space reserved.
 
         if total_param_count > REGISTER_COUNT {
 
             for i in REGISTER_COUNT..total_param_count {
 
-                // let actual_parameter_value_element: &Box<ValueElement> = &tacky_node_fun_call.parameters[i];
+                // let actual_parameter_value_element: &Box<ValueElement>
+                //    = &tacky_node_fun_call.parameters[i];
                 // println!("test: {:?}", actual_parameter_value_element);
                 // println!("test");
 
@@ -2897,9 +2905,15 @@ impl TackyToIntermediateAsmConversionVisitor {
             match tacky_node_fun_call.parameters[index].as_ref() {
 
                 ValueElement::Constant(constant_value) => {
-                    move_push.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(
-                        i32::from_str_radix(&constant_value, 10).expect("REASON"))
-                    };
+
+                    // println!("[T2IASM] constant_value: {}", constant_value);
+
+                    //move_push.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(
+                    //    i32::from_str_radix(&constant_value, 10).expect("REASON"))
+                    //};
+
+                    let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");
+                    move_push.src = AsmAstOperand { operand_type: AsmAstOperandType::UnsignedImm(const_val) };
                 }
 
                 ValueElement::Variable(variable_name) => {

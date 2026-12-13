@@ -435,10 +435,10 @@ impl TypeCheckingVisitor {
     {
         let mut ast_node = node_map.get(&ast_node_id).unwrap().clone();
 
-        // DEBUG
-        if ast_node.id == 241 {
-            println!("[TCV] test test");
-        }
+        // // DEBUG
+        // if ast_node.id == 241 {
+        //     println!("[TCV] test test");
+        // }
 
         // DEBUG
         if self.debug {
@@ -1276,7 +1276,8 @@ impl TypeCheckingVisitor {
                     "DefWindowProcW" |
                     "CreateFileA" |
                     "CreateWindowExW" |
-                    "GetMessageW" => {
+                    "GetMessageW" |
+                    "DispatchMessageW" => {
                         new_symbol_table_entry.abi = ABI::WINAPI;
                     }
                     _ => {

@@ -448,20 +448,19 @@ fn main() {
             println!("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
         }
 
-        // if debug {
+        if !debug {
             println!("");
             println!("*********************************************************************************");
             println!("Propagation Cycles                                                               ");
             println!("RESULT - FINISHED - READY - RESULT - FINISHED - READY - RESULT - FINISHED - READY");
             println!("*********************************************************************************");
-        // }
+        }
 
         //
         // DEBUG - print all states for comparison with online tools (e.g. https://cyberzhg.github.io/parsing-toys/tools/cfg_lalr1.html)
         //
 
-        // let debug_grammar_states = true;
-        let debug_grammar_states = false;
+        let debug_grammar_states = !true;
         if debug_grammar_states {
             // DEBUG output all states - inb4 huge wall of text incoming!
             for (key, value) in &grammar_state_hashmap {
@@ -475,12 +474,12 @@ fn main() {
         // Building the Parse Table from the LALR(1) DFA
         //
 
-        // if debug {
+        if !debug {
             println!("");
             println!("*********************************************************************************");
             println!("Building the Parse Table from the LALR(1) DFA                                    ");
             println!("*********************************************************************************");
-        // }
+        }
 
         build_parse_table(&mut parse_table,
             &mut grammar_state_hashmap,
@@ -488,11 +487,11 @@ fn main() {
             &augmented_start_symbol,
             &rule_id_to_state_id_map);
 
-        // if debug {
+        if !debug {
             println!("*********************************************************************************");
             println!("Building the Parse Table from the LALR(1) DFA done.");
             println!("*********************************************************************************");
-        // }
+        }
 
         //
         // output parse table into CSV file
@@ -579,8 +578,6 @@ fn main() {
     let temp_q0 = State::new(0);
     let mut lexer_dfa = EpsilonNfa::new(temp_q0);
 
-    // let generate_lexer = true;
-    // let generate_lexer = false;
     let generate_lexer = REGENERATE_LEXER_PARSER;
     if generate_lexer {
         lexer_dfa = produce_c_lexer();
@@ -610,8 +607,6 @@ fn main() {
     let preprocessor_temp_q0 = State::new(0);
     let mut preprocessor_dfa = EpsilonNfa::new(preprocessor_temp_q0);
 
-    // let generate_preprocessor_lexer = true;
-    // let generate_preprocessor_lexer = false;
     let generate_preprocessor_lexer = REGENERATE_LEXER_PARSER;
     if generate_preprocessor_lexer {
         preprocessor_dfa = produce_preprocessor_lexer();
@@ -916,8 +911,8 @@ fn main() {
 
     let file_content = input_tuple.0.clone();
 
-    //
     // Type System
+    //
     //
 
     // the type system. Mapping from type name to DataType
@@ -933,8 +928,8 @@ fn main() {
     let type_system_rc_5 = type_system_rc_1.clone(); // for TackyToIntermediateAsmConversionVisitor
     let type_system_rc_99 = type_system_rc_1.clone(); // debug output
 
-    //
     // Convert symbol table into cell ref
+    //
     //
 
     let symbol_table = SymbolTable::new();
@@ -960,10 +955,10 @@ fn main() {
 
     let mut node_map = Box::new(HashMap::<usize, AstNode>::new());
 
-    //
     // DOT Graph
     //
     // DEBUG outputting parse tree as DOT graph
+    //
     //
 
     let mut debug_node_string_buffer = String::from("");
@@ -973,8 +968,8 @@ fn main() {
     let program_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
     let mut program_ast_node: AstNode = AstNode::new(program_ast_node_id);
 
-    //
     // Feed the input source code to the lexer
+    //
     //
 
     // TODO: write line and file into the token before passing it to the parser
@@ -1197,11 +1192,20 @@ fn main() {
                 // assume every size can be computed
                 size_done = true;
 
+                // DEBUG
+                if !debug {
+                    for i in 0..struct_decl_vector.len() {
+                        let ( key, struct_decl_var ) = &mut struct_decl_vector[i];
+                        println!("[Main] STRUCT-DECL: '{}'", key);
+                    }
+                }
+
                 for i in 0..struct_decl_vector.len() {
+
                     let ( key, struct_decl_var ) = &mut struct_decl_vector[i];
 
                     // DEBUG
-                    if debug {
+                    if !debug {
                         println!("[Main] compute_memory_layout() key: '{}'", key);
                     }
 
@@ -1216,9 +1220,7 @@ fn main() {
                     let size_computed_successfully
                         = struct_decl_var.compute_memory_layout(ts, pragma_pack);
                     if !size_computed_successfully {
-
-                        // println!("[Main] CANNOT compute_memory_layout() key: {}", key);
-
+                        println!("[Main] CANNOT compute_memory_layout() yet! key: {}", key);
                         // one type's size cannot be compute (nested struct? circular nested structs?)
                         // Try to just keep looping.
                         // One of the next loops will compute the size of the nested struct
@@ -1226,6 +1228,9 @@ fn main() {
                         // which contains the nested struct.
                         size_done = false;
                         continue;
+                    } else {
+                        println!("[Main] Compute_memory_layout() OK! key: {}", key);
+                        assert_ne!(struct_decl_var.size, 0);
                     }
 
                     // println!("size: {}", struct_decl_var.size);
@@ -1234,8 +1239,10 @@ fn main() {
 
                 loop_breaker = loop_breaker - 1;
             }
-            // println!("[Main] ompute_memory_layout() done.");
+
         }
+
+        println!("[Main] compute_memory_layout() done.");
 
         // update the hashmap behind the refcell by just executing
         // a completely new insert which will replace the old entries
@@ -1257,7 +1264,8 @@ fn main() {
         if debug {
             println!("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^");
             for (key, value) in type_system_rc_22.borrow().clone().into_iter() {
-                println!("key: {}, \t\tvalue: {}", key, value);
+                println!("--");
+                println!("key: {}, value: {:?}", key, value);
             }
             println!("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^");
         }

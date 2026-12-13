@@ -222,8 +222,14 @@ impl DataType {
                 if debug {
                     println!("[DataType] type_identifier: '{}'", type_identifier);
                 }
-                if let Some(data_type) = type_system.get(&type_identifier.to_ascii_lowercase()) {
-                    return data_type.get_size(type_system);
+                if LOWER_CASE_TYPES {
+                    if let Some(data_type) = type_system.get(&type_identifier.to_ascii_lowercase()) {
+                        return data_type.get_size(type_system);
+                    }
+                } else {
+                    if let Some(data_type) = type_system.get(&type_identifier.clone()) {
+                        return data_type.get_size(type_system);
+                    }
                 }
                 panic!("[DataType] unknown type_identifier {}", self);
             }

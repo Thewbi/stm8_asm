@@ -4635,7 +4635,7 @@ impl Parser<String> {
                                                     }
 
                                                     // DEBUG
-                                                    if debug {
+                                                    if !debug {
                                                         if LOWER_CASE_TYPES {
                                                             println!("[Parser] [TYPE-SYSTEM-2] Typedeffing: '{}' -> '{}'",
                                                                 old_type_name.to_lowercase(), new_type_name);

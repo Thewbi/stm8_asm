@@ -76,6 +76,15 @@ impl StructDecl {
             println!("compute_memory_layout() for struct_decl.tag: '{}'", self.tag);
         }
 
+        //// DEBUG
+        //if self.tag == "tagPOINT" {
+        //    println!("test");
+        //}
+        //// DEBUG
+        //if self.tag == "tagMSG" {
+        //    println!("test");
+        //}
+
         // align is the byte border at with this structure needs to be aligned
         // in memory. A struct needs to be aligned so that it satisfies the
         // largest alignment of all of it's member!
@@ -177,8 +186,26 @@ impl StructDecl {
                 println!("data_type: {}, dt_size: {}, dt_align: {}", dt, dt_size, dt_align);
             }
 
-            assert_ne!(dt_size, 0, "Size should never be zero!");
-            assert_ne!(dt_align, 0, "Alignment should never be zero!");
+            if dt_size == 0 {
+                //let dt_size = DataType::get_size(&dt, type_system);
+                //println!("test");
+
+                // cannot compute the size of a field.
+                // The field might be a struct and the struct's size might
+                // not have been computed yet!
+                //
+                // abort the computation
+
+                // the size of a nested struct is not available yet,
+                // it has not been computed yet!
+
+                // cannot compute the size if this struct! Aborting!
+                return false;
+            }
+
+            assert_ne!(dt_size, 0, "[StructDecl] Size of {} should never be zero!", dt);
+            // let dt_size = DataType::get_size(&dt, type_system);
+            assert_ne!(dt_align, 0, "[StructDecl] Alignment of {} should never be zero!", dt);
 
             // fields are aligned to a boundary!
             // This boundary is not the align of the entire struct.
@@ -213,7 +240,6 @@ impl StructDecl {
         let mut waste_percentage: f32 = wasted_bytes as f32 / self.size as f32;
         waste_percentage = waste_percentage * 100.0;
 
-        //
         // Tools for comparison:
         //
         // 64-bit
@@ -221,6 +247,7 @@ impl StructDecl {
         //
         // 32-bit
         // https://www.embedcalc.com/structalign/#structalign
+        //
         //
 
         // DEBUG - struct layout
