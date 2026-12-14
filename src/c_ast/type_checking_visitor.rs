@@ -1277,7 +1277,9 @@ impl TypeCheckingVisitor {
                     "CreateFileA" |
                     "CreateWindowExW" |
                     "GetMessageW" |
-                    "DispatchMessageW" => {
+                    "DispatchMessageW" |
+                    "ShowWindow" |
+                    "TranslateMessage" => {
                         new_symbol_table_entry.abi = ABI::WINAPI;
                     }
                     _ => {

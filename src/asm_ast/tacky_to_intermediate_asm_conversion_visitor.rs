@@ -2678,7 +2678,17 @@ impl TackyToIntermediateAsmConversionVisitor {
         // DESCRIPTION - Nora Sandler, page 195
 
         // DEBUG
-        // println!("{:?}", tacky_node_fun_call);
+        println!("[T2IASM] function name: '{:?}', ABI: {:?}", tacky_node_fun_call.function_name, abi);
+
+        // // DEBUG - print type
+        // let function_decl_data_type = &ts.get(&tacky_node_fun_call.function_name).unwrap();
+        // match function_decl_data_type {
+            // DataType::DataTypeFunctionDeclaration(function_name, formal_parameter_data_types) => {
+                // println!("type: {:?}", formal_parameter_data_types);
+            // }
+            // _ => {
+            // }
+        // }
 
         let called_function_name = tacky_node_fun_call.function_name.clone();
         let function_declaration_data_type = ts.get(&called_function_name).unwrap();
@@ -2692,8 +2702,11 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         let total_param_count: usize = tacky_node_fun_call.parameters.len();
 
-        // in System-V ABI the first 6 arguments go into registers and the
-        // rest goes onto the stack.
+        // in System-V ABI the first 6 arguments go into registers.
+        // The rest of the parameters goes onto the stack.
+        //
+        // in windows ABI, the first 4 parameters go into registers.
+        // The rest of the parameters goes onto the stack.
         //
         // Only if there are register on the stack can the stack be misaligned.
         //
@@ -2712,13 +2725,17 @@ impl TackyToIntermediateAsmConversionVisitor {
         }
 
         let mut stack_padding: usize = 0usize;
-        let mut parameter_sizes: usize = 0usize;
 
         // [PARAMETER STACK PUSH - STEP 1]
+        //
+        // Compute size required for the parameters on the stack.
+        //
         // all parameters which do not fit into registers any more
         // and need to go on the stack need to get space reserved.
 
         if total_param_count > REGISTER_COUNT {
+
+            // let mut parameter_sizes: usize = 0usize;
 
             for i in REGISTER_COUNT..total_param_count {
 
@@ -2731,9 +2748,17 @@ impl TackyToIntermediateAsmConversionVisitor {
                 let size = DataType::get_size(&formal_param_data_type, &ts);
 
                 // DEBUG
-                // println!("{}) data_type: {}, size: {}", i, formal_param_data_type, size);
+                println!("[T2IASM] {}) data_type: {}, data_type_size: {}", i, formal_param_data_type, size);
 
-                stack_padding = stack_padding + size;
+                match abi {
+                    ABI::WINAPI => {
+                        // WIN ABI on x64, reserves 8 byte no matter the real space requirement!
+                        stack_padding = stack_padding + 8;
+                    }
+                    _ => {
+                        stack_padding = stack_padding + size;
+                    }
+                }
 
                 // if asm_ast_function.formal_parameters.len() > i {
                 //     let data_type = asm_ast_function.formal_parameters.get(i).unwrap();
@@ -2744,54 +2769,32 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             // println!("[T2IASM] stack_padding: {}", stack_padding);
 
-            parameter_sizes = stack_padding;
+            // parameter_sizes = stack_padding;
+        }
 
-            // [PARAMETER STACK PUSH - STEP 2] - for windows calling convention
-            // add 32 bytes of space (shadow space)
-            let add_shadow_space: bool = true;
-            if add_shadow_space {
-                stack_padding = stack_padding + 32;
-            }
+        // Align stack pointer to a multiple of 16 byte because of MS Windows ABI
+        //
 
-            // println!("[T2IASM] stack_padding: {}", stack_padding);
+        // DEBUG
+        println!("[T2IASM] size for parameters on the stack: {}", stack_padding);
 
-            // [PARAMETER STACK PUSH - STEP 3] - align to a 16 byte border,
-            // otherwise on windows WinAPI calls will fail
-            if stack_padding % 16 != 0 {
-                // Because 16 is a power of 2, clearing the lowest 4 bits after adding 16
-                // snaps the value to the next 16-byte boundary.
-                // stack_padding = (stack_padding + 16) & ~15;
+        // [PARAMETER STACK PUSH - STEP 3] - align to a 16 byte border,
+        // otherwise on windows WinAPI calls will fail
+        if stack_padding % 16 != 0 {
+            // Because 16 is a power of 2, clearing the lowest 4 bits after adding 16
+            // snaps the value to the next 16-byte boundary.
+            // stack_padding = (stack_padding + 16) & ~15;
 
-                // use the Rust built-in alignment
-                stack_padding = stack_padding.next_multiple_of(16);
-            }
+            // use the Rust built-in alignment
+            stack_padding = stack_padding.next_multiple_of(16);
         }
 
         // println!("[T2IASM] stack_padding: {}", stack_padding);
 
-        // add shadow space
-        if abi == ABI::WINAPI {
-            // in the WINAPI ABI, every call needs to have at least 32 byte
-            // of shadow / home space before the function is called!
-            // Otherwise the calls will fail!
-            stack_padding = stack_padding + WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES;
-        }
-
-        if stack_padding > 0 {
-
-            // ALLOCATE_STACK
-            // insert allocate stack instruction - page ???
-            //
-            // allocate space for parameters that need to go onto the stack according to the ABI
-            let mut allocate_stack: AsmAstInstruction = AsmAstInstruction::new();
-            allocate_stack.instruction_type = AsmAstInstructionType::AllocateStack;
-            allocate_stack.src.operand_type = AsmAstOperandType::Imm(stack_padding as i32);
-            allocate_stack.comment = String::from("\n    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]");
-
-            asm_ast_function.body.push(Box::new(allocate_stack));
-        }
-
         // Here the parameters are placed into registers and onto the stack
+        //
+        // the first for loop places parameters into registers
+        // the second for loop places parameters onto the stack
         //
 
         // Move first REGISTER_COUNT parameters into registers - pass args in register - page 198
@@ -2803,7 +2806,9 @@ impl TackyToIntermediateAsmConversionVisitor {
                 continue;
             }
 
+            // DEBUG
             if index < REGISTER_COUNT {
+                // DEBUG
                 if self.debug {
                     println!("[REGISTER] ARGUMENT_{} - Value:{:?} - Register:{:?}", index, param, REGISTER_ORDER[index]);
                 }
@@ -2812,8 +2817,9 @@ impl TackyToIntermediateAsmConversionVisitor {
             // DEBUG
             //println!("[T2InterASM] Preparing parameters for function call. [REGISTER] Parameter#: {}", index);
 
+            // Mov - move arguments onto the stack!
+            // Alternatively just emit push instead of mov.
             //
-            // Mov
             //
 
             let mut mov: AsmAstInstruction = AsmAstInstruction::new();
@@ -2869,7 +2875,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                     mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
                 }
                 _ => {
-                    panic!("{}", format!("Unhandled InstructionType {:?}!\n", param).as_str());
+                    panic!("[T2IASM] {}", format!("Unhandled InstructionType {:?}!\n", param).as_str());
                 }
             }
 
@@ -2885,33 +2891,57 @@ impl TackyToIntermediateAsmConversionVisitor {
             asm_ast_function.body.push(Box::new(mov));
         }
 
-        // Push arguments to the stack according to the ABI (first arguments go into register)
+        // Push arguments to the stack according to the ABI
+        // (first REGISTER_COUNT arguments go into registers, other parameters overflow into the stack)
         //
 
-        let mut offset = 32i32;
-        offset = offset + parameter_sizes as i32;
+        // allocate stack for the parameters which did not fit into the registers
+        if stack_padding > 0 {
 
-        for index in REGISTER_COUNT..total_param_count {
+            println!("[T2IASM] Adding parameter space. {}", stack_padding);
+
+            // ALLOCATE_STACK
+            // insert allocate stack instruction - page ???
+            //
+            // allocate space for parameters that need to go onto the stack according to the ABI
+            let mut allocate_stack: AsmAstInstruction = AsmAstInstruction::new();
+            allocate_stack.instruction_type = AsmAstInstructionType::AllocateStack;
+            allocate_stack.src.operand_type = AsmAstOperandType::Imm(stack_padding as i32);
+            allocate_stack.comment = String::from("\n    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]");
+
+            asm_ast_function.body.push(Box::new(allocate_stack));
+        }
+
+        let mut offset = 0i32;
+        offset = offset + stack_padding as i32;
+
+        for i in REGISTER_COUNT..total_param_count {
+
+            // DEBUG
+            // println!("[T2IASM] i: {}", i);
 
             // DEBUG
             //println!("[T2InterASM] Preparing parameters for function call. [STACK] Parameter#: {}", index);
-
             // println!("{:?}", tacky_node_fun_call.parameters[i]);
+
+            // normal order
+            //let param_index = i;
+
+            // revert - push last parameter first
+            let param_index: i32 = total_param_count as i32 + (REGISTER_COUNT as i32 - i as i32) - 1;
+
+            println!("[T2IASM] param_index: {}", param_index);
 
             let mut move_push: AsmAstInstruction = AsmAstInstruction::new();
             move_push.instruction_type = AsmAstInstructionType::Mov;
-            move_push.comment = String::from(format!("    ; [TARGET:STACK] push/mov fun_call argument {}", index).to_string());
+            move_push.comment = String::from(format!("    ; [TARGET:STACK] push/mov fun_call argument {}", param_index).to_string());
 
-            match tacky_node_fun_call.parameters[index].as_ref() {
+            match tacky_node_fun_call.parameters[param_index as usize].as_ref() {
 
                 ValueElement::Constant(constant_value) => {
 
+                    // DEBUG
                     // println!("[T2IASM] constant_value: {}", constant_value);
-
-                    //move_push.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(
-                    //    i32::from_str_radix(&constant_value, 10).expect("REASON"))
-                    //};
-
                     let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");
                     move_push.src = AsmAstOperand { operand_type: AsmAstOperandType::UnsignedImm(const_val) };
                 }
@@ -2921,11 +2951,12 @@ impl TackyToIntermediateAsmConversionVisitor {
                 }
 
                 _ => {
-                    panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_fun_call.parameters[index]).as_str());
+                    panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_fun_call.parameters[param_index as usize]).as_str());
                 }
             }
 
-            let formal_param_data_type = formal_function_parameter_data_types.get(index).unwrap();
+            let formal_param_data_type
+                = formal_function_parameter_data_types.get(param_index as usize).unwrap();
             offset = offset - formal_param_data_type.get_size(&ts) as i32;
 
             move_push.dst = AsmAstOperand {
@@ -2936,6 +2967,53 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             asm_ast_function.body.push(Box::new(move_push));
         }
+
+        // SHADOW SPACE / HOME SPACE
+        //
+
+        // // // [PARAMETER STACK PUSH - STEP 2] - for windows calling convention
+        // // // add 32 bytes of space (shadow space)
+        // // let add_shadow_space: bool = true;
+        // // if add_shadow_space {
+        // //     stack_padding = stack_padding + 32;
+        // // }
+        // // add shadow space
+        // if abi == ABI::WINAPI {
+        //     // in the WINAPI ABI, every call needs to have at least 32 byte
+        //     // of shadow / home space before the function is called!
+        //     // Otherwise the calls will fail!
+        //     stack_padding = stack_padding + WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES;
+        // }
+
+        // // [PARAMETER STACK PUSH - STEP 2] - for windows calling convention
+        // // add 32 bytes of space (shadow space)
+        // let add_shadow_space: bool = true;
+        // if add_shadow_space {
+        //     stack_padding = stack_padding + 32;
+        // }
+        // add shadow space
+        if abi == ABI::WINAPI {
+
+            println!("[T2IASM] Adding shadow space. {}", WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES);
+
+            // in the WINAPI ABI, every call needs to have at least 32 byte
+            // of shadow / home space before the function is called!
+            // Otherwise the calls will fail!
+           // stack_padding = stack_padding + WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES;
+
+            // ALLOCATE_STACK
+            // insert allocate stack instruction - page ???
+            //
+            // allocate space for parameters that need to go onto the stack according to the ABI
+            let mut allocate_stack: AsmAstInstruction = AsmAstInstruction::new();
+            allocate_stack.instruction_type = AsmAstInstructionType::AllocateStack;
+            allocate_stack.src.operand_type = AsmAstOperandType::Imm(WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES as i32);
+            allocate_stack.comment = String::from("\n    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]");
+
+            asm_ast_function.body.push(Box::new(allocate_stack));
+        }
+
+
 
         // emit 'call' instruction
         //
@@ -2952,18 +3030,33 @@ impl TackyToIntermediateAsmConversionVisitor {
         // deallocate stack
         //
 
+        // WINAPI ABI - remove shadow / home space again because it was also added before the call
+        if abi == ABI::WINAPI {
+
+            println!("[T2IASM] Removing shadow space. {}", WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES);
+
+            let mut deallocate_stack: AsmAstInstruction = AsmAstInstruction::new();
+            deallocate_stack.instruction_type = AsmAstInstructionType::DeallocateStack;
+            deallocate_stack.src.operand_type
+                = AsmAstOperandType::Imm(WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES as i32);
+
+            asm_ast_function.body.push(Box::new(deallocate_stack));
+        }
+
         // adjust stack pointer - needs to be adjusted if there are more
-        // than 6 parameters because they go to the stack
+        // than REGISTER_COUNT parameters because they go to the stack
         //
 
         if total_param_count > REGISTER_COUNT {
 
-            println!("[WARNING] [visit_tacky_fun_call_system_v_abi] Fixme! Hardcoded stack size!");
+            println!("[T2IASM] Removing parameter space. {}", stack_padding);
 
-            // more than 6 parameters go onto the stack and potentially cause
+            // println!("[WARNING] [visit_tacky_fun_call_system_v_abi] Fixme! Hardcoded stack size!");
+
+            // more than REGISTER_COUNT parameters go onto the stack and potentially cause
             // stack_padding (when odd-numbered)
             //let bytes_to_remove: usize = 8 * (total_param_count - REGISTER_COUNT) + stack_padding;
-            let bytes_to_remove = 48;
+            let bytes_to_remove = stack_padding;
             if bytes_to_remove > 0 {
 
                 let mut deallocate_stack: AsmAstInstruction = AsmAstInstruction::new();
@@ -2974,15 +3067,7 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
         }
 
-        // WINAPI ABI - remove shadow / home space again because it was also added before the call
-        if abi == ABI::WINAPI {
-            let mut deallocate_stack: AsmAstInstruction = AsmAstInstruction::new();
-            deallocate_stack.instruction_type = AsmAstInstructionType::DeallocateStack;
-            deallocate_stack.src.operand_type
-                = AsmAstOperandType::Imm(WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES as i32);
 
-            asm_ast_function.body.push(Box::new(deallocate_stack));
-        }
 
         // TODO retrieve return value - move return value into EAX register which contains
         // the return value in System-V ABI

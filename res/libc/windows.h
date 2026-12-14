@@ -240,18 +240,18 @@ LRESULT DefWindowProcW(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 //   [in, optional] LPVOID    lpParam
 // );
 HWND CreateWindowExW(
-    DWORD     dwExStyle,
-    LPCWSTR   lpClassName,
-    LPCWSTR   lpWindowName,
-    DWORD     dwStyle,
-    int       X,
-    int       Y,
-    int       nWidth,
-    int       nHeight,
-    HWND      hWndParent,
-    HMENU     hMenu,
-    HINSTANCE hInstance,
-    LPVOID    lpParam
+    DWORD     dwExStyle,        // 4 Byte
+    LPCWSTR   lpClassName,      // 8 Byte
+    LPCWSTR   lpWindowName,     // 8 Byte
+    DWORD     dwStyle,          // 4 Byte
+    int       X,                // 4 Byte
+    int       Y,                // 4 Byte
+    int       nWidth,           // 4 Byte
+    int       nHeight,          // 4 Byte
+    HWND      hWndParent,       // 8 Byte
+    HMENU     hMenu,            // 8 Byte
+    HINSTANCE hInstance,        // 8 Byte
+    LPVOID    lpParam           // 8 Byte
 );
 
 // BOOL ShowWindow(

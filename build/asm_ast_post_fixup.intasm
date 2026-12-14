@@ -9,12 +9,12 @@ Function("main")
     ; Updated in AsmAstFixupVisitor::visit_asm_ast_function()
     AllocateStack(240)
 
+    ; [TARGET:REGISTER] push/mov fun_call argument 0
+    Mov(Quadword, src:AsmAstOperand { operand_type: UnsignedImm(0) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
+
 
     ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
     AllocateStack(32)
-
-    ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Quadword, src:AsmAstOperand { operand_type: UnsignedImm(0) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
     FunctionCall(function_identifier:"GetModuleHandleW")
     DeallocateStack(32)
 
@@ -84,12 +84,12 @@ Function("main")
     ; addrOf() - step 2 - move from temp reg into dest.
     Mov(Quadword, src:AsmAstOperand { operand_type: Reg(RBX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -112) }, offset:AsmAstOperand { operand_type: Unknown })
 
+    ; [TARGET:REGISTER] push/mov fun_call argument 0
+    Mov(Quadword, src:AsmAstOperand { operand_type: Memory(RBP, -112) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
+
 
     ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
     AllocateStack(32)
-
-    ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Quadword, src:AsmAstOperand { operand_type: Memory(RBP, -112) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
     FunctionCall(function_identifier:"RegisterClassExW")
     DeallocateStack(32)
 
@@ -107,10 +107,6 @@ Function("main")
 
     ; lea cannot load into mem, so it loads into reg. This move loads reg into dest mem
     Mov(Quadword, src:AsmAstOperand { operand_type: Reg(BX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -136) }, offset:AsmAstOperand { operand_type: Unknown })
-
-
-    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
-    AllocateStack(112)
     Xor(src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Reg(CX) })
 
     ; [TARGET:REGISTER] push/mov fun_call argument 0
@@ -126,35 +122,43 @@ Function("main")
     ; [TARGET:REGISTER] push/mov fun_call argument 3
     Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(268435456) }, dst:AsmAstOperand { operand_type: Reg(R9) }, offset:AsmAstOperand { operand_type: Unknown })
 
-    ; [TARGET:STACK] push/mov fun_call argument 4
-    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(2147483648) }, dst:AsmAstOperand { operand_type: Memory(RSP, 76) }, offset:AsmAstOperand { operand_type: Unknown })
 
-    ; [TARGET:STACK] push/mov fun_call argument 5
-    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(2147483648) }, dst:AsmAstOperand { operand_type: Memory(RSP, 72) }, offset:AsmAstOperand { operand_type: Unknown })
+    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
+    AllocateStack(64)
 
-    ; [TARGET:STACK] push/mov fun_call argument 6
-    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(2147483648) }, dst:AsmAstOperand { operand_type: Memory(RSP, 68) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [TARGET:STACK] push/mov fun_call argument 7
-    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(2147483648) }, dst:AsmAstOperand { operand_type: Memory(RSP, 64) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [TARGET:STACK] push/mov fun_call argument 8
+    ; [TARGET:STACK] push/mov fun_call argument 11
     Mov(Quadword, src:AsmAstOperand { operand_type: UnsignedImm(0) }, dst:AsmAstOperand { operand_type: Memory(RSP, 56) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [TARGET:STACK] push/mov fun_call argument 9
-    Mov(UnsignedQuadword, src:AsmAstOperand { operand_type: UnsignedImm(0) }, dst:AsmAstOperand { operand_type: Memory(RSP, 48) }, offset:AsmAstOperand { operand_type: Unknown })
 
     ; [TARGET:STACK] push/mov fun_call argument 10 ; Added by FixupVistor - clone 1
     Mov(UnsignedQuadword, src:AsmAstOperand { operand_type: Memory(RBP, -8) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
 
     ; [TARGET:STACK] push/mov fun_call argument 10
-    Mov(UnsignedQuadword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RSP, 40) }, offset:AsmAstOperand { operand_type: Unknown })
+    Mov(UnsignedQuadword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RSP, 48) }, offset:AsmAstOperand { operand_type: Unknown })
 
-    ; [TARGET:STACK] push/mov fun_call argument 11
+    ; [TARGET:STACK] push/mov fun_call argument 9
+    Mov(UnsignedQuadword, src:AsmAstOperand { operand_type: UnsignedImm(0) }, dst:AsmAstOperand { operand_type: Memory(RSP, 40) }, offset:AsmAstOperand { operand_type: Unknown })
+
+    ; [TARGET:STACK] push/mov fun_call argument 8
     Mov(Quadword, src:AsmAstOperand { operand_type: UnsignedImm(0) }, dst:AsmAstOperand { operand_type: Memory(RSP, 32) }, offset:AsmAstOperand { operand_type: Unknown })
+
+    ; [TARGET:STACK] push/mov fun_call argument 7
+    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(2147483648) }, dst:AsmAstOperand { operand_type: Memory(RSP, 28) }, offset:AsmAstOperand { operand_type: Unknown })
+
+    ; [TARGET:STACK] push/mov fun_call argument 6
+    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(2147483648) }, dst:AsmAstOperand { operand_type: Memory(RSP, 24) }, offset:AsmAstOperand { operand_type: Unknown })
+
+    ; [TARGET:STACK] push/mov fun_call argument 5
+    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(2147483648) }, dst:AsmAstOperand { operand_type: Memory(RSP, 20) }, offset:AsmAstOperand { operand_type: Unknown })
+
+    ; [TARGET:STACK] push/mov fun_call argument 4
+    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(2147483648) }, dst:AsmAstOperand { operand_type: Memory(RSP, 16) }, offset:AsmAstOperand { operand_type: Unknown })
+
+
+    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
+    AllocateStack(32)
     FunctionCall(function_identifier:"CreateWindowExW")
-    DeallocateStack(48)
     DeallocateStack(32)
+    DeallocateStack(64)
 
     ; mov EAX into TACKY dst variable Variable(userdef_var.28)
     Mov(Quadword, src:AsmAstOperand { operand_type: Reg(AX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -144) }, offset:AsmAstOperand { operand_type: Unknown })
@@ -165,7 +169,12 @@ Function("main")
 
     ; [TARGET:REGISTER] push/mov fun_call argument 1
     Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(1) }, dst:AsmAstOperand { operand_type: Reg(DX) }, offset:AsmAstOperand { operand_type: Unknown })
+
+
+    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
+    AllocateStack(32)
     FunctionCall(function_identifier:"ShowWindow")
+    DeallocateStack(32)
     Label(value:AsmAstOperand { operand_type: Label("while_452_continue_label") })
 
     ; lea for AddrOf()
@@ -173,10 +182,6 @@ Function("main")
 
     ; addrOf() - step 2 - move from temp reg into dest.
     Mov(Quadword, src:AsmAstOperand { operand_type: Reg(RBX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -216) }, offset:AsmAstOperand { operand_type: Unknown })
-
-
-    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
-    AllocateStack(32)
 
     ; [TARGET:REGISTER] push/mov fun_call argument 0
     Mov(Quadword, src:AsmAstOperand { operand_type: Memory(RBP, -216) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
@@ -191,6 +196,10 @@ Function("main")
 
     ; [TARGET:REGISTER] push/mov fun_call argument 3
     Mov(UnsignedDoubleword, src:AsmAstOperand { operand_type: UnsignedImm(0) }, dst:AsmAstOperand { operand_type: Reg(R9) }, offset:AsmAstOperand { operand_type: Unknown })
+
+
+    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
+    AllocateStack(32)
     FunctionCall(function_identifier:"GetMessageW")
     DeallocateStack(32)
 
@@ -212,7 +221,12 @@ Function("main")
 
     ; [TARGET:REGISTER] push/mov fun_call argument 0
     Mov(Quadword, src:AsmAstOperand { operand_type: Memory(RBP, -228) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
+
+
+    ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
+    AllocateStack(32)
     FunctionCall(function_identifier:"TranslateMessage")
+    DeallocateStack(32)
 
     ; lea for AddrOf()
     Lea(src:AsmAstOperand { operand_type: Memory(RBP, -208) }, dst:AsmAstOperand { operand_type: Reg(RBX) })
@@ -220,12 +234,12 @@ Function("main")
     ; addrOf() - step 2 - move from temp reg into dest.
     Mov(Quadword, src:AsmAstOperand { operand_type: Reg(RBX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -236) }, offset:AsmAstOperand { operand_type: Unknown })
 
+    ; [TARGET:REGISTER] push/mov fun_call argument 0
+    Mov(Quadword, src:AsmAstOperand { operand_type: Memory(RBP, -236) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
+
 
     ; FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI - [AsmAstConversionVisitor::visit_tacky_fun_call_system_v_abi()]
     AllocateStack(32)
-
-    ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Quadword, src:AsmAstOperand { operand_type: Memory(RBP, -236) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
     FunctionCall(function_identifier:"DispatchMessageW")
     DeallocateStack(32)
     Jmp(dst:AsmAstOperand { operand_type: Label("while_452_continue_label") }, src:AsmAstOperand { operand_type: Unknown })
