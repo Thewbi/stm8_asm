@@ -1824,10 +1824,10 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
             ValueElement::Constant(constant_value) => {
 
-                // DEBUG
-                if constant_value == "7" {
-                    println!("[T2IASM] test");
-                }
+                //// DEBUG
+                //if constant_value == "7" {
+                //    println!("[T2IASM] test");
+                //}
 
                 src_data_type = DataType::DataTypeInt;
 
@@ -2678,7 +2678,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         // DESCRIPTION - Nora Sandler, page 195
 
         // DEBUG
-        println!("[T2IASM] function name: '{:?}', ABI: {:?}", tacky_node_fun_call.function_name, abi);
+        if self.debug {
+            println!("[T2IASM] function name: '{:?}', ABI: {:?}",
+                tacky_node_fun_call.function_name, abi);
+        }
 
         // // DEBUG - print type
         // let function_decl_data_type = &ts.get(&tacky_node_fun_call.function_name).unwrap();
@@ -2748,7 +2751,10 @@ impl TackyToIntermediateAsmConversionVisitor {
                 let size = DataType::get_size(&formal_param_data_type, &ts);
 
                 // DEBUG
-                println!("[T2IASM] {}) data_type: {}, data_type_size: {}", i, formal_param_data_type, size);
+                if self.debug {
+                    println!("[T2IASM] {}) data_type: {}, data_type_size: {}",
+                        i, formal_param_data_type, size);
+                }
 
                 match abi {
                     ABI::WINAPI => {
@@ -2776,7 +2782,9 @@ impl TackyToIntermediateAsmConversionVisitor {
         //
 
         // DEBUG
-        println!("[T2IASM] size for parameters on the stack: {}", stack_padding);
+        if self.debug {
+            println!("[T2IASM] size for parameters on the stack: {}", stack_padding);
+        }
 
         let parameter_size = stack_padding;
 
@@ -2863,9 +2871,15 @@ impl TackyToIntermediateAsmConversionVisitor {
                                 operand_type: AsmAstOperandType::Pseudo(String::from("msg_const_val"))
                             };
                     } else {
-                        // println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
+                        // DEBUG
+                        if self.debug {
+                            println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
+                        }
                         let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");
-                        // println!("{}", const_val);
+                        // DEBUG
+                        if self.debug {
+                            println!("{}", const_val);
+                        }
                         mov.src =
                             AsmAstOperand {
                                 operand_type: AsmAstOperandType::UnsignedImm(const_val)
@@ -2911,7 +2925,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         // allocate stack for the parameters which did not fit into the registers
         if stack_padding > 0 {
 
-            println!("[T2IASM] Adding parameter space. {}", stack_padding);
+            // DEBUG
+            if self.debug {
+                println!("[T2IASM] Adding parameter space. {}", stack_padding);
+            }
 
             // ALLOCATE_STACK
             // insert allocate stack instruction - page ???
@@ -2947,7 +2964,10 @@ impl TackyToIntermediateAsmConversionVisitor {
             // revert - push last parameter first
             let param_index: i32 = total_param_count as i32 + (REGISTER_COUNT as i32 - i as i32) - 1;
 
-            println!("[T2IASM] param_index: {}", param_index);
+            // DEBUG
+            if self.debug {
+                println!("[T2IASM] param_index: {}", param_index);
+            }
 
             let mut move_push: AsmAstInstruction = AsmAstInstruction::new();
             move_push.instruction_type = AsmAstInstructionType::Mov;
@@ -2997,7 +3017,10 @@ impl TackyToIntermediateAsmConversionVisitor {
                 operand_type: AsmAstOperandType::Memory(AsmAstReg::RSP, offset)
             };
 
-            println!("[TI2ASM] formal_param_data_type: {:?}", formal_param_data_type);
+            // DEBUG
+            if self.debug {
+                println!("[TI2ASM] formal_param_data_type: {:?}", formal_param_data_type);
+            }
 
             move_push.assembly_type = AsmAstAssemblyType::from_data_type(&formal_param_data_type);
 
@@ -3030,7 +3053,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         // add shadow space
         if abi == ABI::WINAPI {
 
-            println!("[T2IASM] Adding shadow space. {}", WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES);
+            // DEBUG
+            if self.debug {
+                println!("[T2IASM] Adding shadow space. {}", WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES);
+            }
 
             // in the WINAPI ABI, every call needs to have at least 32 byte
             // of shadow / home space before the function is called!
@@ -3067,7 +3093,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         // WINAPI ABI - remove shadow / home space again because it was also added before the call
         if abi == ABI::WINAPI {
 
-            println!("[T2IASM] Removing shadow space. {}", WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES);
+            // DEBUG
+            if self.debug {
+                println!("[T2IASM] Removing shadow space. {}", WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES);
+            }
 
             let mut deallocate_stack: AsmAstInstruction = AsmAstInstruction::new();
             deallocate_stack.instruction_type = AsmAstInstructionType::DeallocateStack;
@@ -3083,7 +3112,10 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         if total_param_count > REGISTER_COUNT {
 
-            println!("[T2IASM] Removing parameter space. {}", stack_padding);
+            // DEBUG
+            if self.debug {
+                println!("[T2IASM] Removing parameter space. {}", stack_padding);
+            }
 
             // println!("[WARNING] [visit_tacky_fun_call_system_v_abi] Fixme! Hardcoded stack size!");
 

@@ -471,7 +471,7 @@ impl TypeCheckingVisitor {
         }
 
         // DEBUG - output LHS type
-        if !self.debug {
+        if self.debug {
             println!("[TCV][AstNodeType::Expression] lhs_data_type: {:?}", lhs_data_type);
         }
 
@@ -634,7 +634,7 @@ impl TypeCheckingVisitor {
         }
 
         // DEBUG
-        if !self.debug {
+        if self.debug {
             println!("[TCV][AstNodeType::Expression] lhs_data_type: {:?}", lhs_data_type);
             println!("[TCV][AstNodeType::Expression] rhs_data_type: {:?}", rhs_data_type);
         }
@@ -1267,20 +1267,20 @@ impl TypeCheckingVisitor {
         //
         //
         {
-            println!("[TCV] {:?}", ast_node);
+            // println!("[TCV] {:?}", ast_node);
 
             if let Some(function_name_id) = ast_node.function_name_ast_node {
 
                 let function_name_node = node_map.get(&function_name_id).unwrap();
 
-                println!("[TCV] {:?}", function_name_node);
+                // println!("[TCV] {:?}", function_name_node);
 
                 // declaration needs a function name
                 assert!(function_name_node.string_val.len() > 0);
 
                 temp_function_name = function_name_node.string_val.clone();
 
-                println!("temp_function_name: {}", temp_function_name);
+                // println!("[TCV] temp_function_name: {}", temp_function_name);
 
                 new_symbol_table_entry.name = temp_function_name.clone();
                 new_symbol_table_entry.initial_name = temp_function_name.clone();
@@ -1877,7 +1877,7 @@ impl TypeCheckingVisitor {
         let function_name = ast_node.string_val.clone();
 
         // DEBUG
-        if !self.debug {
+        if self.debug {
             println!("[TCV::FunctionCall] to function using identifier: {:?}", function_name);
         }
 
@@ -3035,7 +3035,7 @@ impl TypeCheckingVisitor {
             }
 
             AstNodeType::Pointer => {
-                println!("ast_node: {:?}", ast_node);
+                // println!("ast_node: {:?}", ast_node);
                 if let Some(rhs_id) = ast_node.rhs {
                     let rhs_ast_node = node_map.get(&rhs_id).unwrap();
                     let type_as_string = rhs_ast_node.string_val.clone();

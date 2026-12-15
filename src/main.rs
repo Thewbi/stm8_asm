@@ -1193,7 +1193,7 @@ fn main() {
                 size_done = true;
 
                 // DEBUG
-                if !debug {
+                if debug {
                     for i in 0..struct_decl_vector.len() {
                         let ( key, struct_decl_var ) = &mut struct_decl_vector[i];
                         println!("[Main] STRUCT-DECL: '{}'", key);
@@ -1205,7 +1205,7 @@ fn main() {
                     let ( key, struct_decl_var ) = &mut struct_decl_vector[i];
 
                     // DEBUG
-                    if !debug {
+                    if debug {
                         println!("[Main] compute_memory_layout() key: '{}'", key);
                     }
 
@@ -1220,7 +1220,12 @@ fn main() {
                     let size_computed_successfully
                         = struct_decl_var.compute_memory_layout(ts, pragma_pack);
                     if !size_computed_successfully {
-                        println!("[Main] CANNOT compute_memory_layout() yet! key: {}", key);
+
+                        // DEBUG
+                        if debug {
+                            println!("[Main] CANNOT compute_memory_layout() yet! key: {}", key);
+                        }
+
                         // one type's size cannot be compute (nested struct? circular nested structs?)
                         // Try to just keep looping.
                         // One of the next loops will compute the size of the nested struct
@@ -1229,7 +1234,11 @@ fn main() {
                         size_done = false;
                         continue;
                     } else {
-                        println!("[Main] Compute_memory_layout() OK! key: {}", key);
+                        // DEBUG
+                        if debug {
+                            println!("[Main] Compute_memory_layout() OK! key: {}", key);
+                        }
+
                         assert_ne!(struct_decl_var.size, 0);
                     }
 
@@ -1242,7 +1251,10 @@ fn main() {
 
         }
 
-        println!("[Main] compute_memory_layout() done.");
+        // DEBUG
+        if debug {
+            println!("[Main] compute_memory_layout() done.");
+        }
 
         // update the hashmap behind the refcell by just executing
         // a completely new insert which will replace the old entries

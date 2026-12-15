@@ -160,10 +160,10 @@
 //// Constants
 ////
 #define CREATE_NEW          1
-//#define CREATE_ALWAYS       2
-//#define OPEN_EXISTING       3
-//#define OPEN_ALWAYS         4
-//#define TRUNCATE_EXISTING   5
+#define CREATE_ALWAYS       2
+#define OPEN_EXISTING       3
+#define OPEN_ALWAYS         4
+#define TRUNCATE_EXISTING   5
 //
 //#define INVALID_FILE_SIZE ((DWORD)0xFFFFFFFF)
 //#define INVALID_SET_FILE_POINTER ((DWORD)-1)

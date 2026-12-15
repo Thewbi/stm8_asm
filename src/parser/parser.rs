@@ -999,7 +999,9 @@ impl Parser<String> {
                                                 ast_node.line = line;
 
                                                 // https://stackoverflow.com/questions/32381414/converting-a-hexadecimal-string-to-a-decimal-integer
-                                                let value_with_prefix = value.trim_start_matches("0x");
+                                                let mut value_with_prefix = value.trim_start_matches("0x");
+                                                value_with_prefix = value_with_prefix.trim_end_matches("L");
+
                                                 let res = match u64::from_str_radix(&value_with_prefix, 16) {
                                                     Ok(result) => {
                                                         // println!("Ok");
@@ -1018,7 +1020,7 @@ impl Parser<String> {
                                                         }
                                                     }
                                                     Err(e) => {
-                                                        println!("Error: {:?}", e);
+                                                        panic!("[Parser] Error: {:?}", e);
                                                     }
                                                 };
 
@@ -4635,7 +4637,7 @@ impl Parser<String> {
                                                     }
 
                                                     // DEBUG
-                                                    if !debug {
+                                                    if debug {
                                                         if LOWER_CASE_TYPES {
                                                             println!("[Parser] [TYPE-SYSTEM-2] Typedeffing: '{}' -> '{}'",
                                                                 old_type_name.to_lowercase(), new_type_name);
@@ -7484,7 +7486,7 @@ impl Parser<String> {
                                             if self.construct_ast {
 
                                                 // DEBUG
-                                                if !debug {
+                                                if debug {
                                                     self.print_ast_stack(node_map);
                                                 }
 
@@ -7503,19 +7505,17 @@ impl Parser<String> {
                                                     let function_declaration_ast_node = referenced_type_ast_node.clone();
 
                                                     // DEBUG
-                                                    if !debug {
+                                                    if debug {
                                                         self.print_ast_stack(node_map);
                                                     }
 
                                                     referenced_type_ast_node_id = self.ast_stack_pop().unwrap();
 
-                                                    println!("referenced_type_ast_node_id: {}", referenced_type_ast_node_id);
+                                                    // println!("[Parser] referenced_type_ast_node_id: {}", referenced_type_ast_node_id);
 
                                                     referenced_type_ast_node = node_map.get(&referenced_type_ast_node_id).unwrap();
 
-                                                    println!("referenced_type_ast_node: {:?}", &referenced_type_ast_node);
-
-                                                    // referenced_type_ast_node_id = self.ast_stack_pop().unwrap();
+                                                    // println!("[Parser] referenced_type_ast_node: {:?}", &referenced_type_ast_node);
 
                                                     let mut pointer_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                     pointer_ast_node.node_type = AstNodeType::Pointer;
@@ -7543,11 +7543,14 @@ impl Parser<String> {
                                                 }
 
                                                 // DEBUG
-                                                if !debug {
+                                                if debug {
                                                     self.print_ast_stack(node_map);
                                                 }
 
-                                                println!("done");
+                                                // DEBUG
+                                                if debug {
+                                                    println!("[Parser] done");
+                                                }
                                             }
                                         }
 
@@ -7863,7 +7866,9 @@ impl Parser<String> {
                                                 // println!("debug_node_id: {}", debug_node_id);
 
                                                 // DEBUG
-                                                self.print_ast_stack(node_map);
+                                                if debug {
+                                                    self.print_ast_stack(node_map);
+                                                }
 
                                                 let mut function_declaration_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_declaration_ast_node.node_type = AstNodeType::FunctionDeclaration;
@@ -7907,10 +7912,12 @@ impl Parser<String> {
                                                 //
 
                                                 // DEBUG
-                                                self.print_ast_stack(node_map);
+                                                if debug {
+                                                    self.print_ast_stack(node_map);
+                                                }
 
                                                 let identifier_ast_node_id = self.ast_stack_pop().unwrap();
-                                                println!("identifier_ast_node_id: {}", identifier_ast_node_id);
+                                                // println!("identifier_ast_node_id: {}", identifier_ast_node_id);
                                                 function_declaration_ast_node.function_name_ast_node = Some(identifier_ast_node_id);
 
                                                 // Body Block
@@ -9925,7 +9932,9 @@ impl Parser<String> {
                                                 while !done {
 
                                                     // DEBUG
-                                                    self.print_ast_stack(node_map);
+                                                    if debug {
+                                                        self.print_ast_stack(node_map);
+                                                    }
 
                                                     // move all nodes that are currently on the AST stack
                                                     // into the function body
