@@ -21,7 +21,7 @@ If you have free access to the internet, there are better options!
 
 A Win32 API window application:
 
-![win32_api_window](res\images\win32_api_window.png "win32_api_window")
+![win32_api_window](res/images/win32_api_window.png "win32_api_window")
 
 # Disclaimer
 
