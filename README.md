@@ -2,6 +2,27 @@
 
 This is a C compiler written in Rust for the C programming language.
 
+What makes this compiler special is that it uses no dependencies at all!
+The code base uses no crates other than the standard library crates
+that come preinstalled with the rust compiler!
+
+This means that if you have a rust compiler installed, you will be able
+to compile this compiler without the need to download any dependencies!
+
+The advantage is that even if you are locked in behind a company firewall which
+allows github HTTP downloads only and prevents the download of rust dependencies,
+you can download this repository as a zip file from your browser and the github page
+directly. You can then locally compile the code! The result is a C-compiler which
+translate C to assembly! You still need an assembler!
+
+If you have free access to the internet, there are better options!
+
+# Examples
+
+A Win32 API window application:
+
+![win32_api_window](res\images\win32_api_window.png "win32_api_window")
+
 # Disclaimer
 
 ```
