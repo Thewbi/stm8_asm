@@ -31,7 +31,7 @@ use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::c_ast::ast_node::{AstNodeOperatorType, from_data_type_and_operator};
 
 use crate::common::variable_naming_source::VariableNamingSource;
-use crate::common::data_type::DataType::{self, DataTypeUnknown};
+use crate::common::data_type::DataType;
 use crate::common::symbol_table;
 use crate::common::symbol_table::SymbolTable;
 use crate::common::symbol_table::SymbolTableEntry;
@@ -2778,6 +2778,8 @@ impl TackyToIntermediateAsmConversionVisitor {
         // DEBUG
         println!("[T2IASM] size for parameters on the stack: {}", stack_padding);
 
+        let parameter_size = stack_padding;
+
         // [PARAMETER STACK PUSH - STEP 3] - align to a 16 byte border,
         // otherwise on windows WinAPI calls will fail
         if stack_padding % 16 != 0 {
@@ -2883,8 +2885,19 @@ impl TackyToIntermediateAsmConversionVisitor {
                 operand_type: AsmAstOperandType::Reg(REGISTER_ORDER[index].clone())
             };
 
-            let formal_param_data_type = formal_function_parameter_data_types.get(index).unwrap();
-            mov.assembly_type = AsmAstAssemblyType::from_data_type(formal_param_data_type);
+            let mut formal_param_data_type = DataType::DataTypeUnknown;
+            match abi {
+                ABI::WINAPI => {
+                    // WIN ABI on x64, reserves 8 byte no matter the real space requirement!
+                    formal_param_data_type = DataType::DataTypeLong;
+                }
+                _ => {
+                    formal_param_data_type = formal_function_parameter_data_types.get(index).unwrap().clone();
+                }
+            }
+            assert_ne!(formal_param_data_type, DataType::DataTypeUnknown);
+
+            mov.assembly_type = AsmAstAssemblyType::from_data_type(&formal_param_data_type);
 
             assert_ne!(mov.assembly_type, AsmAstAssemblyType::Unknown);
 
@@ -2912,8 +2925,12 @@ impl TackyToIntermediateAsmConversionVisitor {
             asm_ast_function.body.push(Box::new(allocate_stack));
         }
 
+        // offset affects where parameters are placed on the stack
+        // A easier way would be to use push for win32 api ABI because
+        // using push, rsp is managed by the instruction automatically
         let mut offset = 0i32;
-        offset = offset + stack_padding as i32;
+        //offset = offset + stack_padding as i32;
+        offset = offset + parameter_size as i32;
 
         for i in REGISTER_COUNT..total_param_count {
 
@@ -2955,13 +2972,32 @@ impl TackyToIntermediateAsmConversionVisitor {
                 }
             }
 
-            let formal_param_data_type
-                = formal_function_parameter_data_types.get(param_index as usize).unwrap();
+            // let formal_param_data_type
+            //     = formal_function_parameter_data_types.get(param_index as usize).unwrap();
+
+
+            let mut formal_param_data_type = DataType::DataTypeUnknown;
+            match abi {
+                ABI::WINAPI => {
+                    // WIN ABI on x64, reserves 8 byte no matter the real space requirement!
+                    formal_param_data_type = DataType::DataTypeLong;
+                }
+                _ => {
+                    formal_param_data_type = formal_function_parameter_data_types.get(param_index as usize).unwrap().clone();
+                }
+            }
+            assert_ne!(formal_param_data_type, DataType::DataTypeUnknown);
+
+
+
+
             offset = offset - formal_param_data_type.get_size(&ts) as i32;
 
             move_push.dst = AsmAstOperand {
                 operand_type: AsmAstOperandType::Memory(AsmAstReg::RSP, offset)
             };
+
+            println!("[TI2ASM] formal_param_data_type: {:?}", formal_param_data_type);
 
             move_push.assembly_type = AsmAstAssemblyType::from_data_type(&formal_param_data_type);
 
@@ -3012,8 +3048,6 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             asm_ast_function.body.push(Box::new(allocate_stack));
         }
-
-
 
         // emit 'call' instruction
         //
@@ -3066,8 +3100,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                 asm_ast_function.body.push(Box::new(deallocate_stack));
             }
         }
-
-
 
         // TODO retrieve return value - move return value into EAX register which contains
         // the return value in System-V ABI

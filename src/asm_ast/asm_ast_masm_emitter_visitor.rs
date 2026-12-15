@@ -686,6 +686,7 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern getchar: proc\n");
         self.string_buffer.push_str("extern fopen: proc\n");
         self.string_buffer.push_str("extern malloc: proc\n");
+        // self.string_buffer.push_str("extern memset: proc\n");
 
         // WinAPI calls
         // extern GetStdHandle: proc
@@ -712,6 +713,7 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern TranslateMessage:PROC\n");
         self.string_buffer.push_str("extern DispatchMessageW:PROC\n");
         self.string_buffer.push_str("extern GetLastError:PROC\n");
+        self.string_buffer.push_str("extern GetDC:PROC\n");
     }
 
     // non-util, implementation functions

@@ -1343,16 +1343,24 @@ impl TackyVisitor {
             }
 
             match data_type_ast_node.node_type.clone() {
+
                 AstNodeType::DataType => {
                     let return_data_type = DataType::from_str(&data_type_ast_node.string_val).expect("REASON");
                     top_level_function.return_type = Some(return_data_type);
-                },
+                }
+
                 AstNodeType::TypeSpecifier(type_name) => {
                     let ts = self.type_system.borrow_mut();
                     let data_type = ts.get(&type_name).unwrap();
 
                     top_level_function.return_type = Some(data_type.clone());
                 }
+
+                AstNodeType::Pointer => {
+                    let return_data_type = DataType::from_str(&data_type_ast_node.string_val).expect("REASON");
+                    top_level_function.return_type = Some(DataType::DataTypePointer(Box::new(return_data_type)));
+                }
+
                 _ => {
                     panic!();
                 }

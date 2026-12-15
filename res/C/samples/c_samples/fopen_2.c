@@ -1,12 +1,16 @@
 // res\C\samples\c_samples\fopen_2.c
 
-int CreateFileA(char *lpFileName,
-    int dwDesiredAccess,
-    int dwShareMode,
-    int lpSecurityAttributes,
-    int dwCreationDisposition,
-    int dwFlagsAndAttributes,
-    int hTemplateFile);
+#include <windows.h>
+
+//int CreateFileA(char *lpFileName,
+//    int dwDesiredAccess,
+//    int dwShareMode,
+//    int lpSecurityAttributes,
+//    int dwCreationDisposition,
+//    int dwFlagsAndAttributes,
+//    int hTemplateFile);
+//
+//int GetLastError();
 
 int main() {
 
@@ -22,16 +26,22 @@ int main() {
     //  [in, optional] HANDLE                hTemplateFile
     // );
 
-    CreateFileA(
+    int file_handle = CreateFileA(
         //"C:\\Users\\lapto\\source\\repos\\x64_test\\x64\\Debug\\test.txt", // lpFileName
         "C:\\Users\\lapto\\temp\\fopen_2_test.txt",
-        0x10000000, // dwDesiredAccess
+        GENERIC_WRITE, // dwDesiredAccess
         0,          // dwShareMode
         0,          // lpSecurityAttributes
-        0,          // dwCreationDisposition
-        0x80,       // dwFlagsAndAttributes
-        4           // hTemplateFile
+        CREATE_NEW,          // dwCreationDisposition
+        FILE_ATTRIBUTE_NORMAL,       // dwFlagsAndAttributes
+        0           // hTemplateFile
     );
+
+    // INVALID_HANDLE_VALUE 0xFFFF..FF == -1
+    if (file_handle == -1) {
+        print_string("CreateFileA() failed!");
+        return GetLastError();
+    }
 
     return 0;
 }

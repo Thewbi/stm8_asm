@@ -435,10 +435,10 @@ impl TypeCheckingVisitor {
     {
         let mut ast_node = node_map.get(&ast_node_id).unwrap().clone();
 
-        // // DEBUG
-        // if ast_node.id == 241 {
-        //     println!("[TCV] test test");
-        // }
+        // DEBUG
+        if ast_node.id == 29 {
+            println!("[TCV] test test");
+        }
 
         // DEBUG
         if self.debug {
@@ -469,11 +469,13 @@ impl TypeCheckingVisitor {
             // retrieve AST node by id
             left_node = node_map.get(&left_node_id).unwrap().clone();
         }
-        // DEBUG
-        if self.debug {
+
+        // DEBUG - output LHS type
+        if !self.debug {
             println!("[TCV][AstNodeType::Expression] lhs_data_type: {:?}", lhs_data_type);
         }
 
+        // convert string into pointer to char
         if matches!(lhs_data_type, DataTypeString) {
             match expected_return_data_type {
                 DataType::DataTypePointer(referenced_data_type) => {
@@ -623,10 +625,16 @@ impl TypeCheckingVisitor {
                     todo!("[TCV] right_node.node_type: {:?}", right_node.node_type);
                 }
             }
+
+        } else {
+
+            // res\C\samples\c_samples\function_call_8.c
+            rhs_data_type = expected_return_data_type.clone();
+
         }
 
         // DEBUG
-        if self.debug {
+        if !self.debug {
             println!("[TCV][AstNodeType::Expression] lhs_data_type: {:?}", lhs_data_type);
             println!("[TCV][AstNodeType::Expression] rhs_data_type: {:?}", rhs_data_type);
         }
@@ -1255,13 +1263,24 @@ impl TypeCheckingVisitor {
 
         new_symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Function;
 
+        // function name
+        //
+        //
         {
-            // function name
-            //
-            //
+            println!("[TCV] {:?}", ast_node);
+
             if let Some(function_name_id) = ast_node.function_name_ast_node {
+
                 let function_name_node = node_map.get(&function_name_id).unwrap();
+
+                println!("[TCV] {:?}", function_name_node);
+
+                // declaration needs a function name
+                assert!(function_name_node.string_val.len() > 0);
+
                 temp_function_name = function_name_node.string_val.clone();
+
+                println!("temp_function_name: {}", temp_function_name);
 
                 new_symbol_table_entry.name = temp_function_name.clone();
                 new_symbol_table_entry.initial_name = temp_function_name.clone();
@@ -1279,38 +1298,39 @@ impl TypeCheckingVisitor {
                     "GetMessageW" |
                     "DispatchMessageW" |
                     "ShowWindow" |
-                    "TranslateMessage" => {
+                    "TranslateMessage" |
+                    "PostQuitMessage" |
+                    "GetDC" => {
                         new_symbol_table_entry.abi = ABI::WINAPI;
                     }
                     _ => {
+                        /**/
                         // reminder to not forget
-
                         if temp_function_name.ends_with("Ex") {
                             panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
                         }
-
                         if temp_function_name.ends_with("A") {
                             panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
                         }
                         if temp_function_name.ends_with("ExA") {
                             panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
                         }
-
                         if temp_function_name.ends_with("W") {
                             panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
                         }
                         if temp_function_name.ends_with("ExW") {
                             panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
                         }
+
                     }
                 }
             }
         }
 
+        // parameters
+        //
+        //
         {
-            // parameters
-            //
-            //
             temp_parameter_count = ast_node.parameters.len();
             for i in 0..ast_node.parameters.len() {
                 let parameter_ast_node_id = ast_node.parameters[i];
@@ -1360,6 +1380,9 @@ impl TypeCheckingVisitor {
                 AstNodeType::TypeSpecifier(_) => {
                     // OK
                 }
+                AstNodeType::Pointer => {
+                    // OK
+                }
                 _ => {
                     panic!("Need a type!");
                 }
@@ -1372,6 +1395,7 @@ impl TypeCheckingVisitor {
             //     Ok(data_type_result) => data_type_result,
             //     Err(e) => panic!("should be valid DataType: {e}"),
             // };
+
             {
                 let ts = self.type_system.borrow_mut();
                 data_type_as_enum = ts.get(&temp_data_type_as_string).unwrap().clone();
@@ -1391,7 +1415,8 @@ impl TypeCheckingVisitor {
             }
         }
 
-        new_symbol_table_entry.data_type = data_type_as_enum;
+        //new_symbol_table_entry.data_type = data_type_as_enum;
+        new_symbol_table_entry.data_type = return_type.clone();
         new_symbol_table_entry.parameter_count = temp_parameter_count;
 
         // if the function has already been inserted into the symbol table,
@@ -1441,6 +1466,7 @@ impl TypeCheckingVisitor {
             }
 
         } else {
+
             // DEBUG
             if self.debug {
                 println!("[TCV] Inserting function into symbol_table: '{}'.
@@ -1450,8 +1476,10 @@ impl TypeCheckingVisitor {
                 );
             }
 
-            // add identifier and respective entry into symbol table
+            // ASSERT
             assert_ne!(new_symbol_table_entry.data_type, DataType::DataTypeUnknown);
+
+            // add identifier and respective entry into symbol table
             self.symbol_table.borrow_mut().insert(temp_function_name.clone(), new_symbol_table_entry);
         }
 
@@ -1849,7 +1877,7 @@ impl TypeCheckingVisitor {
         let function_name = ast_node.string_val.clone();
 
         // DEBUG
-        if self.debug {
+        if !self.debug {
             println!("[TCV::FunctionCall] to function using identifier: {:?}", function_name);
         }
 
@@ -2131,7 +2159,7 @@ impl TypeCheckingVisitor {
 
                                     match (*inner_data_type, is_character_object) {
 
-                                        ( DataType::DataTypeUnsignedChar | DataType::DataTypeChar, true) => {
+                                        ( DataType::DataTypeUnsignedChar | DataType::DataTypeChar, true ) => {
 
                                             // if the formal parameter is pointer-to-[char]
                                             // and the actual parameter is a string-literal, then
@@ -2275,27 +2303,6 @@ impl TypeCheckingVisitor {
             }
 
             AstNodeType::ConstString => {
-
-                /*
-                // SYMBOL_TABLE_CONST_STRING
-                //
-                let string_val = ast_node.string_val.clone();
-
-                // insert param into the symbol table
-                let mut symbol_table_entry: SymbolTableEntry = SymbolTableEntry::new();
-                symbol_table_entry.name = string_val.clone();
-                symbol_table_entry.initial_name = string_val.clone();
-                symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
-                symbol_table_entry.data_type = DataType::DataTypeString;
-                symbol_table_entry.parameter_count = 0usize;
-                symbol_table_entry.has_body = false;
-                symbol_table_entry.is_array = false;
-                symbol_table_entry.is_pointer = false;
-                symbol_table_entry.string_val = string_val.clone();
-                let mut symbol_table = self.symbol_table.borrow_mut();
-                symbol_table.insert(string_val.clone(), symbol_table_entry);
-                */
-
                 return DataType::DataTypeString;
             }
 
@@ -3028,6 +3035,13 @@ impl TypeCheckingVisitor {
             }
 
             AstNodeType::Pointer => {
+                println!("ast_node: {:?}", ast_node);
+                if let Some(rhs_id) = ast_node.rhs {
+                    let rhs_ast_node = node_map.get(&rhs_id).unwrap();
+                    let type_as_string = rhs_ast_node.string_val.clone();
+                    let inner_data_type = DataType::from_str(&type_as_string).expect("Need a type!");
+                    return DataType::DataTypePointer(Box::new(inner_data_type));
+                }
                 todo!();
             }
 

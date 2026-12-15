@@ -7484,28 +7484,70 @@ impl Parser<String> {
                                             if self.construct_ast {
 
                                                 // DEBUG
-                                                if debug {
+                                                if !debug {
                                                     self.print_ast_stack(node_map);
                                                 }
+
+                                                let mut function_declaration_ast_node_id = 0;
 
                                                 // referenced type
-                                                let referenced_type_ast_node_id = self.ast_stack_pop().unwrap();
-                                                let referenced_type_ast_node = node_map.get(&referenced_type_ast_node_id).unwrap();
+                                                let mut referenced_type_ast_node_id = self.ast_stack_pop().unwrap();
+                                                let mut referenced_type_ast_node = node_map.get(&referenced_type_ast_node_id).unwrap();
 
-                                                let mut pointer_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
-                                                pointer_ast_node.node_type = AstNodeType::Pointer;
-                                                pointer_ast_node.string_val = referenced_type_ast_node.string_val.clone();
-                                                pointer_ast_node.rhs = Some(referenced_type_ast_node.id);
-                                                pointer_ast_node.file = file.clone();
-                                                pointer_ast_node.line = line;
+                                                if referenced_type_ast_node.node_type == AstNodeType::FunctionDeclaration {
 
-                                                self.ast_stack.push(pointer_ast_node.id);
-                                                node_map.insert(pointer_ast_node.id, pointer_ast_node);
+                                                    // res\C\samples\c_samples\function_call_8.c
+                                                    // When the return type of a function is a pointer, the first
+                                                    // node on the ast node stack is a function declaration
+                                                    function_declaration_ast_node_id = referenced_type_ast_node_id.clone();
+                                                    let function_declaration_ast_node = referenced_type_ast_node.clone();
+
+                                                    // DEBUG
+                                                    if !debug {
+                                                        self.print_ast_stack(node_map);
+                                                    }
+
+                                                    referenced_type_ast_node_id = self.ast_stack_pop().unwrap();
+
+                                                    println!("referenced_type_ast_node_id: {}", referenced_type_ast_node_id);
+
+                                                    referenced_type_ast_node = node_map.get(&referenced_type_ast_node_id).unwrap();
+
+                                                    println!("referenced_type_ast_node: {:?}", &referenced_type_ast_node);
+
+                                                    // referenced_type_ast_node_id = self.ast_stack_pop().unwrap();
+
+                                                    let mut pointer_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
+                                                    pointer_ast_node.node_type = AstNodeType::Pointer;
+                                                    pointer_ast_node.string_val = referenced_type_ast_node.string_val.clone();
+                                                    pointer_ast_node.rhs = Some(referenced_type_ast_node.id);
+                                                    pointer_ast_node.file = file.clone();
+                                                    pointer_ast_node.line = line;
+
+                                                    self.ast_stack.push(pointer_ast_node.id);
+                                                    node_map.insert(pointer_ast_node.id, pointer_ast_node);
+
+                                                    self.ast_stack.push(function_declaration_ast_node_id);
+
+                                                } else {
+
+                                                    let mut pointer_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
+                                                    pointer_ast_node.node_type = AstNodeType::Pointer;
+                                                    pointer_ast_node.string_val = referenced_type_ast_node.string_val.clone();
+                                                    pointer_ast_node.rhs = Some(referenced_type_ast_node.id);
+                                                    pointer_ast_node.file = file.clone();
+                                                    pointer_ast_node.line = line;
+
+                                                    self.ast_stack.push(pointer_ast_node.id);
+                                                    node_map.insert(pointer_ast_node.id, pointer_ast_node);
+                                                }
 
                                                 // DEBUG
-                                                if debug {
+                                                if !debug {
                                                     self.print_ast_stack(node_map);
                                                 }
+
+                                                println!("done");
                                             }
                                         }
 
@@ -7820,22 +7862,32 @@ impl Parser<String> {
 
                                                 // println!("debug_node_id: {}", debug_node_id);
 
+                                                // DEBUG
+                                                self.print_ast_stack(node_map);
+
                                                 let mut function_declaration_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_declaration_ast_node.node_type = AstNodeType::FunctionDeclaration;
                                                 function_declaration_ast_node.file = file.clone();
                                                 function_declaration_ast_node.line = line;
 
+                                                // Return type
                                                 //
+                                                //
+
+                                                //let return_type_ast_node_id = self.ast_stack_pop().unwrap();
+
                                                 // Parameter List - arrives in reverse order because of the order in
                                                 // which the AST is processed
                                                 //
+                                                //
 
                                                 if self.parameter_counter > 0 {
-                                                    let mut ps = Vec::new();
+
+                                                    let mut parameters = Vec::new();
                                                     while self.parameter_counter > 0 {
 
                                                         let parameter_ast_node = self.ast_stack_pop().unwrap();
-                                                        ps.push(parameter_ast_node);
+                                                        parameters.push(parameter_ast_node);
 
                                                         // one parameter is processed
                                                         self.parameter_counter = self.parameter_counter - 1;
@@ -7843,20 +7895,24 @@ impl Parser<String> {
 
                                                     // revert because parameters are captured in reverse order
                                                     let mut ps_reverse = Vec::new();
-                                                    for i in 0..ps.len() {
-                                                        ps_reverse.push(ps[ps.len()-i-1]);
+                                                    for i in 0..parameters.len() {
+                                                        ps_reverse.push(parameters[parameters.len()-i-1]);
                                                     }
+
                                                     function_declaration_ast_node.parameters = ps_reverse;
                                                 }
 
-                                                //
                                                 // Function Name
                                                 //
-
-                                                let identifier_ast_node = self.ast_stack_pop().unwrap();
-                                                function_declaration_ast_node.function_name_ast_node = Some(identifier_ast_node);
-
                                                 //
+
+                                                // DEBUG
+                                                self.print_ast_stack(node_map);
+
+                                                let identifier_ast_node_id = self.ast_stack_pop().unwrap();
+                                                println!("identifier_ast_node_id: {}", identifier_ast_node_id);
+                                                function_declaration_ast_node.function_name_ast_node = Some(identifier_ast_node_id);
+
                                                 // Body Block
                                                 //
                                                 // body block does not exist for declarations (without implementation)
@@ -7864,6 +7920,7 @@ impl Parser<String> {
 
                                                 function_declaration_ast_node.lhs = None;
 
+                                                // TODO
                                                 function_declaration_ast_node.set_analyzed_data_type(DataType::from_str("double").unwrap());
 
                                                 self.ast_stack.push(function_declaration_ast_node.id);
@@ -9862,16 +9919,19 @@ impl Parser<String> {
                                                 // function name
                                                 let mut function_name: String = String::new();
 
+                                                // this loop iterates until a AstNodeType::TypeSpecifier or
+                                                // AstNodeType::DataType node is found
                                                 let mut done = false;
                                                 while !done {
 
                                                     // DEBUG
-                                                    //self.print_ast_stack(node_map);
+                                                    self.print_ast_stack(node_map);
 
                                                     // move all nodes that are currently on the AST stack
                                                     // into the function body
                                                     let sub_ast_node_id = self.ast_stack_pop().unwrap();
                                                     let sub_ast_node = node_map.get(&sub_ast_node_id).unwrap();
+
                                                     match sub_ast_node.node_type.clone() {
 
                                                         AstNodeType::BlockItem => {
@@ -9929,6 +9989,36 @@ impl Parser<String> {
                                                             done = true;
                                                         }
 
+                                                        AstNodeType::Pointer => {
+                                                            println!("pointer");
+
+                                                            //
+                                                            // Return Value
+                                                            //
+
+                                                            let mut analyzed_data_type: DataType = DataType::DataTypeUnknown;
+
+                                                            if let Some(rhs_ast_node_id) = sub_ast_node.rhs {
+
+                                                                println!("[Parser] rhs_ast_node_id: {:?}", rhs_ast_node_id);
+
+                                                                let rhs_ast_node = node_map.get(&rhs_ast_node_id).unwrap();
+                                                                println!("[Parser] rhs_ast_node: {:?}", rhs_ast_node);
+                                                                let inner: DataType = DataType::from_str(rhs_ast_node.string_val.as_str()).expect("Need Type");
+                                                                analyzed_data_type = DataType::DataTypePointer(Box::new(inner));
+
+                                                                // return-value data-type of function
+                                                                function_definition_ast_node.rhs = Some(sub_ast_node.id);
+                                                            }
+
+                                                            assert_ne!(analyzed_data_type, DataType::DataTypeUnknown);
+
+                                                            function_definition_ast_node.set_analyzed_data_type(analyzed_data_type);
+
+                                                            // abort the loop here, since the function declaration is complete
+                                                            done = true;
+                                                        }
+
                                                         AstNodeType::Statement => {
                                                             // wrap statement into BlockItem
                                                             let mut block_item_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
@@ -9966,7 +10056,6 @@ impl Parser<String> {
                                                             block_item_ast_node.line = line;
 
                                                             function_definition_ast_node.block_items.push(block_item_ast_node.id);
-                                                            //function_definition_ast_node.block_items.push(sub_ast_node.id);
 
                                                             node_map.insert(block_item_ast_node.id, block_item_ast_node);
                                                         }
@@ -9985,7 +10074,7 @@ impl Parser<String> {
                                                 //
 
                                                 // there should be a non-empty name for the function to call
-                                                // assert!(function_name.len() > 0);
+                                                assert!(function_name.len() > 0);
 
                                                 let mut function_name_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_name_ast_node.string_val = function_name.clone();
