@@ -41,9 +41,11 @@ And the LALR(1) parser used in this document is generally outdated (but works fo
 
 # Testing
 
-The test strategy will take the sample applications one after the other, compile them to assembly using the compiler, use Microsoft MASM to assemble and link.exe to link the code into an executable. The executable is then run and the return value is inspected. If the return value is equal to zero, the test passes for the sample application. This means that for a sample application to be compliant with the testing strategy, a sample application has to return 0 in the success case.
+The test strategy will take the C sample applications one after the other, compile them to assembly using this compiler, use Microsoft MASM to assemble, then use link.exe to link the code into an executable. The executable is then run and the return value is inspected. If the return value is equal to zero, the test passes for the sample application. If the return value is non-null, the test_driver flags the test as faileure. This means that for a sample application to be compliant with the testing strategy, a sample application has to return 0 in the success case and any value other than zero in the failure case.
 
-Make sure the compiler outputs the assembly into the file build/main.asm file because the test_driver.bat file will read the assembly to feed into MASM from build/main.asm. To select the output file, currently the main.rs source code has to be updated.
+First make sure the compiler outputs the assembly into the file build/main.asm file because the test_driver.bat file will read the assembly to feed into MASM from build/main.asm. By default, the compiler will not otuput into build/main.asm but it will output into the .asm file that is part of the Visual Studio solution which is used to test the generated code using MASM.
+
+To select the output file build/main.asm for the test driver, currently the main.rs source code has to be edited! There is no output command line flag yet.
 
 ```
 // use this line for testing with test_driver.bat
@@ -53,9 +55,9 @@ let file = File::create(BASE_PATH.to_owned() + "main.asm").expect("Create file f
 // let file = File::create("C:\\Users\\lapto\\source\\repos\\asm_test\\asm_test\\main.asm").expect("Create file failed!");
 ```
 
-Edit the file test_files.txt and insert all the sample applications that should be tested. Inside the test_files.txt file, the pound sign (#) can be used to comment out lines.
+Edit the file ```test_files.txt``` and insert all the sample applications that should be tested. Add one test application per line. Inside the test_files.txt file, the pound sign (#) can be used to comment out lines.
 
-Open a windows cmd window.
+Open a windows ```cmd``` window.
 
 ```
 Windows-Button + R
@@ -77,7 +79,7 @@ test_driver.bat
 
 The test_driver will run all the sample applications.
 
-If a test succeeds it outputs ```[SUCCESS]``` if they passed the test.
+If a test succeeds it outputs ```[SUCCESS]```.
 
 ```
 [SUCCESS] res\C\samples\c_samples\bool_2.c
@@ -88,6 +90,8 @@ If a test fails ```[FAILURE]``` is printed.
 ```
 [FAILURE] res\C\samples\c_samples\bool_3.c
 ```
+
+The third option is that the parser has a bug and crashes! In that case, no build/main.asm file will be generated for the test case and the test driver fails to run the test.
 
 Once all scripts are done, it outputs a ```[DONE]``` text.
 
