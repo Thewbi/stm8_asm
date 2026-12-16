@@ -2128,7 +2128,7 @@ impl TypeCheckingVisitor {
                         // }
 
                         // DEBUG
-                        if !self.debug {
+                        if self.debug {
                             println!("[TCV] ActualParameter: actual_parameter_datatype: {:?}",
                                 actual_parameter_datatype);
                             println!("[TCV] FormalParameter: formal_parameter_datatype: {:?}",
@@ -2150,7 +2150,7 @@ impl TypeCheckingVisitor {
                                 DataType::DataTypePointer(formal_inner_data_type) => {
 
                                     // DEBUG
-                                    if !self.debug {
+                                    if self.debug {
                                         println!("[TCV] formal_inner_data_type: {:?}", *formal_inner_data_type);
                                         println!("[TCV] actual_parameter_datatype: {:?}", actual_parameter_datatype);
                                     }

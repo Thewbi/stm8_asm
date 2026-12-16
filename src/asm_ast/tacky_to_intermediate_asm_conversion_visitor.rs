@@ -2887,7 +2887,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                             };
                     } else {
                         // DEBUG
-                        if !self.debug {
+                        if self.debug {
                             println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
                         }
                         let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");

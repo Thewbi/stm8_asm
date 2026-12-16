@@ -4301,7 +4301,7 @@ impl Parser<String> {
                                                     let new_type_name = new_type_ast_node.string_val.clone();
 
                                                     // DEBUG
-                                                    if !debug {
+                                                    if debug {
                                                         if LOWER_CASE_TYPES {
                                                             println!("[TYPE-SYSTEM-1] Typedeffing: '{}' -> '{}'", old_type_name.to_lowercase(), new_type_name);
                                                         } else {
@@ -10008,7 +10008,6 @@ impl Parser<String> {
                                                         }
 
                                                         AstNodeType::Pointer => {
-                                                            println!("pointer");
 
                                                             //
                                                             // Return Value
@@ -10017,11 +10016,9 @@ impl Parser<String> {
                                                             let mut analyzed_data_type: DataType = DataType::DataTypeUnknown;
 
                                                             if let Some(rhs_ast_node_id) = sub_ast_node.rhs {
-
-                                                                println!("[Parser] rhs_ast_node_id: {:?}", rhs_ast_node_id);
-
+                                                                // println!("[Parser] rhs_ast_node_id: {:?}", rhs_ast_node_id);
                                                                 let rhs_ast_node = node_map.get(&rhs_ast_node_id).unwrap();
-                                                                println!("[Parser] rhs_ast_node: {:?}", rhs_ast_node);
+                                                                // println!("[Parser] rhs_ast_node: {:?}", rhs_ast_node);
                                                                 let inner: DataType = DataType::from_str(rhs_ast_node.string_val.as_str()).expect("Need Type");
                                                                 analyzed_data_type = DataType::DataTypePointer(Box::new(inner));
 

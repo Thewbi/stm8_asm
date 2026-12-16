@@ -3439,10 +3439,10 @@ impl TackyVisitor {
                 // LHS - src 2
                 if let Some(lhs_id) = ast_node.lhs {
 
-                    // DEBUG
-                    if lhs_id == 46 {
-                        println!("[TackyVisitor] lhs_id: {}", lhs_id);
-                    }
+                    //// DEBUG
+                    //if lhs_id == 46 {
+                    //    println!("[TackyVisitor] lhs_id: {}", lhs_id);
+                    //}
 
                     // ADLON
 

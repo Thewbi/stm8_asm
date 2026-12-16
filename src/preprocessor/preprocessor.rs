@@ -1713,7 +1713,7 @@ impl<'a> Preprocessor<'a> {
                                         preprocessor_pragma_operating_mode = PreprocessorPragmaOperatingMode::Normal;
                                     }
                                     PP_NUMERIC_TOKEN_ID => {
-                                        println!("[Preprocessor] pack-size: {}", token.text);
+                                        // println!("[Preprocessor] pack-size: {}", token.text);
                                         let pack_size = i32::from_str_radix(&token.text, 10).expect("REASON");
                                         if pack_size != 1 {
                                             // it is possible to specify #pragma pack (4) for example!

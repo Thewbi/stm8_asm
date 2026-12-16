@@ -75,6 +75,30 @@ Run the test_driver.bat file.
 test_driver.bat
 ```
 
+The test_driver will run all the sample applications.
+
+If a test succeeds it outputs ```[SUCCESS]``` if they passed the test.
+
+```
+[SUCCESS] res\C\samples\c_samples\bool_2.c
+```
+
+If a test fails ```[FAILURE]``` is printed.
+
+```
+[FAILURE] res\C\samples\c_samples\bool_3.c
+```
+
+Once all scripts are done, it outputs a ```[DONE]``` text.
+
+```
+[SUCCESS] res\C\samples\c_samples\bool_2.c
+[FAILURE] res\C\samples\c_samples\bool_3.c
+[SUCCESS] res\C\samples\c_samples\add_negative_signed_byte_to_int_0.c
+[SUCCESS] res\C\samples\c_samples\add_negative_signed_byte_to_word_0.c
+[SUCCESS] res\C\samples\c_samples\add_negative_signed_short_to_int_0.c
+[DONE]
+```
 
 
 
