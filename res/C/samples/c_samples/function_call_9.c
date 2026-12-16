@@ -1,7 +1,6 @@
 // res\C\samples\c_samples\function_call_9.c
 
 int test_func(int* arr) {
-    //return *arr;
     return arr[0];
 }
 

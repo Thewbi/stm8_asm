@@ -291,7 +291,6 @@ fn define_standard_types(type_system: &mut HashMap::<String, DataType>)
     // long long ???
 
     type_system.insert("float".to_string(), DataType::DataTypeFloat);
-
     type_system.insert("double".to_string(), DataType::DataTypeDouble);
 
     type_system.insert("void".to_string(), DataType::DataTypeVoid);
@@ -326,7 +325,7 @@ fn main() {
                 i = i + 1;
                 // DEBUG
                 if debug {
-                    println!("File: '{}'", args[i]);
+                    println!("InputFile: '{}'", args[i]);
                 }
                 // store the input file
                 command_line_param_input_filename = args[i].clone();
@@ -344,7 +343,6 @@ fn main() {
 
     let mut parse_table = HashMap::<usize, HashMap::<RuleElement<String>, ParseTableCell<usize>>>::new();
 
-    //
     // You only need to generate the LALR_1 parser if you have not done so before
     // or if you have changed the grammar. Otherwise, the application will read the generated
     // parse table and rules from the files parse_table.txt and rule_table.txt
@@ -406,11 +404,11 @@ fn main() {
         let mut first = BTreeMap::<RuleElement::<String>, Vec::<RuleElement::<String>>>::new();
         compute_first_original(&grammar_rules, &nullable, &mut first);
 
-        // if debug {
+        if !debug {
             println!(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
             println!("LALR(1) generation channel algorithm starts                                      ");
             println!(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
-        // }
+        }
 
         let mut rule_ids = Vec::<usize>::new();
         let mut rule_id_to_state_id_map = HashMap::<usize, usize>::new();
@@ -424,11 +422,11 @@ fn main() {
             &first,
             &nullable);
 
-        // if debug {
+        if !debug {
             println!(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
             println!("LALR(1) generation channel algorithm starts done.                                ");
             println!(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
-        // }
+        }
 
         //
         // Propagation Cycles
@@ -1698,16 +1696,21 @@ fn main() {
                     asm_ast_emitter_visitor.visit_imports();
                     asm_ast_emitter_visitor.visit_data_section(&mut tacky_to_intermediate_asm_conversion_visitor.data_section);
                     asm_ast_emitter_visitor.visit_asm_ast_program(&mut tacky_to_intermediate_asm_conversion_visitor.asm_ast_program);
+
                     // println!("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");
                     // println!("Use MASM from within Visual Studio (Community Edition)");
                     // println!("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");
 
                     // 1. Create or overwrite the file
                     // let file = File::create("main.asm").expect("Create file failed!");
-                    //let file = File::create("C:\\Users\\U5353\\source\\repos\\test_1\\test_1\\main.asm").expect("Create file failed!");
-                    //let file = File::create("C:\\Users\\U5353\\source\\repos\\x64_test\\main.asm").expect("Create file failed!");
-                    let file = File::create("C:\\Users\\lapto\\source\\repos\\asm_test\\asm_test\\main.asm").expect("Create file failed!");
-                    // let file = File::create(BASE_PATH.to_owned() + "main.asm").expect("Create file failed!");
+                    // let file = File::create("C:\\Users\\U5353\\source\\repos\\test_1\\test_1\\main.asm").expect("Create file failed!");
+                    // let file = File::create("C:\\Users\\U5353\\source\\repos\\x64_test\\main.asm").expect("Create file failed!");
+
+                    // use this line for testing with test_driver.bat
+                    let file = File::create(BASE_PATH.to_owned() + "main.asm").expect("Create file failed!");
+
+                    // write into the MSVC solution folder
+                    // let file = File::create("C:\\Users\\lapto\\source\\repos\\asm_test\\asm_test\\main.asm").expect("Create file failed!");
 
                     // 2. Wrap the file in a BufWriter
                     let mut writer = BufWriter::new(file);
@@ -1763,7 +1766,6 @@ fn main() {
     // };
     // println!("{:?}", output);
 
-
     // let output = if cfg!(target_os = "windows") {
     //     Command::new("cmd")
     //         .args(&["/C", "ml64.exe /c main.asm"])
@@ -1773,8 +1775,6 @@ fn main() {
     //     panic!("Operating System not supported yet! :(");
     // };
     // println!("{:?}", output);
-
-
 
     // let output = if cfg!(target_os = "windows") {
     //     Command::new("cmd")

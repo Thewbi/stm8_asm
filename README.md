@@ -39,56 +39,45 @@ If you do not know about automata, please first consult the internet or the anal
 And the LALR(1) parser used in this document is generally outdated (but works for the grammar used). Maybe you want to look into other types of parsers.
 
 
+# Testing
 
+The test strategy will take the sample applications one after the other, compile them to assembly using the compiler, use Microsoft MASM to assemble and link.exe to link the code into an executable. The executable is then run and the return value is inspected. If the return value is equal to zero, the test passes for the sample application. This means that for a sample application to be compliant with the testing strategy, a sample application has to return 0 in the success case.
 
-# TODO
-
-Why does the symbol_table in type_checking_visitor need to be used via borrow_mut() instead of just borrow()?
-
-# Current Problems
-
-## The address / pointer size problem
-
-For this code:
+Make sure the compiler outputs the assembly into the file build/main.asm file because the test_driver.bat file will read the assembly to feed into MASM from build/main.asm. To select the output file, currently the main.rs source code has to be updated.
 
 ```
-int main() {
-    int my_array[3] = {1, 2, 3};
-    int *my_pointer = my_array;
-    //long *my_pointer = my_array;
-    return *my_pointer;
-}
+// use this line for testing with test_driver.bat
+let file = File::create(BASE_PATH.to_owned() + "main.asm").expect("Create file failed!");
+
+// write into the MSVC solution folder
+// let file = File::create("C:\\Users\\lapto\\source\\repos\\asm_test\\asm_test\\main.asm").expect("Create file failed!");
 ```
 
-for the second line in the main() function's body, when using the pointer-to-int datatype
-instead of the pointer-to-long datatype for the pointer, the datatype int
-is used as the AST node "int" is processed. For int a int-data type is inserted into the symbol_table_entry (and hence into the symbol table) by the type checking visitor as it directly
-looks at the AST node that carries the type.
+Edit the file test_files.txt and insert all the sample applications that should be tested. Inside the test_files.txt file, the pound sign (#) can be used to comment out lines.
 
-This is correct but then on the stack, a pseudo variable is created and the stack offset for
-that variable is determined or choosen to be 4 byte as the data type is pointer-to-int.
-This is not correct! Instead, as the variable is pointer-to-int, the value of that variable needs
-to be a 64-bit address and the stack-offset 8 has to be used since it takes 8 byte to store the
-64 bit address on the stack.
+Open a windows cmd window.
 
-This means that the code currently for pointers has a mis-match between the data type that the pointer
-points to and the pointer-type itself. For pointer-to-int the mismatch is 4 to 8 byte.
-4 Byte for the value pointed to and 8 byte for the pointer itself which is a 64-bit value.
+```
+Windows-Button + R
+cmd
+Enter
+```
 
-The code for pointer-to-int currently is broken! It shows when running the code in Visual Studio (MASM).
-A wrong memory location is dereferenced by the code and a random value is returned instead of the
-value of the first element in the array.
+Change into the project folder.
 
-Changing the code so that line two in the example file's main function's body is pointer-to-long
-fixes the code/emitted result code!
-Now the mismatch is gone. The data type the pointer points to is 64 bit and the pointer-to-long itself
-is also a 64-bit address. Now, on the stack, 8 bytes are reserved for the pointer and the address
-is handled correctly. The dereference now returns the value of the first array element to which the
-pointer points.
+```
+cd C:\Users\lapto\dev\rust\stm8_asm
+```
 
-The solution is ??? I am not sure. The symbol table entry needs to be pointer-to-xyz! Then the
-stack offset value for pointers needs to always return 64 bit (8 byte) for pointers no matter to
-which type the point to!
+Run the test_driver.bat file.
+
+```
+test_driver.bat
+```
+
+
+
+
 
 
 
@@ -2264,3 +2253,54 @@ let mut bl2 = memory_blocks.get_mut(&0x8000).unwrap();
 
 println!("bl2 {:?}", bl2);
 ```
+
+
+
+# TODO
+
+Why does the symbol_table in type_checking_visitor need to be used via borrow_mut() instead of just borrow()?
+
+# Current Problems
+
+## The address / pointer size problem
+
+For this code:
+
+```
+int main() {
+    int my_array[3] = {1, 2, 3};
+    int *my_pointer = my_array;
+    //long *my_pointer = my_array;
+    return *my_pointer;
+}
+```
+
+for the second line in the main() function's body, when using the pointer-to-int datatype
+instead of the pointer-to-long datatype for the pointer, the datatype int
+is used as the AST node "int" is processed. For int a int-data type is inserted into the symbol_table_entry (and hence into the symbol table) by the type checking visitor as it directly
+looks at the AST node that carries the type.
+
+This is correct but then on the stack, a pseudo variable is created and the stack offset for
+that variable is determined or choosen to be 4 byte as the data type is pointer-to-int.
+This is not correct! Instead, as the variable is pointer-to-int, the value of that variable needs
+to be a 64-bit address and the stack-offset 8 has to be used since it takes 8 byte to store the
+64 bit address on the stack.
+
+This means that the code currently for pointers has a mis-match between the data type that the pointer
+points to and the pointer-type itself. For pointer-to-int the mismatch is 4 to 8 byte.
+4 Byte for the value pointed to and 8 byte for the pointer itself which is a 64-bit value.
+
+The code for pointer-to-int currently is broken! It shows when running the code in Visual Studio (MASM).
+A wrong memory location is dereferenced by the code and a random value is returned instead of the
+value of the first element in the array.
+
+Changing the code so that line two in the example file's main function's body is pointer-to-long
+fixes the code/emitted result code!
+Now the mismatch is gone. The data type the pointer points to is 64 bit and the pointer-to-long itself
+is also a 64-bit address. Now, on the stack, 8 bytes are reserved for the pointer and the address
+is handled correctly. The dereference now returns the value of the first array element to which the
+pointer points.
+
+The solution is ??? I am not sure. The symbol table entry needs to be pointer-to-xyz! Then the
+stack offset value for pointers needs to always return 64 bit (8 byte) for pointers no matter to
+which type the point to!

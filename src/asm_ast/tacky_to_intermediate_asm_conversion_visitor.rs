@@ -879,7 +879,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         let offset_register_dword = AsmAstReg::R10D;
         let offset_register_qword = AsmAstReg::R10;
 
-        //
         // clear rax -- xor rax, rax
         //
 
@@ -1031,7 +1030,13 @@ impl TackyToIntermediateAsmConversionVisitor {
             mov_1_2.instruction_type = AsmAstInstructionType::Mov;
             mov_1_2.assembly_type = AsmAstAssemblyType::from_data_type(&element_data_type, &self.type_system.borrow_mut());
             mov_1_2.comment = String::from(format!("    ; [visit_tacky_subscript_src() - Subscript 2] mov_1_2 dereference pointer").to_string());
-            mov_1_2.src = AsmAstOperand { operand_type: AsmAstOperandType::BaseRegWithOffsetAndSize(AsmAstReg::RBX, AsmAstReg::RAX, element_data_type.get_size(&self.type_system.borrow()) as i32) };
+            mov_1_2.src = AsmAstOperand {
+                operand_type: AsmAstOperandType::BaseRegWithOffsetAndSize(
+                    AsmAstReg::RBX,
+                    //AsmAstReg::RAX,
+                    offset_register_qword,
+                    element_data_type.get_size(&self.type_system.borrow()) as i32)
+            };
             mov_1_2.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::RAX) };
             assert_ne!(mov_1_2.assembly_type, AsmAstAssemblyType::Unknown);
             asm_ast_function.body.push(Box::new(mov_1_2));

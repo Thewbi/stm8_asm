@@ -1972,14 +1972,15 @@ impl TypeCheckingVisitor {
                         let actual_parameter_ast_node_id = &ast_node.parameters[param_count-1-i];
                         let actual_parameter_ast_node = node_map.get(actual_parameter_ast_node_id).unwrap().clone();
 
-                        // DEBUG
+                        // DEBUG - output actual parameter AST node
                         if self.debug {
                             println!("[TCV] actual_parameter_ast_node: {:?}", actual_parameter_ast_node);
-                            println!("[TCV] ActualParameter: actual_parameter_datatype: {:?}", actual_parameter_ast_node.node_type);
-                            println!("[TCV] ActualParameter: ARGUMENT {}): node_id: {:?}, ast_node: {:?}",
-                                i, actual_parameter_ast_node_id, actual_parameter_ast_node);
+                            //println!("[TCV] ActualParameter: actual_parameter_datatype: {:?}", actual_parameter_ast_node.node_type);
+                            //println!("[TCV] ActualParameter: ARGUMENT {}): node_id: {:?}, ast_node: {:?}",
+                            //    i, actual_parameter_ast_node_id, actual_parameter_ast_node);
                         }
 
+                        // determine data type of actual parameter
                         let mut actual_parameter_datatype = DataType::DataTypeUnknown;
                         match actual_parameter_ast_node.node_type {
                             AstNodeType::ConstChar => {
@@ -2046,10 +2047,11 @@ impl TypeCheckingVisitor {
                             println!("[TCV] actual_parameter_datatype: {}", actual_parameter_datatype);
                         }
 
+                        // ASSERT that a data type is found
                         assert_ne!(actual_parameter_datatype, DataType::DataTypeUnknown,
                             "Need data type!");
 
-                        // formal parameter
+                        // formal parameter - identify formal parameter data type
                         //
                         //
                         let formal_parameter_datatype =
@@ -2057,11 +2059,13 @@ impl TypeCheckingVisitor {
 
                         // DEBUG
                         if self.debug {
-                            println!("[TCV] FormalParameter: formal_parameter_datatype: {}",
+                            println!("[TCV] formal_parameter_datatype: {}",
                                 formal_parameter_datatype);
                         }
 
-                        assert_ne!(formal_parameter_datatype, DataType::DataTypeUnknown, "Need data type!");
+                        // ASSERT that a data type is found
+                        assert_ne!(formal_parameter_datatype, DataType::DataTypeUnknown,
+                            "Need data type!");
 
                         // ignore non-consequential type differences and make
                         // types the same implicitly!
@@ -2124,13 +2128,11 @@ impl TypeCheckingVisitor {
                         // }
 
                         // DEBUG
-                        if self.debug {
-                            println!("[TCV] ActualParameter: actual_parameter_datatype: {:?}", actual_parameter_datatype);
-                        }
-
-                        // DEBUG
-                        if self.debug {
-                            println!("[TCV] formal_parameter_datatype: formal_parameter_datatype: {:?}", formal_parameter_datatype);
+                        if !self.debug {
+                            println!("[TCV] ActualParameter: actual_parameter_datatype: {:?}",
+                                actual_parameter_datatype);
+                            println!("[TCV] FormalParameter: formal_parameter_datatype: {:?}",
+                                formal_parameter_datatype);
                         }
 
                         let mut both_are_pointers: bool = false;
@@ -2139,21 +2141,22 @@ impl TypeCheckingVisitor {
                             both_are_pointers = true;
                         }
 
-                        // add cast or addr of operator
+                        // add cast or addrOf-operator
                         if !both_are_pointers && actual_parameter_datatype != formal_parameter_datatype {
 
-                            // check if actual_parameter_datatype is a pointer
+                            // check if formal_parameter_datatype is a pointer
                             match formal_parameter_datatype {
 
-                                DataType::DataTypePointer(inner_data_type) => {
+                                DataType::DataTypePointer(formal_inner_data_type) => {
 
                                     // DEBUG
-                                    if self.debug {
-                                        println!("[TCV] inner_data_type: {:?}", *inner_data_type);
+                                    if !self.debug {
+                                        println!("[TCV] formal_inner_data_type: {:?}", *formal_inner_data_type);
                                         println!("[TCV] actual_parameter_datatype: {:?}", actual_parameter_datatype);
                                     }
 
                                     let mut is_character_object = false;
+                                    let mut is_array = false;
                                     match actual_parameter_datatype {
                                         DataType::DataTypeString => {
                                             is_character_object = true;
@@ -2162,13 +2165,14 @@ impl TypeCheckingVisitor {
                                             if *inner_type == DataType::DataTypeChar || *inner_type == DataType::DataTypeUnsignedChar {
                                                 is_character_object = true;
                                             }
+                                            is_array = true;
                                         }
                                         _ => {
 
                                         }
                                     }
 
-                                    match (*inner_data_type, is_character_object) {
+                                    match (*formal_inner_data_type, is_character_object) {
 
                                         ( DataType::DataTypeUnsignedChar | DataType::DataTypeChar, true ) => {
 
@@ -2234,7 +2238,35 @@ impl TypeCheckingVisitor {
 
                                          }
                                          _ => {
+                                            if is_array {
 
+                                                // formal parameter is pointer and actual parameter is an array
+
+                                                // In C it is valid to put an array identifier into a formal parameter
+                                                // of type pointer because an array is auto-converted into it's address.
+                                                //
+                                                // In order to convert an array into it's address, an AddrOf node is
+                                                // inserted which is then converted into a LEA (load effective address)
+                                                // instruction for retrieving the address of the array
+
+                                                let addr_of_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
+                                                let mut addr_of_ast_node = AstNode::new(addr_of_ast_node_id);
+                                                addr_of_ast_node.node_type = AstNodeType::Expression;
+                                                addr_of_ast_node.operator_type = AstNodeOperatorType::AddrOf;
+                                                addr_of_ast_node.string_val = String::from("msg_const_val");
+                                                addr_of_ast_node.string_val.push_str("_");
+                                                addr_of_ast_node.string_val.push_str(&addr_of_ast_node_id.to_string());
+                                                addr_of_ast_node.lhs = Some(*actual_parameter_ast_node_id);
+                                                addr_of_ast_node.rhs = Some(*actual_parameter_ast_node_id);
+                                                node_map.insert(addr_of_ast_node.id, addr_of_ast_node);
+
+                                                self.visit(addr_of_ast_node_id, node_map, expected_return_data_type);
+
+                                                // replace parameter
+                                                ast_node.parameters[param_count-1-i] = addr_of_ast_node_id;
+
+                                                // panic!();
+                                            }
                                          }
                                      }
                                 }
