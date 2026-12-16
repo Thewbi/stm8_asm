@@ -926,6 +926,7 @@ fn main() {
     let type_system_rc_3 = type_system_rc_1.clone(); // AsmAstFixupVisitor
     let type_system_rc_4 = type_system_rc_1.clone(); // computing layouts of structs
     let type_system_rc_5 = type_system_rc_1.clone(); // for TackyToIntermediateAsmConversionVisitor
+    let type_system_rc_6 = type_system_rc_1.clone(); // for TackyToIntermediateAsmConversionVisitor
     let type_system_rc_99 = type_system_rc_1.clone(); // debug output
 
     // Convert symbol table into cell ref
@@ -1635,8 +1636,10 @@ fn main() {
 
                 // print the asm_ast.intasm ast file to disk which contains
                 // intermediate assembly for debugging
-                print_intermediate_asm_ast_program(&tacky_to_intermediate_asm_conversion_visitor.asm_ast_program,
-                    &mut string_buffer, indent);
+                print_intermediate_asm_ast_program(
+                    &tacky_to_intermediate_asm_conversion_visitor.asm_ast_program,
+                    &mut string_buffer,
+                    indent);
 
                 // 1. Create or overwrite the file
                 // extension intasm == intermediate assembler code
@@ -1689,7 +1692,7 @@ fn main() {
                     }
 
                     // println!("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");
-                    let mut asm_ast_emitter_visitor = AsmAstMasmEmitterVisitor::new();
+                    let mut asm_ast_emitter_visitor = AsmAstMasmEmitterVisitor::new(type_system_rc_6);
                     asm_ast_emitter_visitor.stack_offset_map = stack_offset_map;
                     asm_ast_emitter_visitor.print_to_console = false;
                     asm_ast_emitter_visitor.visit_imports();

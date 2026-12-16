@@ -1798,7 +1798,8 @@ impl TackyVisitor {
                             AstNodeType::ConstString |
                             AstNodeType::ConstInt |
                             AstNodeType::ConstLong |
-                            AstNodeType::ConstUInt => {
+                            AstNodeType::ConstUInt |
+                            AstNodeType::ConstDouble => {
                                 // push a parameter into the function so that the
                                 // code for moving data into the registers or stack values
                                 // is generated
@@ -4289,8 +4290,12 @@ impl TackyVisitor {
             AstNodeType::Identifier => {
                 subscript_instruction.index = ValueElement::Variable(lhs_rhs_node.string_val.clone());
             }
+            AstNodeType::Binary => {
+                println!("[TackyVisitor] lhs_rhs_node: {:?}, dst_name: {}", lhs_rhs_node, dst_name);
+                subscript_instruction.index = ValueElement::Variable(dst_name.clone());
+            }
             _ => {
-                panic!("");
+                panic!("lhs_rhs_node.node_type: {:?}", lhs_rhs_node.node_type);
             }
         }
 

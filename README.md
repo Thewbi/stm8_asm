@@ -9,7 +9,7 @@ that come preinstalled with the rust compiler!
 This means that if you have a rust compiler installed, you will be able
 to compile this compiler without the need to download any dependencies!
 
-The advantage is that even if you are locked in behind a company firewall which
+The advantage is that even if you are locked away behind a company firewall which
 allows github HTTP downloads only and prevents the download of rust dependencies,
 you can download this repository as a zip file from your browser and the github page
 directly. You can then locally compile the code! The result is a C-compiler which

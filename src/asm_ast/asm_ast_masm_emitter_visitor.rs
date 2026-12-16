@@ -1,4 +1,6 @@
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use crate::asm_ast::asm_ast::AsmAstReg::EAX;
 use crate::asm_ast::asm_ast::AsmAstAssemblyType;
@@ -51,25 +53,27 @@ pub struct AsmAstMasmEmitterVisitor {
     pub string_buffer: String,
     pub stack_offset_map: HashMap::<String, i32>,
     pub print_to_console: bool,
+    type_system: Rc<RefCell<HashMap::<String, DataType>>>,
 
     debug: bool,
 }
 
 impl AsmAstMasmEmitterVisitor {
 
-    pub fn new() -> AsmAstMasmEmitterVisitor {
+    pub fn new(type_system_param: Rc<RefCell<HashMap::<String, DataType>>>) -> AsmAstMasmEmitterVisitor {
         AsmAstMasmEmitterVisitor {
             stack_size: 0,
             string_buffer: String::from(""),
             stack_offset_map: HashMap::<String, i32>::new(),
             print_to_console: false,
+            type_system: type_system_param,
 
             debug: false,
         }
     }
 
-    //
     // util
+    //
     //
 
     pub fn add_stack_variable(&self,
@@ -343,7 +347,7 @@ impl AsmAstMasmEmitterVisitor {
         register: &AsmAstReg) -> String
     {
         match data_type_size {
-            AsmAstAssemblyType::Byte => {
+            AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -360,7 +364,7 @@ impl AsmAstMasmEmitterVisitor {
                     format!("byte ptr [{}{}+{}]", register.to_string(), stack_val, offset)
                 }
             }
-            AsmAstAssemblyType::Word => {
+            AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -665,6 +669,9 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("includelib kernel32.lib\n");
         self.string_buffer.push_str("includelib user32.lib\n");
         self.string_buffer.push_str("includelib ucrt.lib\n");
+        self.string_buffer.push_str("includelib vcruntime.lib\n"); // needed for memset! AI told me! I do not know why this is required!
+        self.string_buffer.push_str("includelib opengl32.lib\n");
+        self.string_buffer.push_str("includelib Glu32.lib\n");
 
         // extern functions to call
         //
@@ -686,7 +693,7 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern getchar: proc\n");
         self.string_buffer.push_str("extern fopen: proc\n");
         self.string_buffer.push_str("extern malloc: proc\n");
-        // self.string_buffer.push_str("extern memset: proc\n");
+        self.string_buffer.push_str("extern memset: proc\n");
 
         // WinAPI calls
         // extern GetStdHandle: proc
@@ -703,8 +710,10 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern LoadIconW:PROC\n");
         self.string_buffer.push_str("extern RegisterClassExW:PROC\n");
         // self.string_buffer.push_str("extern RegisterClassW:PROC\n");
+        self.string_buffer.push_str("extern UnregisterClassW:PROC\n");
         // self.string_buffer.push_str("extern CreateWindowEx:PROC\n");
         self.string_buffer.push_str("extern CreateWindowExW:PROC\n");
+        self.string_buffer.push_str("extern DestroyWindow:PROC\n");
         self.string_buffer.push_str("extern ShowWindow:PROC\n");
         self.string_buffer.push_str("extern UpdateWindow:PROC\n");
         self.string_buffer.push_str("extern DefWindowProcW:PROC\n");
@@ -714,6 +723,23 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern DispatchMessageW:PROC\n");
         self.string_buffer.push_str("extern GetLastError:PROC\n");
         self.string_buffer.push_str("extern GetDC:PROC\n");
+        self.string_buffer.push_str("extern ReleaseDC:PROC\n");
+
+        // Win32 GDI
+        self.string_buffer.push_str("extern ChoosePixelFormat:PROC\n");
+        self.string_buffer.push_str("extern SetPixelFormat:PROC\n");
+
+        // wgl
+        self.string_buffer.push_str("extern wglCreateContext:PROC\n");
+        self.string_buffer.push_str("extern wglMakeCurrent:PROC\n");
+
+        // gl
+        self.string_buffer.push_str("extern glViewport:PROC\n");
+        self.string_buffer.push_str("extern glMatrixMode:PROC\n");
+        self.string_buffer.push_str("extern glLoadIdentity:PROC\n");
+
+        // glu
+        self.string_buffer.push_str("extern gluPerspective:PROC\n");
     }
 
     // non-util, implementation functions
@@ -809,10 +835,10 @@ impl AsmAstMasmEmitterVisitor {
             }
         }
 
-        // for testing Win32 API windows
-        self.string_buffer.push_str("; UTF-16LE Unicode string (\"MyClass\" + null terminator)\n");
-        self.string_buffer.push_str("align 2 ; needs to be 2 byte aligned otherwise windows functions fail\n");
-        self.string_buffer.push_str("szClassName dw 'M','y','C','l','a','s','s', 0\n");
+        //// for testing Win32 API windows
+        //self.string_buffer.push_str("; UTF-16LE Unicode string (\"MyClass\" + null terminator)\n");
+        //self.string_buffer.push_str("align 2 ; needs to be 2 byte aligned otherwise windows functions fail\n");
+        //self.string_buffer.push_str("szClassName dw 'M','y','C','l','a','s','s', 0\n");
     }
 
     pub fn visit_asm_ast_program(&mut self, asm_ast_program: &mut AsmAstProgram) {
@@ -835,10 +861,8 @@ impl AsmAstMasmEmitterVisitor {
             self.string_buffer.push_str("    .stack 4096\n");
         }
 
-
-
-        //
         // code segment 64_BIT 64-BIT
+        //
         //
 
         // println!("    .code");
@@ -1055,18 +1079,27 @@ impl AsmAstMasmEmitterVisitor {
 
                 assert_ne!(asm_ast_instruction.assembly_type, AsmAstAssemblyType::Unknown);
 
+                let dest_assembly_type: AsmAstAssemblyType;
+                let src_assembly_type: AsmAstAssemblyType;
+
+                {
+                    let st = self.type_system.borrow_mut();
+                    dest_assembly_type = AsmAstAssemblyType::from_data_type(&asm_ast_instruction.dst_data_type, &st);
+                    src_assembly_type = AsmAstAssemblyType::from_data_type(&asm_ast_instruction.src_data_type, &st);
+                }
+
                 // statement
                 self.string_buffer.push_str("    movsx ");
                 self.emit_asm_ast_operand(
                     &asm_ast_instruction.dst,
                     &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                    &AsmAstAssemblyType::from_data_type(&asm_ast_instruction.dst_data_type)
+                    &dest_assembly_type
                 );
                 self.string_buffer.push_str(", ");
                 self.emit_asm_ast_operand(
                     &asm_ast_instruction.src,
                     &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                    &AsmAstAssemblyType::from_data_type(&asm_ast_instruction.src_data_type)
+                    &src_assembly_type
                 );
 
                 // comment

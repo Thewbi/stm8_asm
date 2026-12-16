@@ -2450,7 +2450,16 @@ impl Parser<String> {
                                                 let mut cast_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 cast_ast_node.node_type = AstNodeType::Expression;
                                                 cast_ast_node.operator_type = AstNodeOperatorType::Cast;
-                                                cast_ast_node.set_analyzed_data_type(DataType::from_str(&type_ast_node.string_val).unwrap());
+
+                                                let type_name = type_ast_node.string_val.clone();
+
+                                                let ts = self.type_system.borrow_mut();
+                                                let found_data_type: DataType = ts.get(&type_name).unwrap().clone();
+                                                // println!("[Parser] found_data_type: {:?}", found_data_type);
+
+                                                //cast_ast_node.set_analyzed_data_type(DataType::from_str(&type_name).unwrap());
+                                                cast_ast_node.set_analyzed_data_type(found_data_type);
+
                                                 cast_ast_node.lhs = Some(type_ast_node_id);
                                                 cast_ast_node.rhs = Some(expression_ast_node);
                                                 cast_ast_node.data_type = Some(data_type_ast_node.id);

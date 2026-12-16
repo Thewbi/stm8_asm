@@ -1,5 +1,7 @@
+use std::collections::HashMap;
 use std::fmt;
 use std::fmt::Display;
+use std::str::FromStr;
 
 use crate::common::data_type;
 use crate::tacky::tacky::ValueElement;
@@ -60,7 +62,11 @@ pub enum AsmAstAssemblyType {
 }
 
 impl AsmAstAssemblyType {
-    pub fn from_data_type(data_type: &DataType) -> AsmAstAssemblyType
+
+    /// usage example:
+    ///
+    /// from_data_type(data_type, &self.type_system.borrow_mut()),
+    pub fn from_data_type(data_type: &DataType, type_system: &HashMap::<String, DataType>) -> AsmAstAssemblyType
     {
         match data_type {
 
@@ -116,6 +122,12 @@ impl AsmAstAssemblyType {
             DataType::DataTypeBool => {
                 AsmAstAssemblyType::Byte // byte, 8 bit
             }
+
+            DataType::DataTypeTypedeffed(target_data_type_as_string) => {
+                let target_data_type = type_system.get(target_data_type_as_string).unwrap();
+                AsmAstAssemblyType::from_data_type(&target_data_type, type_system)
+            }
+
             _ => {
                 unimplemented!("No implementation for {}", data_type);
             }

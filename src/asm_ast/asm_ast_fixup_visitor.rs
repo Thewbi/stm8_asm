@@ -859,8 +859,7 @@ impl AsmAstFixupVisitor {
                     let mut mov_asm_ast_instruction: AsmAstInstruction = AsmAstInstruction::new();
                     // println!("test: {}", mov_asm_ast_instruction.id);
                     mov_asm_ast_instruction.instruction_type = AsmAstInstructionType::Mov;
-                    // mov_asm_ast_instruction.assembly_type = AsmAstAssemblyType::Word;
-                    mov_asm_ast_instruction.assembly_type = AsmAstAssemblyType::from_data_type(&dst_dt);
+                    mov_asm_ast_instruction.assembly_type = AsmAstAssemblyType::from_data_type(&dst_dt, &self.type_system.borrow_mut());
                     mov_asm_ast_instruction.comment = String::from(format!("69420 MOVSX mov id = {}", mov_asm_ast_instruction.id).as_str());
                     mov_asm_ast_instruction.src = asm_ast_operand.clone();
                     mov_asm_ast_instruction.dst = original_dst.clone();

@@ -315,9 +315,12 @@ int GetLastError();
 #define HCURSOR unsigned long
 #define HBRUSH unsigned long
 #define HMENU unsigned long
+
 //#define LPCWSTR void*
 #define LPCWSTR char*
-#define DWORD int
+typedef unsigned long DWORD;  // 4 byte on win64! long needs to be translated to 4 byte. it is not longlong!
+typedef unsigned short WORD;
+typedef unsigned char BYTE;
 
 // https://learn.microsoft.com/de-de/windows/win32/winprog/windows-data-types
 //typedef void* LPVOID; // fix this, the parser fails to correctly process this
@@ -390,6 +393,17 @@ HMODULE GetModuleHandleW(char* lpModuleName);
 // Rufen Sie GetLastError auf, um erweiterte Fehlerinformationen zu erhalten.
 long RegisterClassExW(WNDCLASSEXW *lpWndClass);
 
+// https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-unregisterclassas
+//
+//BOOL UnregisterClassW(
+//  [in]           LPCWSTR   lpClassName,
+//  [in, optional] HINSTANCE hInstance
+//);
+BOOL UnregisterClassW(
+  LPCWSTR   lpClassName,
+  HINSTANCE hInstance
+);
+
 // LRESULT DefWindowProcW(
 //   [in] HWND   hWnd,
 //   [in] UINT   Msg,
@@ -427,6 +441,13 @@ HWND CreateWindowExW(
     HMENU     hMenu,            // 8 Byte
     HINSTANCE hInstance,        // 8 Byte
     LPVOID    lpParam           // 8 Byte
+);
+
+// BOOL DestroyWindow(
+//   [in] HWND hWnd
+// );
+BOOL DestroyWindow(
+  HWND hWnd
 );
 
 // BOOL ShowWindow(
@@ -471,6 +492,18 @@ VOID PostQuitMessage(
 
 HDC GetDC(
     HWND hWnd
+);
+
+// https://learn.microsoft.com/de-de/windows/win32/api/winuser/nf-winuser-releasedc
+//
+// int ReleaseDC(
+//   [in] HWND hWnd,
+//   [in] HDC  hDC
+// );
+
+int ReleaseDC(
+    HWND hWnd,
+    HDC  hDC
 );
 
 //int memset(int dest, int c, int count);

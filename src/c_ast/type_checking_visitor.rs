@@ -70,9 +70,9 @@ impl TypeCheckingVisitor {
         self.symbol_table.borrow().print_symbol_table();
     }
 
-    pub fn retrieve_data_type_from_node_type(&self,
+    pub fn retrieve_data_type_from_node_type(&mut self,
         ast_node: &AstNode,
-        node_map: &Box<HashMap<usize, AstNode>>) -> DataType
+        node_map: &mut Box<HashMap<usize, AstNode>>) -> DataType
     {
         match ast_node.node_type {
 
@@ -209,7 +209,7 @@ impl TypeCheckingVisitor {
                     }
 
                     // retrieve node by id
-                    let left_node = node_map.get(&left_node_id).unwrap();
+                    let left_node = node_map.get(&left_node_id).unwrap().clone();
                     match left_node.node_type {
 
                         AstNodeType::ConstUInt => {
@@ -227,6 +227,10 @@ impl TypeCheckingVisitor {
 
                         AstNodeType::Subscript => {
                             lhs_data_type = left_node.get_analyzed_data_type();
+                        }
+
+                        AstNodeType::Binary => {
+                            lhs_data_type = self.visit(left_node_id, node_map, &DataType::DataTypeUnknown);
                         }
 
                         _ => {
@@ -435,10 +439,10 @@ impl TypeCheckingVisitor {
     {
         let mut ast_node = node_map.get(&ast_node_id).unwrap().clone();
 
-        // DEBUG
-        if ast_node.id == 29 {
-            println!("[TCV] test test");
-        }
+        //// DEBUG
+        //if ast_node.id == 29 {
+        //    println!("[TCV] test test");
+        //}
 
         // DEBUG
         if self.debug {
@@ -629,8 +633,11 @@ impl TypeCheckingVisitor {
         } else {
 
             // res\C\samples\c_samples\function_call_8.c
-            rhs_data_type = expected_return_data_type.clone();
+            // res\C\samples\opengl\opengl_window_0.c
 
+            //rhs_data_type = expected_return_data_type.clone();
+
+            return lhs_data_type;
         }
 
         // DEBUG
@@ -1206,9 +1213,6 @@ impl TypeCheckingVisitor {
                 println!("[TCV] visit_data_type: {:?}", visit_data_type);
             }
 
-            //let left_node = node_map.get(&left_node_id).unwrap();
-            //lhs_data_type = self.retrieve_data_type_from_node_type(left_node, node_map);
-
             match visit_data_type {
                 DataType::DataTypeArray(inner_data_type, array_element_count) => {
                     lhs_data_type = *inner_data_type.clone();
@@ -1230,8 +1234,8 @@ impl TypeCheckingVisitor {
                 println!("[TCV] visit_data_type: {:?}", visit_data_type);
             }
 
-            let right_node = node_map.get(&right_node_id).unwrap();
-            rhs_data_type = self.retrieve_data_type_from_node_type(right_node, node_map);
+            let right_node = node_map.get(&right_node_id).unwrap().clone();
+            rhs_data_type = self.retrieve_data_type_from_node_type(&right_node, node_map);
         }
 
         //ast_node.set_analyzed_data_type(rhs_data_type.clone());
@@ -1292,15 +1296,23 @@ impl TypeCheckingVisitor {
                 match temp_function_name.as_str() {
                     "GetModuleHandleW" |
                     "RegisterClassExW" |
+                    "UnregisterClassW" |
                     "DefWindowProcW" |
                     "CreateFileA" |
                     "CreateWindowExW" |
+                    "DestroyWindow" |
                     "GetMessageW" |
                     "DispatchMessageW" |
                     "ShowWindow" |
                     "TranslateMessage" |
                     "PostQuitMessage" |
-                    "GetDC" => {
+                    "GetDC" |
+                    "ReleaseDC" |
+                    "ChoosePixelFormat" |
+                    "SetPixelFormat" |
+                    "wglCreateContext" |
+                    "wglMakeCurrent"
+                    => {
                         new_symbol_table_entry.abi = ABI::WINAPI;
                     }
                     _ => {
@@ -1588,7 +1600,6 @@ impl TypeCheckingVisitor {
             // println!("LHS: left_node.get_analyzed_data_type(): {:?}", left_node.get_analyzed_data_type());
             // println!("LHS: id:{} {:?}", left_node_id, left_node);
 
-            //lhs_type = self.retrieve_data_type_from_node_type(left_node, node_map);
             lhs_type = analyzed_type.clone();
 
             // check if a function name is used where a variable name should be used (e.g. b = foo + a)
@@ -2340,7 +2351,11 @@ impl TypeCheckingVisitor {
                 if let Some(left_node_id) = ast_node.lhs {
 
                     let lhs_ast_node = node_map.get(&left_node_id).unwrap();
-                    // println!("lhs_ast_node: {:?}", lhs_ast_node);
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[TCV] lhs_ast_node: {:?}", lhs_ast_node);
+                    }
 
                     let value_as_i32: i32 = i32::from_str_radix(&lhs_ast_node.string_val, 10).expect("REASON");
                     let value_as_usize: usize = value_as_i32 as usize;

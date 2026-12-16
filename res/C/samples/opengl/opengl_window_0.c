@@ -1,7 +1,13 @@
 // res\C\samples\opengl\opengl_window_0.c
 
-#include <windows.h>
+// https://github.com/gamedev-net/nehe-opengl/blob/master/vc/Lesson01/Lesson1.cpp
 
+#include <windows.h>
+#include <wingdi.h>
+#include <gl.h>
+#include <glu.h>
+
+/**/
 LRESULT WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
     switch (uMsg) {
     //case WM_PAINT: {
@@ -20,12 +26,25 @@ LRESULT WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
     //return DefWindowProcW(hwnd, uMsg, wParam, lParam);
 }
 
+// Resize And Initialize The GL Window
+GLvoid ReSizeGLScene(GLsizei width, GLsizei height)
+{
+    if (height == 0) // Prevent A Divide By Zero By
+    {
+    	height = 1; // Making Height Equal One
+    }
+    glViewport(0, 0, width, height); // Reset The Current Viewport
+    glMatrixMode(GL_PROJECTION); // Select The Projection Matrix
+    glLoadIdentity(); // Reset The Projection Matrix
+    // Calculate The Aspect Ratio Of The Window
+    gluPerspective(45.0f, (GLfloat)width / (GLfloat)height, 0.1f, 100.0f);
+    glMatrixMode(GL_MODELVIEW); // Select The Modelview Matrix
+    glLoadIdentity(); // Reset The Modelview Matrix
+}
+
 // in order to compile this application in MSVC using main() instead of WinMain(),
 // set Project Properties : Configuration Properties : Linker : System : SubSystem to Console ( SUBSYSTEM : CONSOLE)
 int main() {
-
-    HDC hDC;
-    HGLRC hRC;
 
     // int WINAPI WinMain(HINSTANCE hInstance,
     //     HINSTANCE hPrevInstance,
@@ -83,15 +102,128 @@ int main() {
         NULL                                // #11 - [stack,push 1st] - Additional application data
     );
 
-    hDC = GetDC(hWnd);
+    HDC hDC = GetDC(hWnd);
+    if (hDC == 0) {
+        return 1;
+    }
+
+    int bits = 16;
+
+    PIXELFORMATDESCRIPTOR pfd;
+    pfd.nSize = 40;                          // Size Of This Pixel Format Descriptor
+    pfd.nVersion = 1;                       // Version Number
+    DWORD dwFlags = PFD_DRAW_TO_WINDOW |    // Format Must Support Window
+        PFD_SUPPORT_OPENGL |                // Format Must Support OpenGL
+        PFD_DOUBLEBUFFER;                   // Must Support Double Buffering
+    pfd.iPixelType = PFD_TYPE_RGBA;          // Request An RGBA Format
+    pfd.cColorBits = bits;                   // Select Our Color Depth
+
+    // Color Bits Ignored
+    pfd.cRedBits = 0;
+    pfd.cRedShift = 0;
+    pfd.cGreenBits = 0;
+    pfd.cGreenShift = 0;
+    pfd.cBlueBits = 0;
+    pfd.cBlueShift = 0;
+
+    pfd.cAlphaBits = 0;     // No Alpha Buffer
+    pfd.cAlphaShift = 0;    // Shift Bit Ignored
+    pfd.cAccumBits = 0;     // No Accumulation Buffer
+
+    // Accumulation Bits Ignored
+    pfd.cAccumRedBits = 0;
+    pfd.cAccumGreenBits = 0;
+    pfd.cAccumBlueBits = 0;
+    pfd.cAccumAlphaBits = 0;
+
+    pfd.cDepthBits = 16;                // 16Bit Z-Buffer (Depth Buffer)
+    pfd.cStencilBits = 0;               // No Stencil Buffer
+    pfd.cAuxBuffers = 0;                // No Auxiliary Buffer
+    pfd.iLayerType = PFD_MAIN_PLANE;    // Main Drawing Layer
+    pfd.bReserved = 0;                  // Reserved
+
+    // Layer Masks Ignored
+    pfd.dwLayerMask = 0;
+    pfd.dwVisibleMask = 0;
+    pfd.dwDamageMask = 0;
+
+/*
+    PIXELFORMATDESCRIPTOR pfd =         // pfd Tells Windows How We Want Things To Be
+    {
+        sizeof(PIXELFORMATDESCRIPTOR),  // Size Of This Pixel Format Descriptor
+        1,                              // Version Number
+        PFD_DRAW_TO_WINDOW |            // Format Must Support Window
+        PFD_SUPPORT_OPENGL |            // Format Must Support OpenGL
+        PFD_DOUBLEBUFFER,               // Must Support Double Buffering
+        PFD_TYPE_RGBA,                  // Request An RGBA Format
+        bits,                           // Select Our Color Depth
+        0, 0, 0, 0, 0, 0,               // Color Bits Ignored
+        0,                              // No Alpha Buffer
+        0,                              // Shift Bit Ignored
+        0,                              // No Accumulation Buffer
+        0, 0, 0, 0,                     // Accumulation Bits Ignored
+        16,                             // 16Bit Z-Buffer (Depth Buffer)
+        0,                              // No Stencil Buffer
+        0,                              // No Auxiliary Buffer
+        PFD_MAIN_PLANE,                 // Main Drawing Layer
+        0,                              // Reserved
+        0, 0, 0                         // Layer Masks Ignored
+    };
+*/
+    //GLuint pixelFormat; // Holds The Results After Searching For A Match
+    int pixelFormat = ChoosePixelFormat(hDC, &pfd);
+    if (pixelFormat == 0) {
+        return 2;
+    }
+
+    int set_pixel_format_result = SetPixelFormat(hDC, pixelFormat, &pfd);
+    if (set_pixel_format_result == 0) {
+        return 3;
+    }
+
+    HGLRC hRC;
+    hRC = wglCreateContext(hDC);
+
+    wglMakeCurrent(hDC, hRC);
 
     ShowWindow(hWnd, SW_SHOWNORMAL);
+
+    int width = 256;
+    int height = 256;
+    ReSizeGLScene(width, height);
 
     MSG msg;
     while (GetMessageW(&msg, NULL, 0, 0)) {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+
+    //int result_release_dc = ReleaseDC(hWnd, hDC);
+    //if (result_release_dc == 0) {
+    //    return 4;
+    //}
+    //if (hDC && !ReleaseDC(hWnd, hDC)) // Are We Able To Release The DC
+    //{
+    //  MessageBox(NULL,"Release Device Context Failed.","SHUTDOWN ERROR",MB_OK | MB_ICONINFORMATION);
+    //  hDC=NULL; // Set DC To NULL
+    //}
+
+    //BOOL result_destroy_window = DestroyWindow(hWnd);
+    //if (result_destroy_window == 0) {
+    //    return 5;
+    //}
+    //if (hWnd && !DestroyWindow(hWnd)) // Are We Able To Destroy The Window?
+    //{
+    //  MessageBox(NULL,"Could Not Release hWnd.","SHUTDOWN ERROR",MB_OK | MB_ICONINFORMATION);
+    //  hWnd=NULL; // Set hWnd To NULL
+    //}
+
+    //UnregisterClassW("L(GLSample)", hInstanceModule);
+    //if (!UnregisterClass("OpenGL", hInstance)) // Are We Able To Unregister Class
+    //{
+    //  //MessageBox(NULL,"Could Not Unregister Class.","SHUTDOWN ERROR",MB_OK | MB_ICONINFORMATION);
+    //  //hInstance=NULL; // Set hInstance To NULL
+    //}
 
     return 0;
 }
