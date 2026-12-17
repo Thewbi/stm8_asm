@@ -579,6 +579,10 @@ pub enum AsmAstReg {
     R12,
     R13,
     R14,
+
+    R15B,
+    R15W,
+    R15D,
     R15,
 
     RBP, // stack frame base pointer register
@@ -599,6 +603,10 @@ pub fn retrieve_base_register(asm_ast_reg: &AsmAstReg) -> AsmAstReg
 
         AsmAstReg::R10B | AsmAstReg::R10W | AsmAstReg::R10D | AsmAstReg::R10 => {
             AsmAstReg::R10
+        }
+
+        AsmAstReg::R15B | AsmAstReg::R15W | AsmAstReg::R15D | AsmAstReg::R15 => {
+            AsmAstReg::R15
         }
 
         _ => {
@@ -978,6 +986,10 @@ impl fmt::Display for AsmAstReg {
             AsmAstReg::R12 => write!(f, "r12"),
             AsmAstReg::R13 => write!(f, "r13"),
             AsmAstReg::R14 => write!(f, "r14"),
+
+            AsmAstReg::R15B => write!(f, "r15B"),
+            AsmAstReg::R15W => write!(f, "r15W"),
+            AsmAstReg::R15D => write!(f, "r15D"),
             AsmAstReg::R15 => write!(f, "r15"),
 
             AsmAstReg::RBP => write!(f, "rbp"),

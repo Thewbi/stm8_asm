@@ -1,4 +1,4 @@
-// res\C\samples\c_sample_2\matrix_0.c
+// res\C\samples\c_sample_2\matrix_1.c
 
 // Msys2: install gcc:
 // pacman -S mingw-w64-ucrt-x86_64-gcc

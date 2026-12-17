@@ -182,6 +182,7 @@ res\C\samples\c_samples\struct_pointer_0.c
 res\C\samples\c_samples\sub_0.c
 res\C\samples\c_samples\subscript_0.c
 res\C\samples\c_samples\subscript_1.c
+res\C\samples\c_samples\subscript_2.c
 #res\C\samples\c_samples\swap.c
 res\C\samples\c_samples\switch_0.c
 res\C\samples\c_samples\switch_1.c

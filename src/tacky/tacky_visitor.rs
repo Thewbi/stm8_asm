@@ -4291,7 +4291,7 @@ impl TackyVisitor {
                 subscript_instruction.index = ValueElement::Variable(lhs_rhs_node.string_val.clone());
             }
             AstNodeType::Binary => {
-                println!("[TackyVisitor] lhs_rhs_node: {:?}, dst_name: {}", lhs_rhs_node, dst_name);
+                // println!("[TackyVisitor] lhs_rhs_node: {:?}, dst_name: {}", lhs_rhs_node, dst_name);
                 subscript_instruction.index = ValueElement::Variable(dst_name.clone());
             }
             _ => {

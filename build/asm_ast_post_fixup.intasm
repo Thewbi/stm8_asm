@@ -3,103 +3,18 @@ Program("build/preprocessed.c")
 
 
 
-Function("print_string")
+Function("main")
 
     ; Function Preamble - save space on stack for all local variables - [AsmAstConversionVisitor::visit_tacky_function()]
     ; Updated in AsmAstFixupVisitor::visit_asm_ast_function()
-    AllocateStack(32)
-
-    ; INSIDE_FUNCTION. Moving Reg-To-MEM: Parameter 0) Argument { name: "userdef_var.3", data_type: DataTypePointer(DataTypeChar) } is located in register CX
-    Mov(Quadword, src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -8) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -12) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -16) }, offset:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("while_98_continue_label") })
-
-    ; [visit_tacky_subscript_src() - Subscript 2] dereference pointer
-    Mov(Quadword, src:AsmAstOperand { operand_type: Memory(RBP, -8) }, dst:AsmAstOperand { operand_type: Reg(RBX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Xor(src:AsmAstOperand { operand_type: Reg(RAX) }, dst:AsmAstOperand { operand_type: Reg(RAX) })
-    Xor(src:AsmAstOperand { operand_type: Reg(RAX) }, dst:AsmAstOperand { operand_type: Reg(RAX) })
-
-    ; [visit_tacky_subscript_src() - Subscript 2] 123 mov_1_2 dereference pointer
-    Mov(Byte, src:AsmAstOperand { operand_type: Memory(RBX, 0) }, dst:AsmAstOperand { operand_type: Reg(RAX) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; abcdefgh.
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(RAX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -16) }, offset:AsmAstOperand { operand_type: Unknown })
-    Binary(binary_operator:Add, assembly_type:Quadword, src_2:AsmAstOperand { operand_type: Imm(1) }, dst:AsmAstOperand { operand_type: Memory(RBP, -8) })
-
-    ; binary_relational (2)
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -16) })
-
-    ; binary_relational (3) - initialize temporary with zero
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -20) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (4) - Set result of comparision into temp variable (temp var see (3))
-    SetCC(dst:AsmAstOperand { operand_type: Memory(RBP, -20) }, src:AsmAstOperand { operand_type: ComparisonType("NE") })
-
-    ; JumpIfZero
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -20) })
-    JmpCC(dst:AsmAstOperand { operand_type: Label("if_87_end_label") }, src:AsmAstOperand { operand_type: ComparisonType("E") })
+    AllocateStack(16)
+    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Imm(128) }, dst:AsmAstOperand { operand_type: Memory(RBP, -1) }, offset:AsmAstOperand { operand_type: Unknown })
     Xor(src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Reg(CX) })
 
     ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -16) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
+    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(97) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
     FunctionCall(function_identifier:"putchar")
-
-    ; mov EAX into TACKY dst variable Variable(userdef_var.6)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(AX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -24) }, offset:AsmAstOperand { operand_type: Unknown })
-
- ; Added by FixupVistor - clone 1
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -12) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -12) }, offset:AsmAstOperand { operand_type: Unknown })
-
- ; FIXUP Visitor
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -12) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Unary(unary_operator:Increment, assembly_type:Doubleword, dst:AsmAstOperand { operand_type: Memory(RBP, -12) }, src:AsmAstOperand { operand_type: Reg(R10) })
-    Label(value:AsmAstOperand { operand_type: Label("if_87_end_label") })
-
-    ; binary_relational (2)
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -16) })
-
-    ; binary_relational (3) - initialize temporary with zero
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -28) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (4) - Set result of comparision into temp variable (temp var see (3))
-    SetCC(dst:AsmAstOperand { operand_type: Memory(RBP, -28) }, src:AsmAstOperand { operand_type: ComparisonType("NE") })
-
-    ; JumpIfZero
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -28) })
-    JmpCC(dst:AsmAstOperand { operand_type: Label("while_98_end_label") }, src:AsmAstOperand { operand_type: ComparisonType("E") })
-    Jmp(dst:AsmAstOperand { operand_type: Label("while_98_continue_label") }, src:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("while_98_end_label") })
-    Xor(src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Reg(EAX) })
-
-    ; Generated by the Return keyword in TackyToIntermediateAsmConversionVisitor
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Reg(EAX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Ret
-  
-
-
-
-Function("print_unsigned_char_numeric_decimal")
-
-    ; Function Preamble - save space on stack for all local variables - [AsmAstConversionVisitor::visit_tacky_function()]
-    ; Updated in AsmAstFixupVisitor::visit_asm_ast_function()
-    AllocateStack(64)
-
-    ; INSIDE_FUNCTION. Moving Reg-To-MEM: Parameter 0) Argument { name: "userdef_var.7", data_type: DataTypeUnsignedChar } is located in register CX
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -1) }, offset:AsmAstOperand { operand_type: Unknown })
+    Label(value:AsmAstOperand { operand_type: Label("while_52_continue_label") })
 
     ; [TackyVisitor::cast_handler()] - copy ; Added by FixupVistor - clone 1
     Mov(UnsignedByte, src:AsmAstOperand { operand_type: Memory(RBP, -1) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
@@ -117,412 +32,41 @@ Function("print_unsigned_char_numeric_decimal")
     Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -9) }, offset:AsmAstOperand { operand_type: Unknown })
 
     ; binary_relational (4) - Set result of comparision into temp variable (temp var see (3))
-    SetCC(dst:AsmAstOperand { operand_type: Memory(RBP, -9) }, src:AsmAstOperand { operand_type: ComparisonType("E") })
+    SetCC(dst:AsmAstOperand { operand_type: Memory(RBP, -9) }, src:AsmAstOperand { operand_type: ComparisonType("NE") })
 
     ; JumpIfZero
     Cmp(unary_operator:Not,
             assembly_type:Doubleword,
             dst:AsmAstOperand { operand_type: Imm(0) },
             src_2:AsmAstOperand { operand_type: Memory(RBP, -9) })
-    JmpCC(dst:AsmAstOperand { operand_type: Label("if_146_end_label") }, src:AsmAstOperand { operand_type: ComparisonType("E") })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(48) }, dst:AsmAstOperand { operand_type: Memory(RBP, -13) }, offset:AsmAstOperand { operand_type: Unknown })
+    JmpCC(dst:AsmAstOperand { operand_type: Label("while_52_end_label") }, src:AsmAstOperand { operand_type: ComparisonType("E") })
     Xor(src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Reg(CX) })
 
     ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -13) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
+    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(100) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
     FunctionCall(function_identifier:"putchar")
-    Xor(src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Reg(EAX) })
-
-    ; Generated by the Return keyword in TackyToIntermediateAsmConversionVisitor
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Reg(EAX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Ret
-    Label(value:AsmAstOperand { operand_type: Label("if_146_end_label") })
-    Xor(src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Reg(EAX) })
-
-    ; [visit_tacky_subscript_dst() - Subscript 1] Mov Index/Offset into RAX
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Reg(EAX) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [visit_tacky_subscript_dst() - Subscript 2] for subscript (applying an index to an array)
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -16) }, offset:AsmAstOperand { operand_type: Reg(RAX) })
-    Xor(src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Reg(EAX) })
-
-    ; [visit_tacky_subscript_dst() - Subscript 1] Mov Index/Offset into RAX
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(1) }, dst:AsmAstOperand { operand_type: Reg(EAX) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [visit_tacky_subscript_dst() - Subscript 2] for subscript (applying an index to an array)
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -16) }, offset:AsmAstOperand { operand_type: Reg(RAX) })
-    Xor(src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Reg(EAX) })
-
-    ; [visit_tacky_subscript_dst() - Subscript 1] Mov Index/Offset into RAX
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(2) }, dst:AsmAstOperand { operand_type: Reg(EAX) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [visit_tacky_subscript_dst() - Subscript 2] for subscript (applying an index to an array)
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -16) }, offset:AsmAstOperand { operand_type: Reg(RAX) })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -20) }, offset:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("while_252_continue_label") })
 
     ; [TackyVisitor::cast_handler()] - copy ; Added by FixupVistor - clone 1
     Mov(UnsignedByte, src:AsmAstOperand { operand_type: Memory(RBP, -1) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
 
     ; [TackyVisitor::cast_handler()] - copy
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -24) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (2)
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -24) })
-
-    ; binary_relational (3) - initialize temporary with zero
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -28) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (4) - Set result of comparision into temp variable (temp var see (3))
-    SetCC(dst:AsmAstOperand { operand_type: Memory(RBP, -28) }, src:AsmAstOperand { operand_type: ComparisonType("g") })
-
-    ; JumpIfZero
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -28) })
-    JmpCC(dst:AsmAstOperand { operand_type: Label("while_252_end_label") }, src:AsmAstOperand { operand_type: ComparisonType("E") })
-
-    ; [TackyVisitor::cast_handler()] - copy ; Added by FixupVistor - clone 1
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Memory(RBP, -1) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [TackyVisitor::cast_handler()] - copy
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -32) }, offset:AsmAstOperand { operand_type: Unknown })
-    Xor(src:AsmAstOperand { operand_type: Reg(AX) }, dst:AsmAstOperand { operand_type: Reg(AX) })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -32) }, dst:AsmAstOperand { operand_type: Reg(AX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Cdq
-    Xor(src:AsmAstOperand { operand_type: Reg(BX) }, dst:AsmAstOperand { operand_type: Reg(BX) })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(10) }, dst:AsmAstOperand { operand_type: Reg(BX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mod(assembly_type:Doubleword, src_2:AsmAstOperand { operand_type: Unknown }, dst:AsmAstOperand { operand_type: Reg(BX) })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(DX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -36) }, offset:AsmAstOperand { operand_type: Unknown })
-    Xor(src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Reg(EAX) })
-
-    ; [visit_tacky_subscript_dst() - Subscript 1] Mov Index/Offset into RAX
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -20) }, dst:AsmAstOperand { operand_type: Reg(EAX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Xor(src:AsmAstOperand { operand_type: Reg(ECX) }, dst:AsmAstOperand { operand_type: Reg(ECX) })
-
-    ; [visit_tacky_subscript_dst() - Subscript 4] mov src variable's value into dst!
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -36) }, dst:AsmAstOperand { operand_type: Reg(ECX) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [visit_tacky_subscript_dst() - Subscript 2] for subscript (applying an index to an array)
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Reg(ECX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -16) }, offset:AsmAstOperand { operand_type: Reg(RAX) })
-    Binary(binary_operator:Add, assembly_type:Doubleword, src_2:AsmAstOperand { operand_type: Imm(1) }, dst:AsmAstOperand { operand_type: Memory(RBP, -20) })
-
-    ; [TackyVisitor::cast_handler()] - copy ; Added by FixupVistor - clone 1
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Memory(RBP, -1) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [TackyVisitor::cast_handler()] - copy
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -40) }, offset:AsmAstOperand { operand_type: Unknown })
-    Xor(src:AsmAstOperand { operand_type: Reg(AX) }, dst:AsmAstOperand { operand_type: Reg(AX) })
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Memory(RBP, -40) }, dst:AsmAstOperand { operand_type: Reg(AX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Cdq
-    Xor(src:AsmAstOperand { operand_type: Reg(BX) }, dst:AsmAstOperand { operand_type: Reg(BX) })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(10) }, dst:AsmAstOperand { operand_type: Reg(BX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Div
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Reg(AX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -1) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [TackyVisitor::cast_handler()] - copy ; Added by FixupVistor - clone 1
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Memory(RBP, -1) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [TackyVisitor::cast_handler()] - copy
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -44) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (2)
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -44) })
-
-    ; binary_relational (3) - initialize temporary with zero
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -48) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (4) - Set result of comparision into temp variable (temp var see (3))
-    SetCC(dst:AsmAstOperand { operand_type: Memory(RBP, -48) }, src:AsmAstOperand { operand_type: ComparisonType("E") })
-
-    ; JumpIfZero
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -48) })
-    JmpCC(dst:AsmAstOperand { operand_type: Label("if_246_end_label") }, src:AsmAstOperand { operand_type: ComparisonType("E") })
-    Break
-    Label(value:AsmAstOperand { operand_type: Label("if_246_end_label") })
-    Jmp(dst:AsmAstOperand { operand_type: Label("while_252_continue_label") }, src:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("while_252_end_label") })
-    Binary(binary_operator:Subtract, assembly_type:Doubleword, src_2:AsmAstOperand { operand_type: Imm(1) }, dst:AsmAstOperand { operand_type: Memory(RBP, -20) })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -52) }, offset:AsmAstOperand { operand_type: Unknown })
-
- ; Added by FixupVistor - clone 1
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -20) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -52) }, offset:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("for_317_start_label") })
-
-    ; binary_relational (2)
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -52) })
-
-    ; binary_relational (3) - initialize temporary with zero
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -56) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (4) - Set result of comparision into temp variable (temp var see (3))
-    SetCC(dst:AsmAstOperand { operand_type: Memory(RBP, -56) }, src:AsmAstOperand { operand_type: ComparisonType("ge") })
-
-    ; JumpIfZero
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -56) })
-    JmpCC(dst:AsmAstOperand { operand_type: Label("for_317_end_label") }, src:AsmAstOperand { operand_type: ComparisonType("E") })
-    Xor(src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Reg(R10) })
-    Xor(src:AsmAstOperand { operand_type: Reg(R10D) }, dst:AsmAstOperand { operand_type: Reg(R10D) })
-
-    ; [visit_tacky_subscript_src() - Subscript 1] Mov Index/Offset into RAX
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -52) }, dst:AsmAstOperand { operand_type: Reg(R10D) }, offset:AsmAstOperand { operand_type: Unknown })
-    Xor(src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Reg(EAX) })
-
-    ; [visit_tacky_subscript_src() - Subscript 2] for subscript (applying an index to an array)
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Memory(RBP, -16) }, dst:AsmAstOperand { operand_type: Reg(EAX) }, offset:AsmAstOperand { operand_type: Reg(R10) })
-
-    ; [visit_tacky_subscript_src() - Subscript 3] mov_2
-    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -60) }, offset:AsmAstOperand { operand_type: Unknown })
+    Mov(UnsignedByte, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -13) }, offset:AsmAstOperand { operand_type: Unknown })
 
 	; case 1 - (both srces are not destination) move operand src into dst ; Added by FixupVistor - clone 1
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -60) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
+    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -13) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
 
 	; case 1 - (both srces are not destination) move operand src into dst
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -64) }, offset:AsmAstOperand { operand_type: Unknown })
-    Binary(binary_operator:Add, assembly_type:Doubleword, src_2:AsmAstOperand { operand_type: Imm(48) }, dst:AsmAstOperand { operand_type: Memory(RBP, -64) })
+    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -1) }, offset:AsmAstOperand { operand_type: Unknown })
+    Binary(binary_operator:Subtract, assembly_type:Doubleword, src_2:AsmAstOperand { operand_type: Imm(1) }, dst:AsmAstOperand { operand_type: Memory(RBP, -1) })
+    Jmp(dst:AsmAstOperand { operand_type: Label("while_52_continue_label") }, src:AsmAstOperand { operand_type: Unknown })
+    Label(value:AsmAstOperand { operand_type: Label("while_52_end_label") })
     Xor(src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Reg(CX) })
 
     ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -64) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
+    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(102) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
     FunctionCall(function_identifier:"putchar")
-    Label(value:AsmAstOperand { operand_type: Label("for_317_continue_label") })
-
- ; Added by FixupVistor - clone 1
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -52) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -52) }, offset:AsmAstOperand { operand_type: Unknown })
-
- ; FIXUP Visitor
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -52) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Unary(unary_operator:Decrement, assembly_type:Doubleword, dst:AsmAstOperand { operand_type: Memory(RBP, -52) }, src:AsmAstOperand { operand_type: Reg(R10) })
-    Jmp(dst:AsmAstOperand { operand_type: Label("for_317_start_label") }, src:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("for_317_end_label") })
     Xor(src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Reg(EAX) })
 
     ; Generated by the Return keyword in TackyToIntermediateAsmConversionVisitor
     Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Reg(EAX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Ret
-  
-
-
-
-Function("main")
-
-    ; Function Preamble - save space on stack for all local variables - [AsmAstConversionVisitor::visit_tacky_function()]
-    ; Updated in AsmAstFixupVisitor::visit_asm_ast_function()
-    AllocateStack(80)
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(9) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 0) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 4) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(9) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 8) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(4) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 12) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(2) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 16) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(6) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 20) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(6) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 24) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(7) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 28) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(9) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 32) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(3) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 36) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(8) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 40) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(1) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 44) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(6) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 48) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(9) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 52) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(7) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 56) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; mov for CopyToOffset(src, dst, offset)
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(1) }, dst:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 60) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(4) }, dst:AsmAstOperand { operand_type: Memory(RBP, -68) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; lea for GetAddress()
-    Lea(src:AsmAstOperand { operand_type: PseudoMem("userdef_var.14", 0) }, dst:AsmAstOperand { operand_type: Reg(BX) })
-
-    ; lea cannot load into mem, so it loads into reg. This move loads reg into dest mem
-    Mov(Quadword, src:AsmAstOperand { operand_type: Reg(BX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -76) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Quadword, src:AsmAstOperand { operand_type: Memory(RBP, -76) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Xor(src:AsmAstOperand { operand_type: Reg(DX) }, dst:AsmAstOperand { operand_type: Reg(DX) })
-
-    ; [TARGET:REGISTER] push/mov fun_call argument 1
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -68) }, dst:AsmAstOperand { operand_type: Reg(DX) }, offset:AsmAstOperand { operand_type: Unknown })
-    FunctionCall(function_identifier:"printMatrix")
-    Xor(src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Reg(EAX) })
-
-    ; Generated by the Return keyword in TackyToIntermediateAsmConversionVisitor
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Reg(EAX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Ret
-  
-
-
-
-Function("printMatrix")
-
-    ; Function Preamble - save space on stack for all local variables - [AsmAstConversionVisitor::visit_tacky_function()]
-    ; Updated in AsmAstFixupVisitor::visit_asm_ast_function()
-    AllocateStack(48)
-
-    ; INSIDE_FUNCTION. Moving Reg-To-MEM: Parameter 0) Argument { name: "userdef_var.16", data_type: DataTypePointer(DataTypeInt) } is located in register CX
-    Mov(Quadword, src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -8) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; INSIDE_FUNCTION. Moving Reg-To-MEM: Parameter 1) Argument { name: "userdef_var.17", data_type: DataTypeInt } is located in register DX
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(DX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -12) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -16) }, offset:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("for_518_start_label") })
-
-    ; binary_relational (2) - move for compare
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -16) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (2)
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Memory(RBP, -12) },
-            src_2:AsmAstOperand { operand_type: Reg(R10) })
-
-    ; binary_relational (3) - initialize temporary with zero
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -20) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (4) - Set result of comparision into temp variable (temp var see (3))
-    SetCC(dst:AsmAstOperand { operand_type: Memory(RBP, -20) }, src:AsmAstOperand { operand_type: ComparisonType("L") })
-
-    ; JumpIfZero
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -20) })
-    JmpCC(dst:AsmAstOperand { operand_type: Label("for_518_end_label") }, src:AsmAstOperand { operand_type: ComparisonType("E") })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -24) }, offset:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("for_498_start_label") })
-
-    ; binary_relational (2) - move for compare
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -24) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (2)
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Memory(RBP, -12) },
-            src_2:AsmAstOperand { operand_type: Reg(R10) })
-
-    ; binary_relational (3) - initialize temporary with zero
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Imm(0) }, dst:AsmAstOperand { operand_type: Memory(RBP, -28) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; binary_relational (4) - Set result of comparision into temp variable (temp var see (3))
-    SetCC(dst:AsmAstOperand { operand_type: Memory(RBP, -28) }, src:AsmAstOperand { operand_type: ComparisonType("L") })
-
-    ; JumpIfZero
-    Cmp(unary_operator:Not,
-            assembly_type:Doubleword,
-            dst:AsmAstOperand { operand_type: Imm(0) },
-            src_2:AsmAstOperand { operand_type: Memory(RBP, -28) })
-    JmpCC(dst:AsmAstOperand { operand_type: Label("for_498_end_label") }, src:AsmAstOperand { operand_type: ComparisonType("E") })
-    Xor(src:AsmAstOperand { operand_type: Reg(AX) }, dst:AsmAstOperand { operand_type: Reg(AX) })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -16) }, dst:AsmAstOperand { operand_type: Reg(AX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mul(assembly_type:Doubleword, src_2:AsmAstOperand { operand_type: Unknown }, dst:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(AX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -32) }, offset:AsmAstOperand { operand_type: Unknown })
-
-	; case 1 - (both srces are not destination) move operand src into dst ; Added by FixupVistor - clone 1
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -32) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-
-	; case 1 - (both srces are not destination) move operand src into dst
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -36) }, offset:AsmAstOperand { operand_type: Unknown })
-
- ; [AsmAstFixUpVisitor::untangle_mem_mem] - clone 2
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -24) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Binary(binary_operator:Add, assembly_type:Doubleword, src_2:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -36) })
-    Xor(src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Reg(R10) })
-    Xor(src:AsmAstOperand { operand_type: Reg(R10D) }, dst:AsmAstOperand { operand_type: Reg(R10D) })
-
-    ; [visit_tacky_subscript_src() - Subscript 1] Mov Index/Offset into RAX
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -36) }, dst:AsmAstOperand { operand_type: Reg(R10D) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [visit_tacky_subscript_src() - Subscript 2] dereference pointer
-    Mov(Quadword, src:AsmAstOperand { operand_type: Memory(RBP, -8) }, dst:AsmAstOperand { operand_type: Reg(RBX) }, offset:AsmAstOperand { operand_type: Unknown })
-    Xor(src:AsmAstOperand { operand_type: Reg(RAX) }, dst:AsmAstOperand { operand_type: Reg(RAX) })
-
-    ; [visit_tacky_subscript_src() - Subscript 2] mov_1_2 dereference pointer
-    Mov(Doubleword, src:AsmAstOperand { operand_type: BaseRegWithOffsetAndSize(RBX, R10, 4) }, dst:AsmAstOperand { operand_type: Reg(RAX) }, offset:AsmAstOperand { operand_type: Unknown })
-
-    ; [visit_tacky_subscript_src() - Subscript 3] mov_2
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(EAX) }, dst:AsmAstOperand { operand_type: Memory(RBP, -36) }, offset:AsmAstOperand { operand_type: Unknown })
-    Binary(binary_operator:Add, assembly_type:Doubleword, src_2:AsmAstOperand { operand_type: Imm(48) }, dst:AsmAstOperand { operand_type: Memory(RBP, -36) })
-    Xor(src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Reg(CX) })
-
-    ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -36) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
-    FunctionCall(function_identifier:"putchar")
-    Label(value:AsmAstOperand { operand_type: Label("for_498_continue_label") })
-
- ; Added by FixupVistor - clone 1
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -24) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -24) }, offset:AsmAstOperand { operand_type: Unknown })
-
- ; FIXUP Visitor
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -24) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Unary(unary_operator:Increment, assembly_type:Doubleword, dst:AsmAstOperand { operand_type: Memory(RBP, -24) }, src:AsmAstOperand { operand_type: Reg(R10) })
-    Jmp(dst:AsmAstOperand { operand_type: Label("for_498_start_label") }, src:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("for_498_end_label") })
-    Xor(src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Reg(CX) })
-
-    ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(13) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
-    FunctionCall(function_identifier:"putchar")
-    Xor(src:AsmAstOperand { operand_type: Reg(CX) }, dst:AsmAstOperand { operand_type: Reg(CX) })
-
-    ; [TARGET:REGISTER] push/mov fun_call argument 0
-    Mov(Doubleword, src:AsmAstOperand { operand_type: UnsignedImm(10) }, dst:AsmAstOperand { operand_type: Reg(CX) }, offset:AsmAstOperand { operand_type: Unknown })
-    FunctionCall(function_identifier:"putchar")
-    Label(value:AsmAstOperand { operand_type: Label("for_518_continue_label") })
-
- ; Added by FixupVistor - clone 1
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -16) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Reg(R10) }, dst:AsmAstOperand { operand_type: Memory(RBP, -16) }, offset:AsmAstOperand { operand_type: Unknown })
-
- ; FIXUP Visitor
-    Mov(Doubleword, src:AsmAstOperand { operand_type: Memory(RBP, -16) }, dst:AsmAstOperand { operand_type: Reg(R10) }, offset:AsmAstOperand { operand_type: Unknown })
-    Unary(unary_operator:Increment, assembly_type:Doubleword, dst:AsmAstOperand { operand_type: Memory(RBP, -16) }, src:AsmAstOperand { operand_type: Reg(R10) })
-    Jmp(dst:AsmAstOperand { operand_type: Label("for_518_start_label") }, src:AsmAstOperand { operand_type: Unknown })
-    Label(value:AsmAstOperand { operand_type: Label("for_518_end_label") })
     Ret

@@ -863,10 +863,11 @@ impl TackyToIntermediateAsmConversionVisitor {
         match &tacky_instruction_subscript.src {
             ValueElement::Variable(var_name) => {
                 // retrieve address
-                let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name).unwrap();
-                // println!("symbol_table_entry_option: '{:?}'", &symbol_table_entry_option);
+                let symbol_table_entry = self.symbol_table.borrow_mut().get(var_name).unwrap();
+                // println!("symbol_table_entry: '{:?}'", &symbol_table_entry);
                 // println!("");
-                pointer_in_memory = symbol_table_entry_option.symbol_table_entry_type == SymbolTableEntryType::PointerInMemory;
+                pointer_in_memory
+                    = symbol_table_entry.symbol_table_entry_type == SymbolTableEntryType::PointerInMemory;
             }
             _ => {
 
@@ -943,7 +944,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         // DEBUG
         //println!("mov_index.assembly_type: {:?}", mov_index.assembly_type);
 
-        //
         // Subscript 2
         // 1. Mov = Mov(Quadword, ptr, Reg(AX))
         //
@@ -979,9 +979,8 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         if pointer_in_memory {
 
-            /* START START START */
+            // START START START
 
-            //
             // emits:
             // mov rbx, qword ptr [rbp+-408]
             // mov eax, dword ptr[rbx+rax*4]
@@ -1033,7 +1032,6 @@ impl TackyToIntermediateAsmConversionVisitor {
             mov_1_2.src = AsmAstOperand {
                 operand_type: AsmAstOperandType::BaseRegWithOffsetAndSize(
                     AsmAstReg::RBX,
-                    //AsmAstReg::RAX,
                     offset_register_qword,
                     element_data_type.get_size(&self.type_system.borrow()) as i32)
             };
@@ -1041,11 +1039,11 @@ impl TackyToIntermediateAsmConversionVisitor {
             assert_ne!(mov_1_2.assembly_type, AsmAstAssemblyType::Unknown);
             asm_ast_function.body.push(Box::new(mov_1_2));
 
-            // END END END END
+            // END END END
 
         } else {
 
-            /* START START START */
+            // START START START
 
             // emits:
             // mov eax, dword ptr [rbp-408+rax*4]
@@ -1104,10 +1102,9 @@ impl TackyToIntermediateAsmConversionVisitor {
             assert_ne!(mov_1.assembly_type, AsmAstAssemblyType::Unknown);
             asm_ast_function.body.push(Box::new(mov_1));
 
-            // END END END END
+            // END END END
         }
 
-        //
         // Subscript 3
         // 2. Mov = Mov(<dst_type>, Memory(AX, 0), dst)
         //
@@ -1190,8 +1187,30 @@ impl TackyToIntermediateAsmConversionVisitor {
             println!("tacky_instruction_subscript: {:?}", tacky_instruction_subscript);
         }
 
-        let offset_register = AsmAstReg::RAX;
+        //
+        // array pointer in memory or in register
+        //
 
+        let mut pointer_in_memory: bool = false;
+
+        match &tacky_instruction_subscript.dst {
+            ValueElement::Variable(var_name) => {
+                // retrieve address
+                let symbol_table_entry = self.symbol_table.borrow_mut().get(var_name).unwrap();
+                // println!("symbol_table_entry: '{:?}'", &symbol_table_entry);
+                // println!("");
+                pointer_in_memory
+                    = symbol_table_entry.symbol_table_entry_type == SymbolTableEntryType::PointerInMemory;
+            }
+            _ => {
+
+            }
+        }
+
+
+
+        // 1. Mov - index into RAX register
+        //
         // if the variable is subscripted using a index variable (such as i for for-loops)
         // then this index variable i needs to be part of the subscript address computation.
         //
@@ -1235,122 +1254,308 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
         }
         mov_index.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::EAX) };
-
         // println!("[Tacky2Inter][visit_tacky_subscript_dst] src_data_type: {:?}", src_data_type);
-
         assert_ne!(mov_index.assembly_type, AsmAstAssemblyType::Unknown);
         asm_ast_function.body.push(Box::new(mov_index));
 
-        // 1. Mov = Mov(Quadword, ptr, Reg(AX))
-        //
-        // This is where the array is accessed using a base pointer and an index!
-        // The pointer-index/offset is expected in EAX and the result of the
-        // array subscript access is then written into EAX.
-        //
-        // If you treat this mov as a function, then the function has a parameter
-        // which is EAX and it places the return value into EAX!
-        //
-        // Write the basepointer into register A because register A is used
-        // in register relative addressing in the second mov instruction later
-        //
-        // Perform register relative addressing relativ to the base address
-        // stored inside the register A
-        //
 
-        let mut mov_1: AsmAstInstruction = AsmAstInstruction::new();
-        mov_1.instruction_type = AsmAstInstructionType::Mov;
-        mov_1.comment = String::from(format!("    ; [visit_tacky_subscript_dst() - Subscript 2] for subscript (applying an index to an array)").to_string());
 
-        match &tacky_instruction_subscript.data_type {
-            DataType::DataTypeArray(inner_element_data_type, array_element_count) => {
-                mov_1.assembly_type = AsmAstAssemblyType::from_data_type(&inner_element_data_type, &self.type_system.borrow_mut());
-            }
-            DataType::DataTypePointer(inner_element_data_type) => {
-                mov_1.assembly_type = AsmAstAssemblyType::from_data_type(&inner_element_data_type, &self.type_system.borrow_mut());
-            }
-            _ => {
-                panic!("[visit_tacky_subscript_dst] Only array expected in subscript! Encountered data_type: {}",
-                    tacky_instruction_subscript.data_type);
-            }
-        }
 
-        // src is the literal value or variable to transfer into the array
-        match &tacky_instruction_subscript.src {
+        let offset_register = AsmAstReg::RAX;
+        //let offset_register = AsmAstReg::RBX;
 
-            ValueElement::Variable(var_name) => {
-                // DEBUG
-                if self.debug {
-                    println!("{:?}", var_name);
+        let base_ptr_register = AsmAstReg::R15;
+
+        if pointer_in_memory {
+
+            // START START START
+
+            //panic!();
+
+            // emits:
+            // mov rbx, qword ptr [rbp+-408]
+            // mov eax, dword ptr[rbx+rax*4]
+            //
+            // this works for
+            // res\C\samples\c_samples\subscript_2.c
+            //
+            // Where the array (or const string literal) is accessed via a
+            // function parameter which contains a pointer (address) to the
+            // first element of the array.
+            //
+            // A construct is required, where in the first step the function
+            // parameter needs to be dereferenced into a pointer. Then in a
+            // second step, the pointer can be offset by an index to an element
+            // multiplied by the element size.
+            //
+
+            // step 1 - turn the function parameter into the pointer (base address) to the array
+            // RBX will contain the pointer after mov_1
+            let mut mov_1: AsmAstInstruction = AsmAstInstruction::new();
+            mov_1.instruction_type = AsmAstInstructionType::Mov;
+            mov_1.assembly_type = AsmAstAssemblyType::from_data_type(&DataType::DataTypeLong, &self.type_system.borrow_mut()); // pointers are DataTypeLong on x64
+            mov_1.comment = String::from(format!("    ; [visit_tacky_subscript_src() - Subscript 2] dereference pointer").to_string());
+            match &tacky_instruction_subscript.dst {
+                ValueElement::Variable(var_name) => {
+                    // DEBUG
+                    if self.debug {
+                        println!("{:?}", var_name);
+                    }
+                    mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
+                    mov_1.src_2 = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
                 }
-                // add a mov instruction which moves the variable's value into ECX
-                // mov ecx, dword ptr [rbp-48]
-                let mut mov_4: AsmAstInstruction = AsmAstInstruction::new();
-                mov_4.instruction_type = AsmAstInstructionType::Mov;
-                mov_4.assembly_type = AsmAstAssemblyType::Doubleword;
-                mov_4.comment = String::from(format!("    ; [visit_tacky_subscript_dst() - Subscript 4] mov src variable's value into dst!").to_string());
-                // ECX was choosen at random. There is no reason. Could use any free register.
-                mov_4.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
-                mov_4.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::ECX) };
-                assert_ne!(mov_4.assembly_type, AsmAstAssemblyType::Unknown);
-                asm_ast_function.body.push(Box::new(mov_4));
-
-                mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::ECX) };
-            }
-
-            ValueElement::Constant(constant_value) => {
-                // println!("constant_value: '{}'", constant_value);
-
-                let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
-                mov_1.src = asm_ast_operand;
-
-                //if constant_value.starts_with("'") {
-                //    let constant_value = rem_first_and_last(constant_value);
-                //    let char_constant_value: char = constant_value.chars().next().unwrap();
-                //    let converted_value: i32 = char_constant_value as i32;
-                //    mov_1.src =
-                //        AsmAstOperand {
-                //            operand_type: AsmAstOperandType::Imm(converted_value)
-                //        };
-                //} else {
-                //    let converted_value = i32::from_str_radix(&constant_value, 10).expect("REASON");
-                //    mov_1.src =
-                //        AsmAstOperand {
-                //            operand_type: AsmAstOperandType::Imm(converted_value)
-                //        };
-                //}
-
-                // // TODO: convert base on number system
-                // // (binary, octal, decimal, hexadecimal! Currently hard-coded!)
-                // // this is the value that is assigned to the array element
-                // let val = i32::from_str_radix(&literal_value, 10).expect("REASON");
-                // mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(val) };
-            }
-            _ => {
-                panic!("Need variable! Got {:?}", &tacky_instruction_subscript.src);
-            }
-        }
-
-        // dest is the element of the array to copy source into
-        match &tacky_instruction_subscript.dst {
-            ValueElement::Variable(var_name) => {
-                // DEBUG
-                if self.debug {
-                    println!("[Tacky2Inter] var_name:'{:?}'", var_name);
+                ValueElement::Constant(constant_value) => {
+                    mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
                 }
-                mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
-                // when the src has a base address and an offset! such as in 'int x = arr[i];'
-                // Here i is the offset applied to the base address which is the address of arr.
-                mov_1.offset = AsmAstOperand { operand_type: AsmAstOperandType::Reg(offset_register.clone()) };
+                _ => {
+                    panic!("Need variable or constant! Got {:?}", &tacky_instruction_subscript.src);
+                }
             }
-            ValueElement::Constant(constant_value) => {
-                mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
+            //mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::RBX) };
+            mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(base_ptr_register.clone()) };
+            assert_ne!(mov_1.assembly_type, AsmAstAssemblyType::Unknown);
+            asm_ast_function.body.push(Box::new(mov_1));
+
+            //// step 2 apply the element offset multiplied by element size to the base address
+            //let mut mov_1_2: AsmAstInstruction = AsmAstInstruction::new();
+            //mov_1_2.instruction_type = AsmAstInstructionType::Mov;
+            //mov_1_2.assembly_type = AsmAstAssemblyType::from_data_type(&element_data_type, &self.type_system.borrow_mut());
+            //mov_1_2.comment = String::from(format!("    ; [visit_tacky_subscript_src() - Subscript 2] mov_1_2 dereference pointer").to_string());
+            //mov_1_2.src = AsmAstOperand {
+            //    operand_type: AsmAstOperandType::BaseRegWithOffsetAndSize(
+            //        AsmAstReg::RBX,
+            //        //AsmAstReg::RAX,
+            //        offset_register_qword,
+            //        element_data_type.get_size(&self.type_system.borrow()) as i32)
+            //};
+            //mov_1_2.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::RAX) };
+            //assert_ne!(mov_1_2.assembly_type, AsmAstAssemblyType::Unknown);
+            //asm_ast_function.body.push(Box::new(mov_1_2));
+
+            let mut mov_1_2: AsmAstInstruction = AsmAstInstruction::new();
+            mov_1_2.instruction_type = AsmAstInstructionType::Mov;
+            mov_1_2.comment = String::from(format!("    ; [visit_tacky_subscript_dst() - Subscript 2] for subscript (applying an index to an array)").to_string());
+
+            let inner_data_type: DataType;
+            match &tacky_instruction_subscript.data_type {
+                DataType::DataTypeArray(inner_element_data_type, array_element_count) => {
+                    inner_data_type = *inner_element_data_type.clone();
+                    mov_1_2.assembly_type = AsmAstAssemblyType::from_data_type(&inner_element_data_type, &self.type_system.borrow_mut());
+                }
+                DataType::DataTypePointer(inner_element_data_type) => {
+                    inner_data_type = *inner_element_data_type.clone();
+                    mov_1_2.assembly_type = AsmAstAssemblyType::from_data_type(&inner_element_data_type, &self.type_system.borrow_mut());
+                }
+                _ => {
+                    panic!("[visit_tacky_subscript_dst] Only array expected in subscript! Encountered data_type: {}",
+                        tacky_instruction_subscript.data_type);
+                }
             }
-            _ => {
-                panic!("Need variable or constant! Got {:?}", &tacky_instruction_subscript.src);
+
+            // src is the literal value or variable to transfer into the array
+            match &tacky_instruction_subscript.src {
+
+                ValueElement::Variable(var_name) => {
+                    // DEBUG
+                    if self.debug {
+                        println!("{:?}", var_name);
+                    }
+                    // add a mov instruction which moves the variable's value into ECX
+                    // mov ecx, dword ptr [rbp-48]
+                    let mut mov_4: AsmAstInstruction = AsmAstInstruction::new();
+                    mov_4.instruction_type = AsmAstInstructionType::Mov;
+                    mov_4.assembly_type = AsmAstAssemblyType::Doubleword;
+                    mov_4.comment = String::from(format!("    ; [visit_tacky_subscript_dst() - Subscript 4] mov src variable's value into dst!").to_string());
+                    // ECX was choosen at random. There is no reason. Could use any free register.
+                    mov_4.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
+                    mov_4.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::ECX) };
+                    assert_ne!(mov_4.assembly_type, AsmAstAssemblyType::Unknown);
+                    asm_ast_function.body.push(Box::new(mov_4));
+
+                    mov_1_2.src = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::ECX) };
+                }
+
+                ValueElement::Constant(constant_value) => {
+                    // println!("constant_value: '{}'", constant_value);
+
+                    let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
+                    mov_1_2.src = asm_ast_operand;
+
+                    //if constant_value.starts_with("'") {
+                    //    let constant_value = rem_first_and_last(constant_value);
+                    //    let char_constant_value: char = constant_value.chars().next().unwrap();
+                    //    let converted_value: i32 = char_constant_value as i32;
+                    //    mov_1.src =
+                    //        AsmAstOperand {
+                    //            operand_type: AsmAstOperandType::Imm(converted_value)
+                    //        };
+                    //} else {
+                    //    let converted_value = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                    //    mov_1.src =
+                    //        AsmAstOperand {
+                    //            operand_type: AsmAstOperandType::Imm(converted_value)
+                    //        };
+                    //}
+
+                    // // TODO: convert base on number system
+                    // // (binary, octal, decimal, hexadecimal! Currently hard-coded!)
+                    // // this is the value that is assigned to the array element
+                    // let val = i32::from_str_radix(&literal_value, 10).expect("REASON");
+                    // mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(val) };
+                }
+                _ => {
+                    panic!("Need variable! Got {:?}", &tacky_instruction_subscript.src);
+                }
             }
+
+            // dest is the element of the array to copy source into
+            match &tacky_instruction_subscript.dst {
+                ValueElement::Variable(var_name) => {
+                    // DEBUG
+                    if self.debug {
+                        println!("[Tacky2Inter] var_name:'{:?}'", var_name);
+                    }
+                    //mov_1_2.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
+                    //mov_1_2.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(base_ptr_register.clone()) };
+
+                    // when the src has a base address and an offset! such as in 'int x = arr[i];'
+                    // Here i is the offset applied to the base address which is the address of arr.
+                    //mov_1_2.offset = AsmAstOperand { operand_type: AsmAstOperandType::Reg(offset_register.clone()) };
+
+                    assert_ne!(inner_data_type, DataType::DataTypeUnknown);
+                    mov_1_2.dst = AsmAstOperand {
+                        operand_type: AsmAstOperandType::BaseRegWithOffsetAndSize(
+                            base_ptr_register.clone(),
+                            offset_register.clone(),
+                            inner_data_type.get_size(&self.type_system.borrow()) as i32) };
+                }
+                ValueElement::Constant(constant_value) => {
+                    mov_1_2.dst = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
+                }
+                _ => {
+                    panic!("Need variable or constant! Got {:?}", &tacky_instruction_subscript.src);
+                }
+            }
+
+            assert_ne!(mov_1_2.assembly_type, AsmAstAssemblyType::Unknown);
+            asm_ast_function.body.push(Box::new(mov_1_2));
+
+            // END END END
+
+        } else {
+
+            // 2. Mov = Mov(Quadword, ptr, Reg(AX))
+            //
+            // This is where the array is accessed using a base pointer and an index!
+            // The pointer-index/offset is expected in EAX and the result of the
+            // array subscript access is then written into EAX.
+            //
+            // If you treat this mov as a function, then the function has a parameter
+            // which is EAX and it places the return value into EAX!
+            //
+            // Write the basepointer into register A because register A is used
+            // in register relative addressing in the second mov instruction later
+            //
+            // Perform register relative addressing relativ to the base address
+            // stored inside the register A
+            //
+
+            let mut mov_1: AsmAstInstruction = AsmAstInstruction::new();
+            mov_1.instruction_type = AsmAstInstructionType::Mov;
+            mov_1.comment = String::from(format!("    ; [visit_tacky_subscript_dst() - Subscript 2] for subscript (applying an index to an array)").to_string());
+
+            match &tacky_instruction_subscript.data_type {
+                DataType::DataTypeArray(inner_element_data_type, array_element_count) => {
+                    mov_1.assembly_type = AsmAstAssemblyType::from_data_type(&inner_element_data_type, &self.type_system.borrow_mut());
+                }
+                DataType::DataTypePointer(inner_element_data_type) => {
+                    mov_1.assembly_type = AsmAstAssemblyType::from_data_type(&inner_element_data_type, &self.type_system.borrow_mut());
+                }
+                _ => {
+                    panic!("[visit_tacky_subscript_dst] Only array expected in subscript! Encountered data_type: {}",
+                        tacky_instruction_subscript.data_type);
+                }
+            }
+
+            // src is the literal value or variable to transfer into the array
+            match &tacky_instruction_subscript.src {
+
+                ValueElement::Variable(var_name) => {
+                    // DEBUG
+                    if self.debug {
+                        println!("{:?}", var_name);
+                    }
+                    // add a mov instruction which moves the variable's value into ECX
+                    // mov ecx, dword ptr [rbp-48]
+                    let mut mov_4: AsmAstInstruction = AsmAstInstruction::new();
+                    mov_4.instruction_type = AsmAstInstructionType::Mov;
+                    mov_4.assembly_type = AsmAstAssemblyType::Doubleword;
+                    mov_4.comment = String::from(format!("    ; [visit_tacky_subscript_dst() - Subscript 4] mov src variable's value into dst!").to_string());
+                    // ECX was choosen at random. There is no reason. Could use any free register.
+                    mov_4.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
+                    mov_4.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::ECX) };
+                    assert_ne!(mov_4.assembly_type, AsmAstAssemblyType::Unknown);
+                    asm_ast_function.body.push(Box::new(mov_4));
+
+                    mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::ECX) };
+                }
+
+                ValueElement::Constant(constant_value) => {
+                    // println!("constant_value: '{}'", constant_value);
+
+                    let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
+                    mov_1.src = asm_ast_operand;
+
+                    //if constant_value.starts_with("'") {
+                    //    let constant_value = rem_first_and_last(constant_value);
+                    //    let char_constant_value: char = constant_value.chars().next().unwrap();
+                    //    let converted_value: i32 = char_constant_value as i32;
+                    //    mov_1.src =
+                    //        AsmAstOperand {
+                    //            operand_type: AsmAstOperandType::Imm(converted_value)
+                    //        };
+                    //} else {
+                    //    let converted_value = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                    //    mov_1.src =
+                    //        AsmAstOperand {
+                    //            operand_type: AsmAstOperandType::Imm(converted_value)
+                    //        };
+                    //}
+
+                    // // TODO: convert base on number system
+                    // // (binary, octal, decimal, hexadecimal! Currently hard-coded!)
+                    // // this is the value that is assigned to the array element
+                    // let val = i32::from_str_radix(&literal_value, 10).expect("REASON");
+                    // mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(val) };
+                }
+                _ => {
+                    panic!("Need variable! Got {:?}", &tacky_instruction_subscript.src);
+                }
+            }
+
+            // dest is the element of the array to copy source into
+            match &tacky_instruction_subscript.dst {
+                ValueElement::Variable(var_name) => {
+                    // DEBUG
+                    if self.debug {
+                        println!("[Tacky2Inter] var_name:'{:?}'", var_name);
+                    }
+                    mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(var_name.clone()) };
+                    // when the src has a base address and an offset! such as in 'int x = arr[i];'
+                    // Here i is the offset applied to the base address which is the address of arr.
+                    mov_1.offset = AsmAstOperand { operand_type: AsmAstOperandType::Reg(offset_register.clone()) };
+                }
+                ValueElement::Constant(constant_value) => {
+                    mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
+                }
+                _ => {
+                    panic!("Need variable or constant! Got {:?}", &tacky_instruction_subscript.src);
+                }
+            }
+
+            assert_ne!(mov_1.assembly_type, AsmAstAssemblyType::Unknown);
+            asm_ast_function.body.push(Box::new(mov_1));
         }
-        assert_ne!(mov_1.assembly_type, AsmAstAssemblyType::Unknown);
-        asm_ast_function.body.push(Box::new(mov_1));
     }
 
     pub fn visit_tacky_add_assignment(&mut self,
