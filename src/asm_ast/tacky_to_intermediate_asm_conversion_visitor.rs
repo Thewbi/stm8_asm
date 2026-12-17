@@ -75,7 +75,7 @@ static WIN_X64_PARAM_REGISTER_COUNT: usize = 4;
 static WIN_X64_REGISTER_ORDER: [AsmAstReg; WIN_X64_PARAM_REGISTER_COUNT]
     = [ AsmAstReg::CX, AsmAstReg::DX, AsmAstReg::R8, AsmAstReg::R9 ];
 
-static REGISTER_COUNT: usize = WIN_X64_PARAM_REGISTER_COUNT;
+pub static REGISTER_COUNT: usize = WIN_X64_PARAM_REGISTER_COUNT;
 // TODO: you need to assign the correct array here for the calling convention used!
 // Sadly in rust it is not allowed to assign static arrays
 static REGISTER_ORDER: [AsmAstReg; REGISTER_COUNT]
@@ -411,8 +411,8 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function.body.push(Box::new(mov));
     }
 
-    //
     // Impl functions
+    //
     //
 
     pub fn visit_tacky_program(&mut self, tacky_node_program: &Program)
@@ -455,8 +455,8 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         let mut asm_ast_function: AsmAstFunction = AsmAstFunction::new();
 
+        // Function Name and return type
         //
-        // Function Name
         //
 
         asm_ast_function.name = function_name.clone();
@@ -509,21 +509,20 @@ impl TackyToIntermediateAsmConversionVisitor {
         // move parameters, which have been passed in via registers, onto the stack
         for (i, param) in tacky_node_top_level_function.arguments.iter().enumerate() {
 
-            // asm_ast_function.formal_parameters.push(param.data_type.clone());
-
             // only process arguments 0 to REGISTER_COUNT-1,
             // the rest of the arguments is on the stack already
             if i >= REGISTER_COUNT {
                 continue;
+                //break;
             }
 
-            if param.data_type == DataType::DataTypeUnknown {
-                panic!("Need a type");
-            }
+            // Assert: parameter needs a data type!
+            assert_ne!(param.data_type, DataType::DataTypeUnknown, "Need a type");
 
             // exclude void
             if param.data_type == DataType::DataTypeVoid {
-                continue;
+                //continue;
+                panic!();
             }
 
             // DEBUG
@@ -542,7 +541,8 @@ impl TackyToIntermediateAsmConversionVisitor {
             // The AsmAstFixupVisitor has the purpose of generating addresses for
             // AsmAstOperandType::Pseudo defined in asm_ast.rs
 
-            let mut symbol_table_entry = self.symbol_table.borrow_mut().get(&param.name.clone()).unwrap();
+            let mut symbol_table_entry
+                = self.symbol_table.borrow_mut().get(&param.name.clone()).unwrap();
 
             // DEBUG
             if self.debug {
@@ -551,30 +551,21 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
 
-            // // because of pointer dereference problems when passed as parameters
-            // // into a function, register here if a parameter is a pointer and the
-            // // pointer is then moved into memory
-            // match symbol_table_entry.data_type {
-            //     DataType::DataTypePointer(_) => {
-            //         symbol_table_entry.symbol_table_entry_type
-            //             = SymbolTableEntryType::PointerInMemory;
-            //     }
-            //     _ => {
-            //     }
-            // }
-
             // because of pointer dereference problems when passed as parameters
             // into a function, register here if a parameter is a pointer and the
             // pointer is then moved into memory
             if symbol_table_entry.is_pointer {
                 symbol_table_entry.symbol_table_entry_type
-                        = SymbolTableEntryType::PointerInMemory;
+                    = SymbolTableEntryType::PointerInMemory;
             }
 
+            symbol_table_entry.parameter_index = i;
+
+            // update the variable in the symbol table
             self.symbol_table.borrow_mut().insert(param.name.clone(), symbol_table_entry);
 
-            //
             // Mov - move from register (where the parameter lives) to the stack
+            //
             //
 
             let mut mov: AsmAstInstruction = AsmAstInstruction::new();
@@ -582,6 +573,7 @@ impl TackyToIntermediateAsmConversionVisitor {
             mov.comment = String::from(format!("    ; INSIDE_FUNCTION. Moving Reg-To-MEM: Parameter {:?}) {:?} is located in register {:?}", i, param, REGISTER_ORDER[i]).to_string());
             mov.src = AsmAstOperand{ operand_type: AsmAstOperandType::Reg(REGISTER_ORDER[i].clone()) };
             mov.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(param.name.clone()) };
+            mov.data_type = param.data_type.clone();
             mov.assembly_type = AsmAstAssemblyType::from_data_type(&param.data_type, &self.type_system.borrow_mut());
 
             // insert the generated local variable into the symbol table otherwise
@@ -589,10 +581,59 @@ impl TackyToIntermediateAsmConversionVisitor {
             // it processes the Pseudo ASM line generated above which copies the parameter
             // from the register into a local variable
 
+            assert_ne!(mov.data_type, DataType::DataTypeUnknown);
             asm_ast_function.body.push(Box::new(mov));
         }
 
-        //
+        // parameters that are passed via the stack already
+        for (i, param) in tacky_node_top_level_function.arguments.iter().enumerate() {
+
+            if i < REGISTER_COUNT {
+                continue;
+            }
+
+            // Assert: parameter needs a data type!
+            assert_ne!(param.data_type, DataType::DataTypeUnknown, "Need a type");
+            assert_ne!(param.data_type, DataType::DataTypeVoid, "Need a type");
+
+            // DEBUG
+            if self.debug {
+                println!("Parameter {:?}) {:?} is located on the stack!", i, param);
+            }
+
+            // This is the handler for functions (not for function calls!)
+            // When the function is called, parameters are inserted into the symbol
+            // table for all parameters. This takes place in visit_tacky_fun_call() below.
+
+            let mut symbol_table_entry
+                = self.symbol_table.borrow_mut().get(&param.name.clone()).unwrap();
+
+            // DEBUG
+            if self.debug {
+                println!("[T2InterASM] symbol_table_entry {:?}", symbol_table_entry);
+            }
+
+            assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
+
+            // because of pointer dereference problems when passed as parameters
+            // into a function, register here if a parameter is a pointer and the
+            // pointer is then moved into memory
+            if symbol_table_entry.is_pointer {
+                symbol_table_entry.symbol_table_entry_type
+                    = SymbolTableEntryType::PointerInMemory;
+            }
+
+            symbol_table_entry.parameter_index = i;
+
+            // update the variable in the symbol table
+            self.symbol_table.borrow_mut().insert(param.name.clone(), symbol_table_entry);
+
+
+
+
+            // panic!();
+        }
+
         // BODY
         //
 
@@ -603,7 +644,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             // DEBUG
             if self.debug {
-                println!("[visit_tacky_function] {:?}", &tacky_instruction);
+                println!("[T2IASM::visit_tacky_function] {:?}", &tacky_instruction);
             }
 
             match tacky_instruction.instruction_type {
@@ -670,15 +711,15 @@ impl TackyToIntermediateAsmConversionVisitor {
 
                     let called_function_name = tacky_instruction.function_name.clone();
 
-                    // DataType
-                    let mut function_declaration_type_system_entry: DataType = DataType::DataTypeUnknown;
-                    {
-                        let ts = self.type_system.borrow_mut();
-                        function_declaration_type_system_entry
-                            = ts.get(&called_function_name).unwrap().clone();
-                    }
+                    //// retrieve the type system entry for the called function
+                    //let mut function_declaration_type_system_entry: DataType = DataType::DataTypeUnknown;
+                    //{
+                    //    let ts = self.type_system.borrow_mut();
+                    //    function_declaration_type_system_entry
+                    //        = ts.get(&called_function_name).unwrap().clone();
+                    //}
 
-                    // SymbolTable entry
+                    // retrieve the SymbolTable entry to retrieve the ABI for this function
                     let function_call_symbol_table_entry
                         = self.symbol_table.borrow_mut().get(&called_function_name).unwrap();
 
@@ -686,19 +727,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                     if self.debug {
                         println!("[T2IASM] function_call_symbol_table_entry: {:?}", function_call_symbol_table_entry);
                     }
-
-                    //match function_call_symbol_table_entry.abi {
-                    //    ABI::WINAPI => {
-                    //        self.visit_tacky_fun_call_winapi_abi(
-                    //            &mut asm_ast_function,
-                    //            tacky_instruction);
-                    //    }
-                    //    ABI::SystemV => {
-                    //        self.visit_tacky_fun_call_system_v_abi(
-                    //            &mut asm_ast_function,
-                    //            tacky_instruction);
-                    //    }
-                    //}
 
                     self.visit_tacky_fun_call(
                         &mut asm_ast_function,
@@ -2883,9 +2911,14 @@ impl TackyToIntermediateAsmConversionVisitor {
         tacky_node_fun_call: &Instruction,
         abi: ABI)
     {
-
-
         // DESCRIPTION - Nora Sandler, page 195
+        //
+        // This handler prepares the call to a function
+
+        //// DEBUG
+        //if tacky_node_fun_call.function_name == "standardMatrixMult" {
+        //    println!("test");
+        //}
 
         // DEBUG
         if self.debug {
@@ -2893,18 +2926,23 @@ impl TackyToIntermediateAsmConversionVisitor {
                 tacky_node_fun_call.function_name, abi);
         }
 
-        // // DEBUG - print type
-        // let function_decl_data_type = &ts.get(&tacky_node_fun_call.function_name).unwrap();
-        // match function_decl_data_type {
-            // DataType::DataTypeFunctionDeclaration(function_name, formal_parameter_data_types) => {
-                // println!("type: {:?}", formal_parameter_data_types);
-            // }
-            // _ => {
-            // }
-        // }
+        //// DEBUG - print type
+        //{
+        //    let ts = self.type_system.borrow_mut();
+        //    let function_decl_data_type = &ts.get(&tacky_node_fun_call.function_name).unwrap();
+        //
+        //    println!("[T2IASM] function_decl_data_type: {:?}", function_decl_data_type);
+        //
+        //    //match function_decl_data_type {
+        //    //    DataType::DataTypeFunctionDeclaration(function_name, formal_parameter_data_types) => {
+        //    //        println!("type: {:?}", formal_parameter_data_types);
+        //    //    }
+        //    //    _ => {
+        //    //    }
+        //    //}
+        //}
 
         let called_function_name = tacky_node_fun_call.function_name.clone();
-
         let function_declaration_data_type: DataType;
 
         {
@@ -2912,8 +2950,11 @@ impl TackyToIntermediateAsmConversionVisitor {
             function_declaration_data_type = ts.get(&called_function_name).unwrap().clone();
         }
 
-        //println!("[T2InterASM] function_declaration_type_system_entry: {:?}",
-        //  function_declaration_type_system_entry);
+        //// DEBUG
+        //if self.debug {
+        //    println!("[T2InterASM] function_declaration_type_system_entry: {:?}",
+        //        function_declaration_type_system_entry);
+        //}
 
         // allocate stack
         //
@@ -2954,14 +2995,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         if total_param_count > REGISTER_COUNT {
 
-            // let mut parameter_sizes: usize = 0usize;
-
             for i in REGISTER_COUNT..total_param_count {
-
-                // let actual_parameter_value_element: &Box<ValueElement>
-                //    = &tacky_node_fun_call.parameters[i];
-                // println!("test: {:?}", actual_parameter_value_element);
-                // println!("test");
 
                 let formal_param_data_type = formal_function_parameter_data_types.get(i).unwrap();
                 let size;
@@ -2985,17 +3019,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                         stack_padding = stack_padding + size;
                     }
                 }
-
-                // if asm_ast_function.formal_parameters.len() > i {
-                //     let data_type = asm_ast_function.formal_parameters.get(i).unwrap();
-                //
-                //     println!("size: {}", size);
-                // }
             }
-
-            // println!("[T2IASM] stack_padding: {}", stack_padding);
-
-            // parameter_sizes = stack_padding;
         }
 
         // Align stack pointer to a multiple of 16 byte because of MS Windows ABI
@@ -3052,7 +3076,6 @@ impl TackyToIntermediateAsmConversionVisitor {
             //
 
             let mut mov: AsmAstInstruction = AsmAstInstruction::new();
-            //mov.instruction_type = AsmAstInstructionType::Lea;
             mov.instruction_type = AsmAstInstructionType::Mov;
             mov.comment = String::from(format!("    ; [TARGET:REGISTER] push/mov fun_call argument {}", index).to_string());
 
@@ -3225,6 +3248,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                     formal_param_data_type = formal_function_parameter_data_types.get(param_index as usize).unwrap().clone();
                 }
             }
+            // Assert - needs a type
             assert_ne!(formal_param_data_type, DataType::DataTypeUnknown);
 
             {
@@ -3299,6 +3323,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         // 'call' mnemonic (Places return address (address of next instruction)
         // onto the stack and jumps to the function's label (set Instruction Pointer to address))
         //
+        //
 
         let mut fun_call: AsmAstInstruction = AsmAstInstruction::new();
         fun_call.instruction_type = AsmAstInstructionType::FunctionCall;
@@ -3307,6 +3332,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function.body.push(Box::new(fun_call));
 
         // deallocate stack
+        //
         //
 
         // WINAPI ABI - remove shadow / home space again because it was also added before the call
@@ -3352,8 +3378,9 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
         }
 
-        // TODO retrieve return value - move return value into EAX register which contains
+        // retrieve return value - move return value into EAX register which contains
         // the return value in System-V ABI
+        //
         //
 
         // TODO: move value from EAX into the destination register as defined by TACKY
@@ -3468,7 +3495,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function: &mut AsmAstFunction,
         tacky_node_copy: &Instruction)
     {
-        //println!("TODO: visit_tacky_copy()");
+        // DEBUG
+        if self.debug {
+            println!("[T2IASM] visit_tacky_copy() instruction: {:?}", tacky_node_copy);
+        }
 
         // DEBUG
         // println!("[T2IASM::visit_tacky_copy()] {:?}", tacky_node_copy);
@@ -3482,22 +3512,6 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         // ASSERT need a type
         assert_ne!(tacky_node_copy.data_type, DataType::DataTypeUnknown, "Need a type!");
-
-        // Instruction {
-        //      instruction_type: Copy,
-        //      src: Constant(123),
-        //      src_2: None,
-        //      dst: Variable(userdef_var.0),
-        //      unary_operator: Not,
-        //      binary_operator: Add,
-        //      label: "",
-        //      data_type: "",
-        //      function_name: "",
-        //      parameters: [],
-        //      offset: 0,
-        //      index: None,
-        //      scale: 0
-        // }
 
         //println!("tacky_node_copy: {:?}", tacky_node_copy);
 
@@ -3521,58 +3535,44 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
         }
 
-        // if handle_pointer {
+        //
+        // MOV
+        //
+        // TACKY Unary ==> Mov + Unary
+        //
 
-        //     println!("[T2IASM] handle_pointer: src:{:?} -> dst:{:?}", src_const_val, dest_var_name);
+        let mut mov: AsmAstInstruction = AsmAstInstruction::new();
+        mov.instruction_type = AsmAstInstructionType::Mov;
+        mov.comment = tacky_node_copy.comment.clone();
+        mov.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_node_copy.data_type, &self.type_system.borrow_mut());
 
-        //     let symbol_table_entry = self.symbol_table.borrow_mut().get(&dest_var_name).unwrap();
-
-        //     println!("[T2IASM] symbol_table_entry: {:?}", symbol_table_entry);
-
-        //     asdf
-
-        // } else {
-
-            //
-            // MOV
-            //
-            // TACKY Unary ==> Mov + Unary
-            //
-
-            let mut mov: AsmAstInstruction = AsmAstInstruction::new();
-            mov.instruction_type = AsmAstInstructionType::Mov;
-            mov.comment = tacky_node_copy.comment.clone();
-            mov.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_node_copy.data_type, &self.type_system.borrow_mut());
-
-            match &tacky_node_copy.src {
-                ValueElement::Constant(constant_value) => {
-                    let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
-                    mov.src = asm_ast_operand;
-                }
-                ValueElement::Variable(variable_name) => {
-                    mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
-                }
-                _ => {
-                    panic!("{}", format!("Unhandled ValueElement type for src {:?}!\n", tacky_node_copy.src).as_str());
-                }
+        match &tacky_node_copy.src {
+            ValueElement::Constant(constant_value) => {
+                let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
+                mov.src = asm_ast_operand;
             }
-
-            match &tacky_node_copy.dst {
-                ValueElement::Variable(variable_name) => {
-                    mov.dst = AsmAstOperand {
-                        operand_type: AsmAstOperandType::Pseudo(variable_name.clone())
-                    };
-                }
-                _ => {
-                    panic!("{}", format!("Unhandled ValueElement type for dst {:?}!\n", tacky_node_copy.dst).as_str());
-                }
+            ValueElement::Variable(variable_name) => {
+                mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
             }
+            _ => {
+                panic!("{}", format!("Unhandled ValueElement type for src {:?}!\n", tacky_node_copy.src).as_str());
+            }
+        }
 
-            assert_ne!(mov.assembly_type, AsmAstAssemblyType::Unknown);
+        match &tacky_node_copy.dst {
+            ValueElement::Variable(variable_name) => {
+                mov.dst = AsmAstOperand {
+                    operand_type: AsmAstOperandType::Pseudo(variable_name.clone())
+                };
+            }
+            _ => {
+                panic!("{}", format!("Unhandled ValueElement type for dst {:?}!\n", tacky_node_copy.dst).as_str());
+            }
+        }
 
-            asm_ast_function.body.push(Box::new(mov));
+        assert_ne!(mov.assembly_type, AsmAstAssemblyType::Unknown);
 
-        // }
+        asm_ast_function.body.push(Box::new(mov));
     }
 
     pub fn visit_tacky_variable_declaration(&mut self, var_decl_instruction: &Instruction) {
@@ -5012,3 +5012,68 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function.body.push(Box::new(binary));
     }
 }
+
+// // because of pointer dereference problems when passed as parameters
+            // // into a function, register here if a parameter is a pointer and the
+            // // pointer is then moved into memory
+            // match symbol_table_entry.data_type {
+            //     DataType::DataTypePointer(_) => {
+            //         symbol_table_entry.symbol_table_entry_type
+            //             = SymbolTableEntryType::PointerInMemory;
+            //     }
+            //     _ => {
+            //     }
+            // }
+
+            //match function_call_symbol_table_entry.abi {
+                    //    ABI::WINAPI => {
+                    //        self.visit_tacky_fun_call_winapi_abi(
+                    //            &mut asm_ast_function,
+                    //            tacky_instruction);
+                    //    }
+                    //    ABI::SystemV => {
+                    //        self.visit_tacky_fun_call_system_v_abi(
+                    //            &mut asm_ast_function,
+                    //            tacky_instruction);
+                    //    }
+                    //}
+
+// if asm_ast_function.formal_parameters.len() > i {
+                //     let data_type = asm_ast_function.formal_parameters.get(i).unwrap();
+                //
+                //     println!("size: {}", size);
+                // }
+
+                // let actual_parameter_value_element: &Box<ValueElement>
+                //    = &tacky_node_fun_call.parameters[i];
+                // println!("test: {:?}", actual_parameter_value_element);
+                // println!("test");
+
+                // Instruction {
+        //      instruction_type: Copy,
+        //      src: Constant(123),
+        //      src_2: None,
+        //      dst: Variable(userdef_var.0),
+        //      unary_operator: Not,
+        //      binary_operator: Add,
+        //      label: "",
+        //      data_type: "",
+        //      function_name: "",
+        //      parameters: [],
+        //      offset: 0,
+        //      index: None,
+        //      scale: 0
+        // }
+
+
+        // if handle_pointer {
+
+        //     println!("[T2IASM] handle_pointer: src:{:?} -> dst:{:?}", src_const_val, dest_var_name);
+
+        //     let symbol_table_entry = self.symbol_table.borrow_mut().get(&dest_var_name).unwrap();
+
+        //     println!("[T2IASM] symbol_table_entry: {:?}", symbol_table_entry);
+
+        //     asdf
+
+        // } else {

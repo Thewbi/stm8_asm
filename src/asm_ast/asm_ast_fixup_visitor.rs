@@ -6,6 +6,7 @@ use std::rc::Rc;
 use crate::asm_ast::asm_ast::AsmAstOperandType::Reg;
 use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::asm_ast::asm_ast::retrieve_base_register;
+use crate::asm_ast::tacky_to_intermediate_asm_conversion_visitor::REGISTER_COUNT;
 use crate::common::data_type::DataType;
 use crate::common::symbol_table::SymbolTable;
 use crate::common::symbol_table::SymbolTableEntry;
@@ -188,6 +189,9 @@ impl AsmAstFixupVisitor {
 
                                 self.stack_offset = self.stack_offset - 8; // hard coded assume 64-Bit right now!
 
+                                // update stack offset_value
+                                stack_offset_value = self.stack_offset;
+
                             } else {
 
                                 // if the type is a normal data type, use the
@@ -216,20 +220,34 @@ impl AsmAstFixupVisitor {
                                 }
 
                                 // convert the data type into the offset in bytes
-                                self.stack_offset = self.stack_offset - data_type_size * array_element_count;
+                                //self.stack_offset = self.stack_offset - data_type_size * array_element_count;
 
+                                // the parameters that spilled from the registers onto the stack already
+                                // have a stack offset!
+                                if symbol_table_entry.parameter_index >= REGISTER_COUNT {
+
+                                    // update stack offset_value
+                                    stack_offset_value = 16i32 - (symbol_table_entry.parameter_index as i32 - REGISTER_COUNT as i32) * 4;
+
+                                } else {
+
+                                    // convert the data type into the offset in bytes
+                                    self.stack_offset = self.stack_offset - data_type_size * array_element_count;
+
+                                    // update stack offset_value
+                                    stack_offset_value = self.stack_offset;
+                                }
                             }
 
                             // DEBUG
                             if self.debug {
-                                println!("self.stack_offset: {}", self.stack_offset);
+                                println!("self.stack_offset: {}", stack_offset_value);
                             }
 
-                            self.stack_offset_map.insert(pseudo_name.to_string(), self.stack_offset);
+                            self.stack_offset_map.insert(pseudo_name.to_string(), stack_offset_value);
                             self.stack_offset_to_symbol_map.insert(pseudo_name.to_string(), symbol_table_entry.clone());
 
-                            // update stack offset_value
-                            stack_offset_value = self.stack_offset;
+
 
                         } else {
 

@@ -28,7 +28,7 @@ void printMatrix(int* matrix, int dim);
 //// void zeroMatrix(int* matrix, int dim);
 void upCountingMatrix(int* matrix, int dim);
 //
-//void standardMatrixMult(int* matrixA, int* matrixB, int* matrixC, int rows, int columns);
+void standardMatrixMult(int* matrixA, int* matrixB, int* matrixC, int rows, int columns);
 //void segmentedMatrixMult(int* matrixA, int* matrixB, int* matrixC, int rows, int columns);
 //void matrixAddInto(int* matrixA, int* matrixB, int rows, int columns);
 //void getSubMatrix(int* matrix, int dim, int xPos, int yPos, int width, int height, int* matrixC);
@@ -52,7 +52,75 @@ int print_string(char* s)
     return 0;
 }
 
-int print_unsigned_char_numeric_decimal(unsigned char data)
+void print_unsigned_char_numeric_decimal(unsigned char data) {
+
+    if (data == 0) {
+        int vv = 48;
+        putchar(vv);
+        return 0;
+    }
+
+    unsigned char buffer[3];
+    //unsigned char zero = 0;
+    //buffer[0] = zero; // TODO: this breaks the code!
+    //buffer[1] = zero; // TODO: this breaks the code!
+    //buffer[2] = zero; // TODO: this breaks the code!
+
+    int text_len = 0;
+    while (data > 0) {
+
+        //putchar('a');
+
+        //data = data - 1;
+
+        buffer[text_len] = data % 10;
+
+        //text_len++;
+        text_len = text_len + 1;
+
+        data = data / 10;
+
+        if (data == 0) {
+            break;
+        }
+    }
+
+    //int vv = text_len + 48;
+    //putchar(vv);
+
+    //putchar('x');
+
+    //int i = text_len-1;
+    //for (; i >= 0; i--) {
+    //    putchar(buffer[i] + '0');
+    //}
+
+    // FIX:
+    // xor rax, rax
+    // mov al, byte ptr [rbp+-1]
+    // cdp
+    //
+    // mov byte ptr [rbp-16+rax*1], cl
+
+    //int i = 0;
+    //for (i = 0; i < text_len; i++) {
+
+    //int i = text_len - 1;
+    text_len = text_len - 1;
+    int i = 123;
+    //for (i = 1; i >= 0; i--) {
+    for (i = text_len; i >= 0; i--) {
+         //putchar('c');
+         //putchar(buffer[i] + '0');
+
+         int temp = buffer[i];
+         int vv = temp + 48;
+         putchar(vv);
+    }
+}
+
+// TODO: broken! the initialization with zero breaks the code!
+int print_unsigned_char_numeric_decimal_2(unsigned char data)
 {
     if (data == 0) {
         int vv = 48;
@@ -61,19 +129,23 @@ int print_unsigned_char_numeric_decimal(unsigned char data)
     }
 
     unsigned char buffer[3];
-    buffer[0] = 0;
-    buffer[1] = 0;
-    buffer[2] = 0;
+    buffer[0] = 0; // TODO: this breaks the code!
+    buffer[1] = 0; // TODO: this breaks the code!
+    buffer[2] = 0; // TODO: this breaks the code!
 
     int text_len = 0;
     while (data > 0) {
-        buffer[text_len] = data % 10;
+
+        int remainder = data % 10;
+        buffer[text_len] = remainder;
         text_len = text_len + 1;
         data = data / 10;
         if (data == 0) {
             break;
         }
     }
+
+
     text_len = text_len - 1;
     int i = 0;
     for (i = text_len; i >= 0; i--) {
@@ -87,6 +159,11 @@ int print_unsigned_char_numeric_decimal(unsigned char data)
 
 int main()
 {
+    //unsigned char c = 0;
+    //print_unsigned_char_numeric_decimal(c); putchar(13); putchar(10);
+    //c = 1;
+    //print_unsigned_char_numeric_decimal(c); putchar(13); putchar(10);
+
     //print_string("Matrix"); putchar(13); putchar(10);
 
     //int matrixA[ELEMENTS] = {
@@ -97,48 +174,55 @@ int main()
     //    6, 9, 7, 1
     //};
 
-    //int matrixA[16] = {
-    //    0, 0, 0, 0,
-    //    0, 0, 0, 0,
-    //    0, 0, 0, 0,
-    //    0, 0, 0, 0
-    //};
-
     int matrixA[16] = {
-        1, 2, 3, 4,
-        5, 6, 7, 8,
-        9, 10, 11, 12,
-        13, 14, 15, 16
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0
     };
+
+    //int matrixA[16] = {
+    //    1, 2, 3, 4,
+    //    5, 6, 7, 8,
+    //    9, 10, 11, 12,
+    //    13, 14, 15, 16
+    //};
 
     int dim = DIMENSION;
 
     //printMatrix(matrixA, dim);
 
+    int matrixB[16] = {
+        1, 2, 4, 2,
+        8, 6, 0, 0,
+        7, 6, 8, 5,
+        8, 4, 7, 5
+    };
 
-    //int matrixB[16] = {
-    //    1, 2, 4, 2,
-    //    8, 6, 0, 0,
-    //    7, 6, 8, 5,
-    //    8, 4, 7, 5
-    //};
-
-    //int matrixC[16] = {
-    //    0, 0, 0, 0,
-    //    0, 0, 0, 0,
-    //    0, 0, 0, 0,
-    //    0, 0, 0, 0
-    //};
+    int matrixC[16] = {
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0
+    };
 
     upCountingMatrix(matrixA, DIMENSION);
-    //upCountingMatrix(matrixB, DIMENSION);
+    upCountingMatrix(matrixB, DIMENSION);
 
-    //printf("A\n");
+    print_string("A"); putchar(13); putchar(10);
     //prettyPrintFormatMatrix(matrixA, DIMENSION, "%6d");
-    printMatrix(matrixA, dim);
-    //printf("B\n");
+    printMatrix(matrixA, dim); putchar(13); putchar(10);
+
+    print_string("B"); putchar(13); putchar(10);
     //prettyPrintFormatMatrix(matrixB, DIMENSION, "%6d");
-    //printMatrix(matrixB, dim);
+    printMatrix(matrixB, dim); putchar(13); putchar(10);
+
+    standardMatrixMult(matrixA, matrixB, matrixC, DIMENSION, DIMENSION);
+
+    print_string("C"); putchar(13); putchar(10);
+    //prettyPrintFormatMatrix(matrixC, DIMENSION, "%6d");
+    printMatrix(matrixC, dim); putchar(13); putchar(10);
+
 /*
     standardMatrixMult(matrixA, matrixB, matrixC, DIMENSION, DIMENSION);
     //segmentedMatrixMult(matrixA, matrixB, matrixC, DIMENSION, DIMENSION);
@@ -163,6 +247,42 @@ int main()
     // };
 */
     return 0;
+}
+
+void standardMatrixMult(int* matrixA, int* matrixB, int* matrixC, int rows, int columns) {
+
+    unsigned char temp_uchar = columns;
+    print_unsigned_char_numeric_decimal(temp_uchar); putchar(13); putchar(10);
+
+    // over row of matrix B
+    int i;
+    for (i = 0; i < rows; i++) {
+        // over column of matrix A
+        int j;
+        for (j = 0; j < columns; j++) {
+            // fuse row and column together into a single cell of matrix C
+            int k;
+            for (k = 0; k < columns; k++) {
+                int c_id = i * rows + j;
+                int a_id = i * columns + k;
+                int b_id = k * columns + j;
+                //matrixC[c_id] += matrixA[a_id] * matrixB[b_id];
+
+                int a = matrixA[a_id];
+                int b = matrixB[b_id];
+                int c = matrixC[c_id];
+
+                //unsigned char temp_uchar = a;
+                //print_unsigned_char_numeric_decimal(temp_uchar); putchar(13); putchar(10);
+
+
+                int res = a * b;
+                //matrixC[c_id] = matrixC[c_id] + res;
+
+                matrixC[c_id] = c + res;
+            }
+        }
+    }
 }
 
 /*
@@ -269,23 +389,13 @@ void segmentedMatrixMult(int* matrixA, int* matrixB, int* matrixC, int rows, int
 
     printf("%d\n", iterationCounter);
 }
-
-void standardMatrixMult(int* matrixA, int* matrixB, int* matrixC, int rows, int columns) {
-    // over row of matrix B
-    for (int i = 0; i < rows; i++) {
-        // over column of matrix A
-        for (int j = 0; j < columns; j++) {
-            // fuse row and column together into a single cell of matrix C
-            for (int k = 0; k < columns; k++) {
-                matrixC[i * rows + j] += matrixA[i * columns + k] * matrixB[k * columns + j];
-            }
-        }
-    }
-}
 */
 
+
+
+
 /**/
-void printMatrix(int* matrix, int dim) {
+void printMatrix_2(int* matrix, int dim) {
     int i;
     for (i = 0; i < dim; i++) {
         int j;
@@ -294,6 +404,26 @@ void printMatrix(int* matrix, int dim) {
 
             val = val + 48;
             putchar(val);
+
+            //unsigned char u_val = val;
+            //printf("%d ", matrix[dim*i + j]);
+            //print_unsigned_char_numeric_decimal(u_val);
+        }
+        //printf("\n");
+        putchar(13); putchar(10);
+    }
+}
+
+void printMatrix(int* matrix, int dim) {
+    int i;
+    for (i = 0; i < dim; i++) {
+        int j;
+        for (j = 0; j < dim; j++) {
+            int val = matrix[dim*i + j];
+
+            //val = val + 48;
+            unsigned char c = val;
+            print_unsigned_char_numeric_decimal(c); putchar(32);
 
             //unsigned char u_val = val;
             //printf("%d ", matrix[dim*i + j]);
@@ -334,16 +464,27 @@ void prettyPrintFormatMatrix(int* matrix, int dim, const char* format) {
 
 /**/
 void upCountingMatrix(int* matrix, int dim) {
-    matrix[0] = 2;
-    //int count = 1;
-    //int i = 0;
-    //for (i = 0; i < dim; i++) {
-    //    int j = 0;
-    //    for (j = 0; j < dim; j++) {
-    //        matrix[dim*i + j] = count;
-    //        count++;
-    //    }
-    //}
+    //matrix[0] = 1;
+    //matrix[1] = 2;
+    //matrix[2] = 3;
+    //matrix[3] = 4;
+    //matrix[4] = 5;
+
+    int count = 1;
+    int i = 0;
+    for (i = 0; i < dim; i++) {
+        int j = 0;
+        for (j = 0; j < dim; j++) {
+
+            // TODO
+            // matrix[dim*i + j] = count;
+
+            int id = dim*i + j;
+            matrix[id] = count;
+
+            count++;
+        }
+    }
 }
 
 

@@ -89,14 +89,12 @@ impl AsmAstMasmEmitterVisitor {
                     if self.print_to_console {
                         print!("byte ptr [rbp+{}]", stack_val);
                     }
-                    //format!("byte ptr [{}+{}]", register.to_string(), stack_val)
                     format!("byte ptr [{}]", register.to_string())
                 } else {
                     // DEBUG
                     if self.print_to_console {
                         print!("byte ptr [rbp{}]", stack_val);
                     }
-                    //format!("byte ptr [{}{}]", register.to_string(), stack_val)
                     if *stack_val < 0 {
                         format!("byte ptr [{}{}]", register.to_string(), stack_val)
                     } else {
@@ -190,7 +188,7 @@ impl AsmAstMasmEmitterVisitor {
                     if self.print_to_console {
                         print!("byte ptr [rbp{}]", stack_val);
                     }
-                    // format!("byte ptr [{}{}]", register.to_string(), stack_val)
+                    //format!("byte ptr [{}{}]", register.to_string(), stack_val)
                     //format!("byte ptr [{}-{}+{}*4]", register.to_string(), stack_val, offset_register)
 
                     // stack_val might be a negative value because the stack grows towards zero and
@@ -432,10 +430,6 @@ impl AsmAstMasmEmitterVisitor {
         match &asm_ast_operand.operand_type {
 
             AsmAstOperandType::Imm(imm_val) => {
-                // // DEBUG
-                // if *imm_val == 7 {
-                //     println!("[MASM_EMITTER] test");
-                // }
                 // DEBUG
                 if self.print_to_console {
                     println!("{}", imm_val);
@@ -614,16 +608,16 @@ impl AsmAstMasmEmitterVisitor {
 
                 match &asm_ast_offset.operand_type {
 
-                    AsmAstOperandType::Unknown => {
-                        value_as_string = self.add_stack_variable(assembly_type, stack_val, register);
-                    }
-
                     AsmAstOperandType::Reg(reg_name) => {
                         value_as_string = self.add_stack_variable_with_register_offset(assembly_type, &reg_name, stack_val, register);
                     }
 
                     AsmAstOperandType::Imm(offset) => {
                         value_as_string = self.add_stack_variable_with_immediate_offset(assembly_type, &offset, stack_val, register);
+                    }
+
+                    AsmAstOperandType::Unknown => {
+                        value_as_string = self.add_stack_variable(assembly_type, stack_val, register);
                     }
 
                     _ => {
@@ -1031,7 +1025,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
 
                 //// DEBUG
-                //if asm_ast_instruction.id == 385 {
+                //if asm_ast_instruction.id == 7 {
                 //    println!("[ASM_AST_EMITTER_VISITOR] test");
                 //}
 

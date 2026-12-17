@@ -18,6 +18,7 @@ pub struct SymbolTableEntry {
     pub initial_name: String,
     pub symbol_table_entry_type: SymbolTableEntryType,
     pub data_type: DataType,
+    pub parameter_index: usize,
     pub parameter_count: usize,
     pub parameter_data_types: Vec::<DataType>,
     pub has_body: bool,
@@ -41,6 +42,7 @@ impl SymbolTableEntry {
             initial_name: String::new(),
             symbol_table_entry_type: SymbolTableEntryType::Unknown,
             data_type: DataType::DataTypeUnknown, // data type of variable and return data type for functions
+            parameter_index: 0usize, // from calle's perspective. The n-th actual parameter has index n-1
             parameter_count: 0usize,
             parameter_data_types: Vec::<DataType>::new(),
             has_body: false,
@@ -67,6 +69,7 @@ impl fmt::Debug for SymbolTableEntry {
             write!(f, "  name: '{}'\n", &self.name).expect("Write failed!");
             write!(f, "  initial_name: '{}'\n", &self.initial_name).expect("Write failed!");
             write!(f, "  symbol_table_entry_type: {:?}\n", &self.symbol_table_entry_type).expect("Write failed!");
+            write!(f, "  parameter_index: {}\n", &self.parameter_index).expect("Write failed!");
             write!(f, "  parameter_count: {}\n", &self.parameter_count).expect("Write failed!");
             write!(f, "  parameter_data_types: {:?}\n", &self.parameter_data_types).expect("Write failed!");
             write!(f, "  data_type: {}\n", &self.data_type).expect("Write failed!");
@@ -84,6 +87,7 @@ impl fmt::Debug for SymbolTableEntry {
             write!(f, "  name: {} ", &self.name).expect("Write failed!");
             write!(f, "  initial_name: {} ", &self.initial_name).expect("Write failed!");
             write!(f, "  symbol_table_entry_type: {:?} ", &self.symbol_table_entry_type).expect("Write failed!");
+            write!(f, "  parameter_index: {} ", &self.parameter_index).expect("Write failed!");
             write!(f, "  parameter_count: {} ", &self.parameter_count).expect("Write failed!");
             write!(f, "  parameter_data_types: {:?}", &self.parameter_data_types).expect("Write failed!");
             write!(f, "  data_type: {} ", &self.data_type).expect("Write failed!");

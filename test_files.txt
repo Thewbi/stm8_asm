@@ -86,6 +86,7 @@ res\C\samples\c_samples\function_call_6.c
 #res\C\samples\c_samples\function_call_7.c
 #res\C\samples\c_samples\function_call_8.c
 #res\C\samples\c_samples\function_call_9.c
+res\C\samples\c_samples\function_call_10.c
 res\C\samples\c_samples\function_declaration_void_function_0.c
 res\C\samples\c_samples\function_pointer_0.c
 #res\C\samples\c_samples\fwrite_0.c

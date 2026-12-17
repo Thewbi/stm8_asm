@@ -47,11 +47,11 @@ The compiler has many lines of code. To add another feature or to implement proc
 
 Testing is a way to detect changes that break code directly, in other words to stop regression from happening and to help reaching the goal. The point of testing is to have tests which describe all features and to make sure all features work at the same time. You repeat all tests before and after making a change and hope that all tests still pass.
 
-Imaging you are fighting a huge dragon (with your party of heroes (aka. colleagues)) and you finally manage to capture it. Party members have died (quit) along the way and you paid a hefty price to get to this point. In order to keep the dragon under control once and for all, you use ropes to force the beast into place and prevent it from breaking free and from making any unexpected movement into any direction. This is what tests are. Tests prevent the beast from uncontrollably moving and lashing out. An any point you can be certain that the features work because you locked the features down. You truly conquered the beast! Now you want to teach the dragon some party tricks (new features) to show to the king (customer). This is where you realize you f-ed up!
+Imaging you are fighting a huge dragon (with your party of heroes (aka. colleagues)) and you finally manage to capture it. Party members have died (quit) along the way and you paid a hefty price to get to this point. In order to keep the dragon under control once and for all, you use ropes (tests) to force the beast into place and prevent it from breaking free and from making any unexpected movement into any direction. This is what tests are. Ropes (tests) prevent the beast from uncontrollably moving and lashing out. At any point you can be certain that the features work because you locked the features down (as long as you run the tests before and after each change). Congratulations! You truly conquered the beast! Now you want to teach the dragon some party tricks (new features) to show to the king (customer). This is where you realize you created yourself another problem which is a smaller and slightly less deadly version of the dragon you captured initially! It is the huge mess of ropes that the king shows no interest in at all whatsoever but one that you still have to maintain and organize constantly! It is not a dragon you created, but it is a catastrophe on it's own.
 
-The downside of having such strict constraints on your code are that the code will become hard to change! This can be alleviated by having a modular architecture where changes are local and still possible wihtout affecting too many parts. That is good, okay lets move on!
+The downside of having such strict constraints on your code is that the code will become hard to change! This can be alleviated by having a modular architecture where changes are local and still possible wihtout affecting too many parts. That is good, okay lets move on!
 
-The other downside is that tests eventually become their own little project that needs time and attention. The ropse that tie down the dragon need to be replaced and for new party tricks, new ropes are needed and others need to be reorganized. All of a sudden instead of maintaining a single code base, you will have to maintain two code bases! In that situation, you might have a working application and hundreds of unit tests but now your development speed is dead for a completely different reason. That reason being that instead of implementing features, you keep spending all the time in the world to maintain unit tests!
+The other downside is that tests eventually become their own little project that needs time and attention. The ropes that tie down the dragon need to be replaced and for new party tricks, new ropes are needed and others need to be reorganized. All of a sudden instead of maintaining a single code base, you will have to maintain two code bases! In that situation, you might have a working application and hundreds of unit tests but now your development speed is dead for a completely different reason. That reason being that instead of implementing features, you keep spending all the time in the world to maintain unit tests!
 
 Unit tests are not a product-feature! The king does not want to look at the ropes! The king wants to see the party tricks which the dragon performs on command! Unit tests are like general hygiene. When there is no hygiene you will eventueally die! When there is hygiene nobody notices!
 
@@ -243,11 +243,9 @@ This is done, using a sub command on the rsp register such as
 sub rsp, 16
 ```
 
-This sub command is prepared inside ```tacky_to_intermediate_asm_conversion_visitor::visit_tacky_function()``` but because the size of the stackframe is *not* know yet, it is a mere placeholder which is positioned at the correct location but with invalid values.
-
 At this point, the size of the stack frame is *not* known yet so only a placeholder AsmAstInstruction is inserted.
 
-The stack frame size is computed inside ???
+This sub command is prepared inside ```tacky_to_intermediate_asm_conversion_visitor::visit_tacky_function()``` but because the size of the stackframe is *not* know yet, it is a mere placeholder which is positioned at the correct location but with invalid values.
 
 The placeholder is updated inside the call to ```AsmAstFixupVisitor::visit_asm_ast_function()```. The ```AsmAstFixupVisitor``` inserts entries into the ```self.stack_offset_map``` for each local variable it finds.
 
