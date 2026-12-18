@@ -815,22 +815,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                         }
                     }
 
-                    // instruction.dst = AsmAstOperand {
-                    //     operand_type: AsmAstOperandType::Reg(AsmAstReg::RAX)
-                    // };
-                    // match instruction.src.clone() {
-                    //     ValueElement::Constant(constant_value) => {
-                    //         let value: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
-                    //         sar_instruction.src = AsmAstOperand {
-                    //             operand_type: AsmAstOperandType::Imm(value)
-                    //         };
-                    //     }
-                    //     _ => {
-                    //         todo!();
-                    //     }
-                    // }
-                    // assert_ne!(sar_instruction.assembly_type, AsmAstAssemblyType::Unknown);
-                    // println!("sar_instruction: {:?}", sar_instruction);
                     asm_ast_function.body.push(Box::new(instruction));
                 }
 
@@ -1170,11 +1154,9 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function.body.push(Box::new(mov_2));
     }
 
-    fn parse_immediate_constant(constant_value: &String) -> AsmAstOperand {
-
+    fn parse_immediate_constant(&self, constant_value: &String) -> AsmAstOperand {
         if constant_value.starts_with("'") {
             let constant_value = rem_first_and_last(constant_value);
-
             let char_constant_value: char = constant_value.chars().next().unwrap();
             let converted_value: i32 = char_constant_value as i32;
             return AsmAstOperand {
@@ -1186,14 +1168,56 @@ impl TackyToIntermediateAsmConversionVisitor {
                     operand_type: AsmAstOperandType::ImmString(String::from(constant_value))
                 };
         } else {
-            //println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
+            // DEBUG
+            if self.debug {
+                println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
+            }
             let const_val: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
-            // println!("{}", const_val);
             return
                 AsmAstOperand {
-                    //operand_type: AsmAstOperandType::UnsignedImm(const_val)
                     operand_type: AsmAstOperandType::Imm(const_val)
                 };
+        }
+    }
+
+    fn parse_immediate_constant_to_type(&self, constant_value: &String, data_type: DataType) -> AsmAstOperand {
+        if constant_value.starts_with("'") {
+            let constant_value = rem_first_and_last(constant_value);
+            let char_constant_value: char = constant_value.chars().next().unwrap();
+            let converted_value: i32 = char_constant_value as i32;
+            return AsmAstOperand {
+                    operand_type: AsmAstOperandType::Imm(converted_value)
+                };
+        } else if constant_value.starts_with("\"") {
+            let constant_value = rem_first_and_last(constant_value);
+            return AsmAstOperand {
+                    operand_type: AsmAstOperandType::ImmString(String::from(constant_value))
+                };
+        } else {
+            // DEBUG
+            if self.debug {
+                println!("[T2IntermediateASM] constant_value: '{}'", constant_value);
+            }
+            match data_type {
+                DataType::DataTypeBool => {
+                    let mut const_val: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                    if const_val != 0 {
+                        const_val = 1;
+                    }
+                    return AsmAstOperand { operand_type: AsmAstOperandType::Imm(const_val) };
+                }
+                DataType::DataTypeChar | DataType::DataTypeShort | DataType::DataTypeInt => {
+                    let const_val: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                    return AsmAstOperand { operand_type: AsmAstOperandType::Imm(const_val) };
+                }
+                DataType::DataTypeUnsignedChar | DataType::DataTypeUnsignedShort | DataType::DataTypeUnsignedInt => {
+                    let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");
+                    return AsmAstOperand { operand_type: AsmAstOperandType::UnsignedImm(const_val) };
+                }
+                _ => {
+                    todo!("Implement: data_type: {}", data_type);
+                }
+            }
         }
     }
 
@@ -1234,8 +1258,6 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             }
         }
-
-
 
         // 1. Mov - index into RAX register
         //
@@ -1285,9 +1307,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         // println!("[Tacky2Inter][visit_tacky_subscript_dst] src_data_type: {:?}", src_data_type);
         assert_ne!(mov_index.assembly_type, AsmAstAssemblyType::Unknown);
         asm_ast_function.body.push(Box::new(mov_index));
-
-
-
 
         let offset_register = AsmAstReg::RAX;
         //let offset_register = AsmAstReg::RBX;
@@ -1406,30 +1425,8 @@ impl TackyToIntermediateAsmConversionVisitor {
                 ValueElement::Constant(constant_value) => {
                     // println!("constant_value: '{}'", constant_value);
 
-                    let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
+                    let asm_ast_operand: AsmAstOperand = self.parse_immediate_constant(constant_value);
                     mov_1_2.src = asm_ast_operand;
-
-                    //if constant_value.starts_with("'") {
-                    //    let constant_value = rem_first_and_last(constant_value);
-                    //    let char_constant_value: char = constant_value.chars().next().unwrap();
-                    //    let converted_value: i32 = char_constant_value as i32;
-                    //    mov_1.src =
-                    //        AsmAstOperand {
-                    //            operand_type: AsmAstOperandType::Imm(converted_value)
-                    //        };
-                    //} else {
-                    //    let converted_value = i32::from_str_radix(&constant_value, 10).expect("REASON");
-                    //    mov_1.src =
-                    //        AsmAstOperand {
-                    //            operand_type: AsmAstOperandType::Imm(converted_value)
-                    //        };
-                    //}
-
-                    // // TODO: convert base on number system
-                    // // (binary, octal, decimal, hexadecimal! Currently hard-coded!)
-                    // // this is the value that is assigned to the array element
-                    // let val = i32::from_str_radix(&literal_value, 10).expect("REASON");
-                    // mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(val) };
                 }
                 _ => {
                     panic!("Need variable! Got {:?}", &tacky_instruction_subscript.src);
@@ -1531,7 +1528,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                 ValueElement::Constant(constant_value) => {
                     // println!("constant_value: '{}'", constant_value);
 
-                    let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
+                    let asm_ast_operand: AsmAstOperand = self.parse_immediate_constant(constant_value);
                     mov_1.src = asm_ast_operand;
 
                     //if constant_value.starts_with("'") {
@@ -2061,15 +2058,9 @@ impl TackyToIntermediateAsmConversionVisitor {
                     };
             }
             ValueElement::Constant(constant_value) => {
-
-                //// DEBUG
-                //if constant_value == "7" {
-                //    println!("[T2IASM] test");
-                //}
-
                 src_data_type = DataType::DataTypeInt;
 
-                let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
+                let asm_ast_operand: AsmAstOperand = self.parse_immediate_constant(constant_value);
                 mov.src = asm_ast_operand;
 
                 //// TODO: how to determine the type of the constant?
@@ -2084,8 +2075,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                 unimplemented!()
             }
         }
-
-        //mov.assembly_type = AsmAstAssemblyType::from_data_type(&src_data_type);
 
         // destination
         //
@@ -3546,9 +3535,25 @@ impl TackyToIntermediateAsmConversionVisitor {
         mov.comment = tacky_node_copy.comment.clone();
         mov.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_node_copy.data_type, &self.type_system.borrow_mut());
 
+        let mut dest_data_type: DataType = DataType::DataTypeUnknown;
+        match &tacky_node_copy.dst {
+            ValueElement::Variable(variable_name) => {
+                let st = self.symbol_table.borrow_mut();
+                let symbol_table_entry = st.get(variable_name).unwrap();
+                dest_data_type = symbol_table_entry.data_type.clone();
+                mov.dst = AsmAstOperand {
+                    operand_type: AsmAstOperandType::Pseudo(variable_name.clone())
+                };
+            }
+            _ => {
+                panic!("{}", format!("Unhandled ValueElement type for dst {:?}!\n", tacky_node_copy.dst).as_str());
+            }
+        }
+
         match &tacky_node_copy.src {
             ValueElement::Constant(constant_value) => {
-                let asm_ast_operand: AsmAstOperand = Self::parse_immediate_constant(constant_value);
+                let asm_ast_operand: AsmAstOperand
+                    = self.parse_immediate_constant_to_type(constant_value, dest_data_type);
                 mov.src = asm_ast_operand;
             }
             ValueElement::Variable(variable_name) => {
@@ -3556,17 +3561,6 @@ impl TackyToIntermediateAsmConversionVisitor {
             }
             _ => {
                 panic!("{}", format!("Unhandled ValueElement type for src {:?}!\n", tacky_node_copy.src).as_str());
-            }
-        }
-
-        match &tacky_node_copy.dst {
-            ValueElement::Variable(variable_name) => {
-                mov.dst = AsmAstOperand {
-                    operand_type: AsmAstOperandType::Pseudo(variable_name.clone())
-                };
-            }
-            _ => {
-                panic!("{}", format!("Unhandled ValueElement type for dst {:?}!\n", tacky_node_copy.dst).as_str());
             }
         }
 
@@ -5077,3 +5071,52 @@ impl TackyToIntermediateAsmConversionVisitor {
         //     asdf
 
         // } else {
+
+        // instruction.dst = AsmAstOperand {
+                    //     operand_type: AsmAstOperandType::Reg(AsmAstReg::RAX)
+                    // };
+                    // match instruction.src.clone() {
+                    //     ValueElement::Constant(constant_value) => {
+                    //         let value: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                    //         sar_instruction.src = AsmAstOperand {
+                    //             operand_type: AsmAstOperandType::Imm(value)
+                    //         };
+                    //     }
+                    //     _ => {
+                    //         todo!();
+                    //     }
+                    // }
+                    // assert_ne!(sar_instruction.assembly_type, AsmAstAssemblyType::Unknown);
+                    // println!("sar_instruction: {:?}", sar_instruction);
+
+    //if constant_value.starts_with("'") {
+                    //    let constant_value = rem_first_and_last(constant_value);
+                    //    let char_constant_value: char = constant_value.chars().next().unwrap();
+                    //    let converted_value: i32 = char_constant_value as i32;
+                    //    mov_1.src =
+                    //        AsmAstOperand {
+                    //            operand_type: AsmAstOperandType::Imm(converted_value)
+                    //        };
+                    //} else {
+                    //    let converted_value = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                    //    mov_1.src =
+                    //        AsmAstOperand {
+                    //            operand_type: AsmAstOperandType::Imm(converted_value)
+                    //        };
+                    //}
+
+                    // // TODO: convert base on number system
+                    // // (binary, octal, decimal, hexadecimal! Currently hard-coded!)
+                    // // this is the value that is assigned to the array element
+                    // let val = i32::from_str_radix(&literal_value, 10).expect("REASON");
+                    // mov_1.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(val) };
+
+
+
+            // let const_val: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
+            // // println!("{}", const_val);
+            // return
+                // AsmAstOperand {
+                    // //operand_type: AsmAstOperandType::UnsignedImm(const_val)
+                    // operand_type: AsmAstOperandType::Imm(const_val)
+                // };

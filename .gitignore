@@ -46,3 +46,4 @@ main.asm
 preprocessed.c
 *.obj
 *.exe
+build/asm_ast_post_fixup.intasm

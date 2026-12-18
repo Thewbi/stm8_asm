@@ -227,7 +227,24 @@ impl AsmAstFixupVisitor {
                                 if symbol_table_entry.parameter_index >= REGISTER_COUNT {
 
                                     // update stack offset_value
-                                    stack_offset_value = 16i32 - (symbol_table_entry.parameter_index as i32 - REGISTER_COUNT as i32) * 4;
+
+                                    // this code is run after a call instruction.
+                                    // In x86 64-bit, the call instruction implicitly pushed the
+                                    // return address onto the stack. The return address is 8 byte
+                                    // in x64. To make the stack pointer 16 byte aligned, another
+                                    // 8 byte are added.
+                                    //
+                                    // In order to access a spilled parameter, the 16 byte return
+                                    // (address and alignement) need to be added to the current
+                                    // stackpointer to retrieve the address of the parameter!
+                                    let aligned_return_address_offset = 16i32;
+                                    let data_type_size = 4i32; // TODO: check size of parameter
+                                    stack_offset_value =
+                                        aligned_return_address_offset
+                                        // TODO: need to compute the offset of further parameters differently!
+                                        // We cannot assume that all parameters are 4 byte each!
+                                        // Each parameter may be of different type!
+                                        - (symbol_table_entry.parameter_index as i32 - REGISTER_COUNT as i32) * data_type_size;
 
                                 } else {
 
