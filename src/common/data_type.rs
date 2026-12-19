@@ -147,7 +147,7 @@ impl PartialEq for DataType {
             },
 
             (DataType::DataTypeArray(lhs_data_type, lhs_size), DataType::DataTypeArray(rhs_data_type, rhs_size)) => {
-                todo!()
+                return lhs_data_type == rhs_data_type;
             },
 
             (DataType::DataTypeTypedeffed(lhs_data_type), DataType::DataTypeTypedeffed(rhs_data_type)) => {

@@ -1,36 +1,28 @@
-// res\C\samples\c_samples\binary_and_0.c
+// res\C\samples\c_samples\char_3.c
+
+/* strlen: return length of s */
+int strlen(char s[])
+{
+    int i = 0;
+    //while (s[i] != '\0') {
+    while (s[i] != 0) {
+        ++i;
+    }
+    return i;
+}
 
 int main() {
 
-    short PC = 0x1234;
+    char arr[100];
+    arr[0] = 'a';
+    arr[1] = 'b';
+    arr[2] = 'c';
+    //arr[3] = '\0';
+    arr[3] = 0;
 
-    unsigned char pc_hi;
-    unsigned char pc_lo;
-    pc_hi = (PC >> 8) & 0xFF;
-    pc_lo = (PC >> 0) & 0xFF;
-
-    if (pc_hi == 0x12) {
+    int len = strlen(arr);
+    if (len == 3) {
         return 0;
     }
-
-    return pc_hi;
+    return len;
 }
-
-/*
-int main() {
-
-    short PC = 0x1234;
-
-    unsigned char pc_hi;
-    unsigned char pc_lo;
-
-    pc_hi = (PC >> 8);
-    pc_hi = pc_hi & 0xFF;
-
-    pc_lo = (PC >> 0);
-    pc_lo = pc_lo & 0xFF;
-
-    //return pc_hi;
-    return pc_lo;
-}
-*/

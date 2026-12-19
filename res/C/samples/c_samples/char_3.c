@@ -4,7 +4,6 @@
 int strlen(char s[])
 {
     int i = 0;
-    //while (s[i] != '\0') {
     while (s[i] != 0) {
         ++i;
     }
@@ -17,7 +16,6 @@ int main() {
     arr[0] = 'a';
     arr[1] = 'b';
     arr[2] = 'c';
-    //arr[3] = '\0';
     arr[3] = 0;
 
     int len = strlen(arr);
