@@ -310,7 +310,11 @@ clear about how to layout structs.
 
 ## How are pointers dereferenced as local variables and as arguments to functions
 
-[ConstStrings](md/array_access.md)
+[ArrayAccess](md/array_access.md)
+
+## Float Handling
+
+[FloatHandling](md/floating_point_handling.md)
 
 # The Preprocessor
 

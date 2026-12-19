@@ -6,6 +6,9 @@
 
 ## formal parameter needs name
 
+First, determine if in C, formal parameter names are optional or mandatory.
+If they are optional, this is a bug in the implementation.
+
 works:
 ```
 int putchar(int c);

@@ -113,7 +113,7 @@ local variable is allowed to live between rsp and the shadow space or within the
 shadow space because the callee is allowed to write into shadow space destroying
 any data!
 
-![stack frames](../res/images/stack_frames.png "Stack Frames")
+![stack frames](../res/images/stack_frames_nano_banana.jpg "Stack Frames")
 
 Here is an example of how to call a windows function:
 
