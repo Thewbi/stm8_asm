@@ -384,6 +384,9 @@ pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> Da
     if *lhs_data_type == DataType::DataTypeShort && *rhs_data_type == DataType::DataTypeInt {
         return DataType::DataTypeShort;
     }
+    if *lhs_data_type == DataType::DataTypeShort && *rhs_data_type == DataType::DataTypeUnsignedInt {
+        return DataType::DataTypeShort;
+    }
     if *lhs_data_type == DataType::DataTypeInt && *rhs_data_type == DataType::DataTypeShort {
         return DataType::DataTypeInt;
     }
@@ -416,7 +419,6 @@ pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> Da
     }
     if *lhs_data_type == DataType::DataTypeUnsignedLong && *rhs_data_type == DataType::DataTypeInt {
         return DataType::DataTypeUnsignedLong;
-        //return DataType::DataTypeInt;
     }
     match *lhs_data_type {
         DataType::DataTypePointer(_) => {

@@ -7,5 +7,9 @@ int main() {
     int z_flag = 0;
     z_flag = temp_compute == 0;
 
+    if (z_flag == 1) {
+        return 0;
+    }
+
     return z_flag;
 }

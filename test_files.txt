@@ -18,14 +18,14 @@ res\C\samples\c_samples\array_declaration_with_size.c
 res\C\samples\c_samples\array_declaration_without_size.c
 res\C\samples\c_samples\assign_add_assign_0.c
 res\C\samples\c_samples\assign_add_assign_1.c
-#res\C\samples\c_samples\assign_equals_comparison_0.c
+res\C\samples\c_samples\assign_equals_comparison_0.c
 res\C\samples\c_samples\assign_mul_assign_0.c
 res\C\samples\c_samples\assign_sub_assign_0.c
 res\C\samples\c_samples\assign_sub_assign_1.c
 res\C\samples\c_samples\assign_sub_assign_2.c
 res\C\samples\c_samples\binary_0.c
 res\C\samples\c_samples\binary_1.c
-#res\C\samples\c_samples\binary_and_0.c
+res\C\samples\c_samples\binary_and_0.c
 res\C\samples\c_samples\binary_array_comparison_0.c
 res\C\samples\c_samples\binary_array_comparison_1.c
 res\C\samples\c_samples\binary_left_shift_0.c
@@ -35,7 +35,7 @@ res\C\samples\c_samples\binary_right_shift_0.c
 res\C\samples\c_samples\bool_0.c
 res\C\samples\c_samples\bool_1.c
 res\C\samples\c_samples\bool_2.c
-#res\C\samples\c_samples\bool_3.c
+res\C\samples\c_samples\bool_3.c
 res\C\samples\c_samples\bool_4.c
 res\C\samples\c_samples\break_0.c
 res\C\samples\c_samples\break_1.c

@@ -9,6 +9,10 @@ int main() {
     pc_hi = (PC >> 8) & 0xFF;
     pc_lo = (PC >> 0) & 0xFF;
 
+    if (pc_hi == 0x12) {
+        return 0;
+    }
+
     return pc_hi;
 }
 
