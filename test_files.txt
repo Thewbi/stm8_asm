@@ -2,7 +2,7 @@ res\C\samples\c_samples\add_negative_signed_byte_to_int_0.c
 res\C\samples\c_samples\add_negative_signed_byte_to_word_0.c
 res\C\samples\c_samples\add_negative_signed_short_to_int_0.c
 res\C\samples\c_samples\add_negative_signed_short_to_int_1.c
-#res\C\samples\c_samples\add_negative_signed_short_to_unsigned_int_0.c
+res\C\samples\c_samples\add_negative_signed_short_to_unsigned_int_0.c
 res\C\samples\c_samples\array_0.c
 res\C\samples\c_samples\array_1.c
 res\C\samples\c_samples\array_2.c
@@ -13,7 +13,7 @@ res\C\samples\c_samples\array_6.c
 res\C\samples\c_samples\array_7.c
 res\C\samples\c_samples\array_8.c
 res\C\samples\c_samples\array_9.c
-#res\C\samples\c_samples\array_10.c
+res\C\samples\c_samples\array_10.c
 res\C\samples\c_samples\array_declaration_with_size.c
 res\C\samples\c_samples\array_declaration_without_size.c
 res\C\samples\c_samples\assign_add_assign_0.c

@@ -41,31 +41,13 @@ And the LALR(1) parser used in this document is generally outdated (but works fo
 
 # Testing
 
-## About Testing in General and the Strategy Choosen
-
-The compiler has many lines of code. To add another feature or to implement processing of a C language construct means changing, adding and removing lines. As it is impossible (at least for me) to keep all the interdependencies as a context in mind at once as changes are made, it is inevitable that things break. Breaking code which worked in the past is called regression because instead of moving forward the code base keeps moving back and forth instead of developing towards the goal, ultimetly comming to a halt delaying development.
-
-Testing is a way to detect changes that break code directly, in other words to stop regression from happening and to help reaching the goal. The point of testing is to have tests which describe all features and to make sure all features work at the same time. You repeat all tests before and after making a change and hope that all tests still pass.
-
-Imaging you are fighting a huge dragon (with your party of heroes (aka. colleagues)) and you finally manage to capture it. Party members have died (quit) along the way and you paid a hefty price to get to this point. In order to keep the dragon under control once and for all, you use ropes (tests) to force the beast into place and prevent it from breaking free and from making any unexpected movement into any direction. This is what tests are. Ropes (tests) prevent the beast from uncontrollably moving and lashing out. At any point you can be certain that the features work because you locked the features down (as long as you run the tests before and after each change). Congratulations! You truly conquered the beast! Now you want to teach the dragon some party tricks (new features) to show to the king (customer). This is where you realize you created yourself another problem which is a smaller and slightly less deadly version of the dragon you captured initially! It is the huge mess of ropes that the king shows no interest in at all whatsoever but one that you still have to maintain and organize constantly! It is not a dragon you created, but it is a catastrophe on it's own.
-
-The downside of having such strict constraints on your code is that the code will become hard to change! This can be alleviated by having a modular architecture where changes are local and still possible wihtout affecting too many parts. That is good, okay lets move on!
-
-The other downside is that tests eventually become their own little project that needs time and attention. The ropes that tie down the dragon need to be replaced and for new party tricks, new ropes are needed and others need to be reorganized. All of a sudden instead of maintaining a single code base, you will have to maintain two code bases! In that situation, you might have a working application and hundreds of unit tests but now your development speed is dead for a completely different reason. That reason being that instead of implementing features, you keep spending all the time in the world to maintain unit tests!
-
-Unit tests are not a product-feature! The king does not want to look at the ropes! The king wants to see the party tricks which the dragon performs on command! Unit tests are like general hygiene. When there is no hygiene you will eventueally die! When there is hygiene nobody notices!
-
-Test code is often cryptic and hard to understand. Sometimes in order to test a complex component, you need to feed it numerous data items and other mock components which all have to be in a precise state to produce the effects you want to observe and lock down by a test. If there is no clear documentation for the unit test code, test code is hard to read for another developer. It actually can be mind-numbing hard to stare at unit test code which sets all sorts of constant values, calling random functions and checking random values at the end! What is going on? What is the test supposed to verify! If you write unit tests, document them well!
-
-Because this compiler will never make any money I choose to go down a middle of the ground road between lax and harsh testing. The compiler is fed C-code (C-samples) to compile. Each sample, when run, has to return zero in the success case and non-zero in the error case by contract/definition. There are no unit tests because I do not have the time to spend on writing cryptic unit test code which ulitmately also slows me down to a crawl!
-
 ## Testing Implementation
 
 The test strategy will take the C sample applications one after the other, compile them to assembly using this compiler, use Microsoft MASM to assemble, then use link.exe to link the code into an executable. The executable is then run and the return value is inspected. If the return value is equal to zero, the test passes for the sample application. If the return value is non-null, the test_driver flags the test as faileure. This means that for a sample application to be compliant with the testing strategy, a sample application has to return 0 in the success case and any value other than zero in the failure case.
 
-First make sure the compiler outputs the assembly into the file build/main.asm file because the test_driver.bat file will read the assembly to feed into MASM from build/main.asm. By default, the compiler will not otuput into build/main.asm but it will output into the .asm file that is part of the Visual Studio solution which is used to test the generated code using MASM.
+First make sure the compiler outputs the assembly into the file ```build/main.asm``` file because the test_driver.bat file will read the assembly to feed into MASM from ```build/main.asm```. By default, the compiler will not otuput into ```build/main.asm``` but it will output into the .asm file that is part of the Visual Studio solution which is used to test the generated code using MASM.
 
-To select the output file build/main.asm for the test driver, currently the main.rs source code has to be edited! There is no output command line flag yet.
+To select the output file ```build/main.asm``` for the test driver, currently the ```main.rs``` source code has to be edited! There is no output command line flag yet.
 
 ```
 // use this line for testing with test_driver.bat
@@ -74,6 +56,8 @@ let file = File::create(BASE_PATH.to_owned() + "main.asm").expect("Create file f
 // write into the MSVC solution folder
 // let file = File::create("C:\\Users\\lapto\\source\\repos\\asm_test\\asm_test\\main.asm").expect("Create file failed!");
 ```
+
+After editing ```main.rs``` do not forget to compile the compiler! The test_driver.bat will not compilte the compiler for you! It will just call the present binary. If the binary is stale, the compiler will not contain the changes!
 
 Edit the file ```test_files.txt``` and insert all the sample applications that should be tested. Add one test application per line. Inside the test_files.txt file, the pound sign (#) can be used to comment out lines.
 
@@ -123,6 +107,26 @@ Once all scripts are done, it outputs a ```[DONE]``` text.
 [SUCCESS] res\C\samples\c_samples\add_negative_signed_short_to_int_0.c
 [DONE]
 ```
+
+## About Testing in General and the Strategy Choosen
+
+The compiler has many lines of code. To add another feature or to implement processing of a C language construct means changing, adding and removing lines. As it is impossible (at least for me) to keep all the interdependencies as a context in mind at once as changes are made, it is inevitable that things break. Breaking code which worked in the past is called regression because instead of moving forward the code base keeps moving back and forth instead of developing towards the goal, ultimetly comming to a halt delaying development.
+
+Testing is a way to detect changes that break code directly, in other words to stop regression from happening and to help reaching the goal. The point of testing is to have tests which describe all features and to make sure all features work at the same time. You repeat all tests before and after making a change and hope that all tests still pass.
+
+Imaging you are fighting a huge dragon (with your party of heroes (aka. colleagues)) and you finally manage to capture it. Party members have died (quit) along the way and you paid a hefty price to get to this point. In order to keep the dragon under control once and for all, you use ropes (tests) to force the beast into place and prevent it from breaking free and from making any unexpected movement into any direction. This is what tests are. Ropes (tests) prevent the beast from uncontrollably moving and lashing out. At any point you can be certain that the features work because you locked the features down (as long as you run the tests before and after each change). Congratulations! You truly conquered the beast! Now you want to teach the dragon some party tricks (new features) to show to the king (customer). This is where you realize you created yourself another problem which is a smaller and slightly less deadly version of the dragon you captured initially! It is the huge mess of ropes that the king shows no interest in at all whatsoever but one that you still have to maintain and organize constantly! It is not a dragon you created, but it is a catastrophe on it's own.
+
+The downside of having such strict constraints on your code is that the code will become hard to change! This can be alleviated by having a modular architecture where changes are local and still possible wihtout affecting too many parts. That is good, okay lets move on!
+
+The other downside is that tests eventually become their own little project that needs time and attention. The ropes that tie down the dragon need to be replaced and for new party tricks, new ropes are needed and others need to be reorganized. All of a sudden instead of maintaining a single code base, you will have to maintain two code bases! In that situation, you might have a working application and hundreds of unit tests but now your development speed is dead for a completely different reason. That reason being that instead of implementing features, you keep spending all the time in the world to maintain unit tests!
+
+Unit tests are not a product-feature! The king does not want to look at the ropes! The king wants to see the party tricks which the dragon performs on command! Unit tests are like general hygiene. When there is no hygiene you will eventueally die! When there is hygiene nobody notices!
+
+Test code is often cryptic and hard to understand. Sometimes in order to test a complex component, you need to feed it numerous data items and other mock components which all have to be in a precise state to produce the effects you want to observe and lock down by a test. If there is no clear documentation for the unit test code, test code is hard to read for another developer. It actually can be mind-numbing hard to stare at unit test code which sets all sorts of constant values, calling random functions and checking random values at the end! What is going on? What is the test supposed to verify! If you write unit tests, document them well!
+
+Because this compiler will never make any money I choose to go down a middle of the ground road between lax and harsh testing. The compiler is fed C-code (C-samples) to compile. Each sample, when run, has to return zero in the success case and non-zero in the error case by contract/definition. There are no unit tests because I do not have the time to spend on writing cryptic unit test code which ulitmately also slows me down to a crawl!
+
+
 
 
 

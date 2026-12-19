@@ -4179,7 +4179,6 @@ impl TackyToIntermediateAsmConversionVisitor {
             ValueElement::Constant(constant_value) => {
                 // DEBUG
                 // println!("constant_value: '{}'", constant_value);
-
                 if constant_value.starts_with("'") {
                     // check for char constant
                     let constant_value = rem_first_and_last(constant_value);
@@ -4253,11 +4252,13 @@ impl TackyToIntermediateAsmConversionVisitor {
                 panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_binary.src_2).as_str());
             }
         }
+
         // DEBUG
         if self.debug {
             println!("[T2IASM] data_type_src: {:?}", data_type_src);
             println!("[T2IASM] data_type_src_2: {:?}", data_type_src_2);
         }
+
         if data_type_src == AsmAstAssemblyType::Unknown {
             if data_type_src_2 == AsmAstAssemblyType::Unknown {
                 panic!("need data type");
@@ -4269,8 +4270,12 @@ impl TackyToIntermediateAsmConversionVisitor {
                 cmp.assembly_type = data_type_src;
             } else {
                 if data_type_src != data_type_src_2 {
-                    cmp.assembly_type = self.get_common_ast_asm_type(&data_type_src, &data_type_src_2);
-                    //cmp.assembly_type = self.get_smaller_ast_asm_type(&data_type_src, &data_type_src_2);
+
+                    // ???
+                    //cmp.assembly_type = self.get_common_ast_asm_type(&data_type_src, &data_type_src_2);
+
+                    // res\C\samples\c_samples\array_10.c
+                    cmp.assembly_type = self.get_smaller_ast_asm_type(&data_type_src, &data_type_src_2);
                 } else {
                     cmp.assembly_type = data_type_src;
                 }

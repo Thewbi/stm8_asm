@@ -8,5 +8,9 @@ int main() {
 
     char temp = buffer[0];
 
+    if (temp == 0xFA) {
+        return 0;
+    }
+
     return temp;
 }

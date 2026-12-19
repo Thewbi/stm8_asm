@@ -1709,7 +1709,7 @@ fn main() {
                     // use this line for testing with test_driver.bat
                     //let file = File::create(BASE_PATH.to_owned() + "main.asm").expect("Create file failed!");
 
-                    // write into the MSVC solution folder
+                    // write into the MSVC solution folder (For test_driver.bat use line above)
                     let file = File::create("C:\\Users\\lapto\\source\\repos\\asm_test\\asm_test\\main.asm").expect("Create file failed!");
 
                     // 2. Wrap the file in a BufWriter
