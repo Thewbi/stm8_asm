@@ -59,16 +59,17 @@ sd	(= signed double precision) 64-Bit-Gleitkommazahl
 
 ## Conversions (in SSE2)
 
+```
 cvtxx2yy    - no truncate, with rounding
 cvttxx2si   - truncate, no rounding
+```
 
 Es gibt eine ähnliche Familie von Instruktionen mit dem Format cvttxx2si (mit einem zusätzlichen t), die das Ergebnis immer abschneidet.
 
 xx placeholder for source.
 yy placeholder for target.
 
-
-
+```
 cvtsi2ss xmm0, eax      ; converts a 32-bit signed integer to a single-precision floating-point
 cvtsd2si rax, xmm1      ; converts a double-precision floating-point to a 64-bit signed integer
 
@@ -76,7 +77,7 @@ cvtsi2sd xmm0, eax      ; converts a 32-bit signed integer to a double-precision
 cvtsi2ss xmm0, rax      ; converts a 64-bit signed integer to a single-precision floating-point
 cvtss2si rax, xmm0      ; converts a single-precision floating-point to a 64-bit signed integer
 cvtsd2si eax, xmm0      ; converts a double-precision floating-point to a 32-bit signed integer
-
+```
 
 # SSE2 Instructions
 
@@ -201,7 +202,7 @@ The naive implementation is inspired by https://stackoverflow.com/questions/6136
 The original code is listed below. It is for Linux x86 64 with gas syntax (I think).
 
 The function uses the tried-and-tested method of dividing a number by 10 and printing the
-module until the entire number has vanished by consecutive divisions. The problem is that
+modulo part until the entire number has vanished by consecutive divisions. The problem is that
 digits are produced in reverse order and printing numbers directly will print the number
 in inverted order. To get around the inversion problem, srilakshmikanthanp uses the rsi
 pointer on the stack to push digits before printing. By pushing digits and printing them
@@ -425,21 +426,8 @@ second_part:
         add             rdx             ,       48
 
         ; [STACK_PRINT]
-        ;dec             rsi
-        ;mov             [rsi]           ,       dl
         dec rsp
         mov [rsp], dl
-
-        ;; backup rax because the call to putchar will override rax
-        ;mov r15, rax
-        ;movaps xmm15, xmm0
-        ;; print char
-        ;xor rcx, rcx
-        ;mov cl, dl
-        ;call putchar
-        ;; restore rax
-        ;mov rax, r15
-        ;movaps xmm0, xmm15
 
         ; check if rax is completely printed
         cmp             rax             ,       0
