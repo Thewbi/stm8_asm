@@ -1,7 +1,7 @@
 # Links
 
-[0] https://exercism.org/de/tracks/x86-64-assembly/concepts/floating-point-numbers
-[1] https://github.com/NDXDeveloper/reverse-engineering-gcc-gpp-training/blob/main/03-x86-64-assembly/09-introduction-simd.md
+* [0] https://exercism.org/de/tracks/x86-64-assembly/concepts/floating-point-numbers
+* [1] https://github.com/NDXDeveloper/reverse-engineering-gcc-gpp-training/blob/main/03-x86-64-assembly/09-introduction-simd.md
 
 ## Which Extension is Used
 
@@ -42,20 +42,24 @@ Diese Register sind mindestens 128 Bit breit, aber neuere Prozessoren erhöhen d
 
 See: [1]
 
-si ???
-ss	        Scalar Single — 1 × 32-bit float	            addss, movss
-sd	        Scalar Double — 1 × 64-bit double	            addsd, movsd
-ps	        Packed Single — 4 × 32-bit floats in parallel	addps, mulps
-pd	        Packed Double — 2 × 64-bit doubles in parallel	addpd, mulpd
-b	        Bytes (8-bit)	                                paddb, pcmpeqb
-w	        Words (16-bit)	                                paddw, pcmpeqw
-d	        Doublewords (32-bit)	                        paddd, pcmpeqd
-q	        Quadwords (64-bit)	                            paddq
-dq / dqu	Double-quadword (128-bit)	                    movdqa, movdqu
+| Instruction  | Description                                    | Mnemonics      |
+| ---          | ---                                            | ---            |
+| si ???       |                                                |                |
+| ss	       | Scalar Single — 1 × 32-bit float	            | addss, movss   |
+| sd	       | Scalar Double — 1 × 64-bit double	            | addsd, movsd   |
+| ps	       | Packed Single — 4 × 32-bit floats in parallel	| addps, mulps   |
+| pd	       | Packed Double — 2 × 64-bit doubles in parallel	| addpd, mulpd   |
+| b	           | Bytes (8-bit)	                                | paddb, pcmpeqb |
+| w	           | Words (16-bit)	                                | paddw, pcmpeqw |
+| d	           | Doublewords (32-bit)	                        | paddd, pcmpeqd |
+| q	           | Quadwords (64-bit)	                            | paddq          |
+| dq / dqu	   | Double-quadword (128-bit)	                    | movdqa, movdqu |
 
-si	(= signed integer) vorzeichenbehaftete Ganzzahl
-ss	(= signed/scalar single precision) 32-Bit-Gleitkommazahl
-sd	(= signed double precision) 64-Bit-Gleitkommazahl
+```
+si	        (= signed integer) vorzeichenbehaftete Ganzzahl
+ss	        (= signed/scalar single precision) 32-Bit-Gleitkommazahl
+sd	        (= signed double precision) 64-Bit-Gleitkommazahl
+```
 
 ## Conversions (in SSE2)
 
@@ -211,7 +215,7 @@ END
 
 ## Transfer of data
 
-![Transfers](res/images/floating_point_instructions_nano_banana.jpg "Transfers")
+![Transfers](../res/images/floating_point_instructions_nano_banana.jpg "Transfers")
 
 There are no instructions which transfer immediate values into SSE2 registers directly as is possible with general purpose registers.
 
