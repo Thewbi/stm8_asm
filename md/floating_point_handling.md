@@ -232,7 +232,8 @@ TheSinisterStone, Dec 11, 2022 at 2:27"
 
 The reply is:
 
-"Are you asking how to get the assembler to let you write 7.25 in the as source, and have it encode that into a floating-point bit-pattern for you, instead of having to write push $0x40e80000 / flds (%esp)? (h-schmidt.net/FloatConverter/IEEE754.html). GAS probably doesn't have that, but NASM does, mov rdx, __?float64?__(7.25) Use of NASM's __?float?__ macros – Peter Cordes, Dec 11, 2022 at 2:29"
+"Are you asking how to get the assembler to let you write 7.25 in the as source, and have it encode that into a floating-point bit-pattern for you, instead of having to write ```push $0x40e80000 / flds (%esp)?``` (h-schmidt.net/FloatConverter/IEEE754.html). GAS probably doesn't have that, but NASM does,
+```mov rdx, __?float64?__(7.25)``` Use of NASM's ```__?float?__``` macros – Peter Cordes, Dec 11, 2022 at 2:29"
 
 An immediate has to be loaded to memory first and then from memory it has to be loaded into a register.
 
@@ -271,10 +272,7 @@ main ENDP
 END
 ```
 
-The solution is to use mov on a register instead of an immediate because it can move 64 values from
-registers to memory (stack). Now a new problem is created: moving the 64 bit double precision immediate
-into a register. In order to do that, first convert the double decimal representation 7.25 for example
-into IEEE 754 format: 0x401D000000000000 (Use the online converter for 64bit double: https://www.binaryconvert.com/result_double.html?decimal=055046050053) (Use the online converter for 32bit float: https://www.h-schmidt.net/FloatConverter/IEEE754.html).
+The solution is to use mov on a register instead of an immediate because it can move 64 values from registers to memory (stack). Now a new problem is created: moving the 64 bit double precision immediate into a register. In order to do that, first convert the double decimal representation 7.25 for example into IEEE 754 format: 0x401D000000000000 (Use the online converter for 64bit double: https://www.binaryconvert.com/result_double.html?decimal=055046050053) (Use the online converter for 32bit float: https://www.h-schmidt.net/FloatConverter/IEEE754.html).
 
 You can also use rust to do the conversion:
 
@@ -296,6 +294,13 @@ Now, given the IEEE 754 format move that value into a 64 bit general purpose reg
 mov rax, 401D000000000000h
 mov qword ptr [rbp-4], rax
 movsd xmm0, real8 ptr [rbp-4]
+```
+
+For float (32 bit), we do not need the register:
+
+```
+mov dword ptr [rbp-4], 40490fd0h ; 3.14159
+movss xmm0, real4 ptr [rbp-4]
 ```
 
 Another way is to place a decimal immediate into a general purpose register and then *CONVERT* it
@@ -408,33 +413,33 @@ print_float32 PROC
     ;dec rsp
 
     ; r8 ??? maybe the number of characters that have been pushed onto the stack
-    mov             r8              ,       0
+    mov r8,       0
 
     ; r9 is 1 if the float is negative, initalize with zero
-    mov             r9              ,       0
+    mov r9,       0
 
-    pxor            xmm1            ,       xmm1            ; clear xmm1, set to zero
-    ucomisd         xmm0            ,       xmm1            ; compare xmm0 (parameter) to xmm1 (zero)
-    jnbe            positive                                ; if xmm0 is positive, skip to label
+    pxor xmm1,       xmm1            ; clear xmm1, set to zero
+    ucomisd xmm0,       xmm1            ; compare xmm0 (parameter) to xmm1 (zero)
+    jnbe positive                                ; if xmm0 is positive, skip to label
 
 negative:
-    mov             r9              ,       1               ; remember negative
+    mov r9,       1               ; remember negative
 
     ; invert value in xmm0
     sub rsp, 4                                              ; make space for a dword
-    mov             dword ptr [rsp] ,       -1
-    cvtsi2ss        xmm1            ,       dword ptr [rsp] ; convert int to float
-    mulsd           xmm0            ,       xmm1            ; invert xmm0, make it positive
+    mov dword ptr [rsp] ,       -1
+    cvtsi2ss xmm1,       dword ptr [rsp] ; convert int to float
+    mulsd xmm0,       xmm1            ; invert xmm0, make it positive
     add rsp, 4                                              ; remove space for a qword
 
 positive:
-    xor             rax             ,       rax             ; clear rax
+    xor rax,       rax             ; clear rax
 
     ; convert double to int with truncation (instead of rounding)
-    ;cvttsd2si       eax             ,       xmm0
-    cvttss2si       eax             ,       xmm0
+    ;cvttsd2si eax             ,       xmm0
+    cvttss2si eax             ,       xmm0
 
-    mov             rdi             ,       10              ; load value 10 into rdi
+    mov rdi,       10              ; load value 10 into rdi
 
     ; a dot goes to the very bottom of the print stack so it is printed last
     ; then the digits are pushed in reverse order so they are printed in correct order
@@ -448,7 +453,7 @@ positive:
 while1:
 
     ; clear rdx to zero because it will store the result of the division
-    xor             rdx             ,       rdx
+    xor rdx,       rdx
 
     ; https://treeniks.github.io/x86-64-simplified/instructions/binary-arithmetic-instructions/div.html
     ; Unsigned divide RDX:RAX by r/m64
@@ -457,10 +462,10 @@ while1:
     ; rdi still contains the value 10
     ; OUTPUT:
     ; RAX = Quotient, RDX = Remainder
-    div             rdi
+    div rdi
 
     ; convert digit to ASCII character for printing
-    add             rdx             ,       48
+    add rdx,       48
 
     ; [STACK_PRINT] push character onto the stack
     dec rsp
@@ -470,16 +475,16 @@ while1:
     cmp rax, 0
 
     ; if there are still digits to print inside rax, continue the loop
-    jnbe            while1
+    jnbe while1
 
     ; if the xmm0 is negative, put a '-' character into the string buffer
     ; otherwise directly continue to print
-    cmp             r9              ,       1
-    jne             print
+    cmp r9,       1
+    jne print
 
     ; [STACK_PRINT] push character onto the stack
-    ;dec             rsi
-    ;mov             byte ptr [rsi]  ,      '-'
+    ;dec rsi
+    ;mov byte ptr [rsi]  ,      '-'
     dec rsp
     mov byte ptr[rsp], '-'
 print:
@@ -506,7 +511,7 @@ print_integral_part:
     inc rsp
 
     cmp rbp, rsp
-    jne             print_integral_part
+    jne print_integral_part
 
 ; End of output of value left of decimal point
 ;------------------------------------------------------------------------------------------
@@ -517,53 +522,53 @@ second_part:
     ; converting the number to an integer using trunction
     ; and then subtracting the integer part from the entire number
     ; to only have the fractional part left
-    xor             rax             ,       rax
-    ;cvttsd2si       eax             ,       xmm0
-    cvttss2si       eax             ,       xmm0
-    ;cvtsi2sd        xmm1            ,       eax
-    cvtsi2ss        xmm1            ,       eax
-    subsd           xmm0            ,       xmm1
+    xor rax             ,       rax
+    ;cvttsd2si eax             ,       xmm0
+    cvttss2si eax             ,       xmm0
+    ;cvtsi2sd xmm1            ,       eax
+    cvtsi2ss xmm1            ,       eax
+    subss xmm0            ,       xmm1
 
     ; xmm0 now contains the fractional part without the integer part
 
     ; multiply the fractional part by 100000 which shifts it to the left until
     ; five digits are shown as integer part
     ; example: 0.123456789 -> 12345.6789 (= 1.23456789e+4)
-    mov             rax             ,       100000
+    mov rax             ,       100000
 
     ; perform the multiplication between the value in rax and the value in xmm0
     ; rax goes into xmm1, xmm0 and xmm1 are multiplied, result goes into xmm0
-    cvtsi2sd        xmm1            ,       eax
-    ;cvtsi2ss        xmm1            ,       eax
-    mulsd           xmm0            ,       xmm1
-    xor             rax             ,       rax
+    ;cvtsi2sd xmm1            ,       eax
+    cvtsi2ss xmm1            ,       eax
+    mulss xmm0            ,       xmm1
+    xor rax             ,       rax
 
     ; convert xmm0 into eax with rounding
-    ;cvtsd2si        eax             ,       xmm0
-    cvtss2si        eax             ,       xmm0
+    ;cvtsd2si eax             ,       xmm0
+    cvtss2si eax             ,       xmm0
 
-    mov             rdi             ,       10
+    mov rdi             ,       10
 
     ; setup a copy of the stack pointer
-    mov             rsi             ,       rsp
+    mov rsi             ,       rsp
     ;lea             rsi             ,       [rsp-8]
 while2:
 
     ; exact same code as in while1 to print an integer to screen!
-    xor             rdx             ,       rdx
-    div             rdi
+    xor rdx             ,       rdx
+    div rdi
 
     ; convert digit to ASCII char
-    add             rdx             ,       48
+    add rdx             ,       48
 
     ; [STACK_PRINT]
     dec rsp
     mov [rsp], dl
 
     ; check if rax is completely printed
-    cmp             rax             ,       0
+    cmp rax, 0
 
-    jnbe            while2
+    jnbe while2
 
     ; [STACK_PRINT]
     cmp rbp, rsp ; pop characters off the stack until rsp matches rbp again
@@ -587,7 +592,7 @@ print_fractional_part:
     inc rsp
 
     cmp rbp, rsp
-    jne             print_fractional_part
+    jne print_fractional_part
 
 end_part:
 

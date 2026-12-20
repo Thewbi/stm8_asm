@@ -485,7 +485,12 @@ impl AsmAstMasmEmitterVisitor {
                 if self.print_to_console {
                     println!("{}", imm_val);
                 }
-                self.string_buffer.push_str(format!("{}", imm_val).as_str());
+                // self.string_buffer.push_str(format!("{}", imm_val).as_str());
+
+                // convert the decimal float presentation (e.g. 2.75) to it's
+                // IEEE 754 bit pattern representation because MASM can process it
+                self.string_buffer.push_str(format!("{:08X}", imm_val.to_bits()).as_str());
+                self.string_buffer.push('h'); // add hex suffix
             }
 
             AsmAstOperandType::Reg(asm_ast_reg_val) => {
@@ -1058,7 +1063,7 @@ impl AsmAstMasmEmitterVisitor {
                 }
 
                 // DEBUG - output asm_ast_instruction given fixed id
-                if asm_ast_instruction.id == 999 {
+                if asm_ast_instruction.id == 2 {
                     println!("[ASM_AST_EMITTER_VISITOR] test");
                 }
 
@@ -1073,7 +1078,8 @@ impl AsmAstMasmEmitterVisitor {
                 match &asm_ast_instruction.assembly_type {
 
                     AsmAstAssemblyType::Float => {
-                        self.string_buffer.push_str("    movss ");
+                        // self.string_buffer.push_str("    movss ");
+                        self.string_buffer.push_str("    mov ");
                     }
                     AsmAstAssemblyType::Double => {
                         panic!();

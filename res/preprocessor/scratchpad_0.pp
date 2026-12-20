@@ -1,16 +1,12 @@
-// res\C\samples\c_samples\float_1.c
+// res\C\samples\c_samples\float_2.c
+
+__asm {
+    mov eax, 1
+}
 
 int main() {
 
-    float a = 1.0f;
-    float b = 2.0f;
-
-    float c;
-    c = a + b;
-
-    //if (c == 3.0f) {
-    //    return 0;
-    //}
+    float a = 3.14159f;
 
     return 1;
 }

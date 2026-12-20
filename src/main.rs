@@ -302,6 +302,19 @@ fn define_standard_types(type_system: &mut HashMap::<String, DataType>)
 
 fn main() {
 
+    // //let x: f32 = 123.45;
+    // let x: f32 = 3.141592653589793;
+    // let bits_hex = format!("{:08X}", x.to_bits());
+    // println!("bits_hex: {}", bits_hex);
+    // // result: 123.45 == 42F6E666
+    // // result: PI == 40490FDB
+////
+    // let d: f64 = 7.25;
+    // //let d: f64 = 3.141592653589793;
+    // let d_bits_hex = format!("{:016X}", d.to_bits());
+    // println!("d_bits_hex: {}", d_bits_hex);
+    // // result: 401D000000000000
+
     // println!("start");
 
     let debug = false;

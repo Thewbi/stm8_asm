@@ -420,7 +420,7 @@ impl Parser<String> {
                     }
 
                     if !function_found {
-                        todo!("Inline Assembly used outside function!");
+                        //todo!("Inline Assembly used outside function!");
                     }
 
                     //
