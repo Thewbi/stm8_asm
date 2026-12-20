@@ -109,6 +109,12 @@ impl AsmAstFixupVisitor {
                 }
             }
 
+            AsmAstOperandType::FloatImm(immediate_value) => {
+            }
+
+            AsmAstOperandType::DoubleImm(immediate_value) => {
+            }
+
             AsmAstOperandType::ImmString(immediate_value) => {
                 // DEBUG
                 if self.debug {
@@ -138,14 +144,6 @@ impl AsmAstFixupVisitor {
             }
 
             AsmAstOperandType::Pseudo(pseudo_name) => {
-
-                // // DEBUG
-                // if pseudo_name == "x" {
-                //     panic!();
-                // }
-                // if pseudo_name == "y" {
-                //     panic!();
-                // }
 
                 // DEBUG
                 if self.debug {
@@ -203,7 +201,7 @@ impl AsmAstFixupVisitor {
                                 let data_type_size = data_type.get_size(&ts) as i32;
 
                                 // DEBUG
-                                if self.debug {
+                                if !self.debug {
                                     println!("[AsmFixupVisitor] variable-pseudo_name: '{}', data_type: {}, data_type_size: {}",
                                         pseudo_name, data_type, data_type_size);
                                 }
@@ -263,8 +261,6 @@ impl AsmAstFixupVisitor {
 
                             self.stack_offset_map.insert(pseudo_name.to_string(), stack_offset_value);
                             self.stack_offset_to_symbol_map.insert(pseudo_name.to_string(), symbol_table_entry.clone());
-
-
 
                         } else {
 
@@ -485,6 +481,7 @@ impl AsmAstFixupVisitor {
         intermediate_register: AsmAstReg,
     )
     {
+        // DEBUG
         // if asm_ast_instruction.data_type == DataType::DataTypeUnknown {
         //     println!("test");
         // }
@@ -652,7 +649,7 @@ impl AsmAstFixupVisitor {
         }
 
         // DEBUG - output the stack frame layout
-        if self.debug {
+        if !self.debug {
             println!("[ASM AST FIXUP Visitor] stack_offset_map for function: '{}' --------------", &asm_ast_function.name);
             let mut index = 0;
             for (key, value) in self.stack_offset_map.clone().into_iter() {
@@ -729,10 +726,11 @@ impl AsmAstFixupVisitor {
                     println!("Mov {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
                 }
 
-                // // DEBUG
-                // if asm_ast_instruction.id == 28 {
-                //     println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
-                // }
+                // DEBUG
+                //if asm_ast_instruction.id == 5 {
+                if asm_ast_instruction.id == 4 {
+                    println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
+                }
 
                 // replace pseudo operand by relative address on stack
                 asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
@@ -761,9 +759,10 @@ impl AsmAstFixupVisitor {
                                 xor_asm_ast_instruction.dst.operand_type = AsmAstOperandType::Reg(register_name.clone());
 
                                 // DEBUG
-                                // if xor_asm_ast_instruction.id == 69 {
-                                //     println!("test: {:?}", asm_ast_instruction);
-                                // }
+                                //if xor_asm_ast_instruction.id == 5 {
+                                if xor_asm_ast_instruction.id == 4 {
+                                    println!("test: {:?}", asm_ast_instruction);
+                                }
 
                                 let mut insert_clear_register: bool = true;
                                 match &asm_ast_instruction.offset.operand_type {
@@ -805,17 +804,42 @@ impl AsmAstFixupVisitor {
                     }
 
                     // if the operands won't assemble/compile, change them!
-                    // fix = false;
                     if fix {
 
+                        println!("instr: {:?}", asm_ast_instruction);
+
                         let mut mov_1 = asm_ast_instruction.clone();
+                        mov_1.id = 999;
                         mov_1.instruction_type = AsmAstInstructionType::Mov;
                         mov_1.comment.push_str(" ; Added by FixupVistor - clone 1");
-                        mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
-                        // println!("{:?}", &mov_1);
+                        mov_1.data_type = asm_ast_instruction.data_type.clone();
+                        mov_1.assembly_type = AsmAstAssemblyType::from_data_type(&asm_ast_instruction.data_type, &self.type_system.borrow_mut());
+                        mov_1.src_data_type = asm_ast_instruction.src_data_type.clone();
+                        mov_1.dst_data_type = asm_ast_instruction.dst_data_type.clone();
+
+                        // DEBUG
+                        println!("[asm_ast_fixup_visitor] data_type: {:?}", asm_ast_instruction.data_type);
+
+                        match asm_ast_instruction.data_type {
+                            DataType::DataTypeFloat | DataType::DataTypeDouble => {
+                                mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::XMM0) };
+                            }
+                            _ => {
+                                mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
+                            }
+                        }
+
                         new_body.push(Box::new(mov_1));
-                        asm_ast_instruction.src = AsmAstOperand {
-                            operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
+
+                        match asm_ast_instruction.data_type {
+                            DataType::DataTypeFloat | DataType::DataTypeDouble => {
+                                asm_ast_instruction.src = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::XMM0) };
+                            }
+                            _ => {
+                                asm_ast_instruction.src = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
+                            }
+                        }
+
                         new_body.push(Box::new(asm_ast_instruction));
 
                     } else {
@@ -833,6 +857,7 @@ impl AsmAstFixupVisitor {
 
             AsmAstInstructionType::Movsx => {
 
+                // DEBUG
                 // println!("[AsmAstFixupVisitor] asm_ast_instruction: {:?}", asm_ast_instruction);
 
                 // destination: only a register is allowed!
@@ -871,19 +896,11 @@ impl AsmAstFixupVisitor {
                 let original_dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
                 //println!("original_dst: {:?}", original_dst);
 
-                // if self.replace_pseudo {
-                //     self.untangle_mem_mem_src(&mut asm_ast_instruction, new_body,
-                //         AsmAstReg::R10);
-                // } else {
-                //     new_body.push(Box::new(asm_ast_instruction));
-                // }
-
                 asm_ast_instruction.assembly_type = AsmAstAssemblyType::Word;
-                asm_ast_instruction.src_data_type = asm_ast_instruction.src_data_type.clone();
-                asm_ast_instruction.dst_data_type = asm_ast_instruction.dst_data_type.clone();
                 asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
-                //asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                asm_ast_instruction.src_data_type = asm_ast_instruction.src_data_type.clone();
                 asm_ast_instruction.dst = asm_ast_operand.clone();
+                asm_ast_instruction.dst_data_type = asm_ast_instruction.dst_data_type.clone();
 
                 // println!("test: {:?}", asm_ast_instruction);
 
@@ -963,7 +980,6 @@ impl AsmAstFixupVisitor {
 
                 } else {
 
-                    // TODO: Honolulu
                     asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
 
                     if asm_ast_instruction.src.operand_type != AsmAstOperandType::Unknown {
@@ -987,43 +1003,45 @@ impl AsmAstFixupVisitor {
                 asm_ast_instruction.src_2 = self.replace_pseudo_operand(&mut asm_ast_instruction.src_2);
                 asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
 
+                let mut intermediate_register = AsmAstReg::R10;
+                match asm_ast_instruction.data_type {
+                    DataType::DataTypeFloat | DataType::DataTypeDouble => {
+                        intermediate_register = AsmAstReg::XMM0;
+                    }
+                    _ => {
+                        intermediate_register = AsmAstReg::R10;
+                    }
+                }
+
                 match asm_ast_instruction.binary_operator {
 
                     AsmAstBinaryOperator::LogicalAnd => { // '&&'
                         if self.replace_pseudo {
-                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body,
-                                AsmAstReg::R10);
+                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body, intermediate_register);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
                     }
                     AsmAstBinaryOperator::LogicalOr => { // '||'
                         if self.replace_pseudo {
-                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body,
-                                AsmAstReg::R10);
+                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body, intermediate_register);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
                     }
 
                     AsmAstBinaryOperator::And => { // binary AND '&'
-                        // just forward, do not make any changes
-                        //new_body.push(Box::new(asm_ast_instruction));
                         // move data so that no mem/mem parameters occur
                         if self.replace_pseudo {
-                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body,
-                                AsmAstReg::R10);
+                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body, intermediate_register);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
                     }
                     AsmAstBinaryOperator::Or => { // binary OR '|'
-                        // just forward, do not make any changes
-                        //new_body.push(Box::new(asm_ast_instruction));
                         // move data so that no mem/mem parameters occur
                         if self.replace_pseudo {
-                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body,
-                                AsmAstReg::R10);
+                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body, intermediate_register);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
@@ -1031,8 +1049,7 @@ impl AsmAstFixupVisitor {
 
                     AsmAstBinaryOperator::Add | AsmAstBinaryOperator::Subtract => {
                         if self.replace_pseudo {
-                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body,
-                                AsmAstReg::R10);
+                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body, intermediate_register);
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }
@@ -1044,6 +1061,14 @@ impl AsmAstFixupVisitor {
 
                     AsmAstBinaryOperator::LeftShift => {
                         if self.replace_pseudo {
+                            match asm_ast_instruction.data_type {
+                                DataType::DataTypeFloat | DataType::DataTypeDouble => {
+                                    panic!();
+                                }
+                                _ => {
+
+                                }
+                            }
                             // if the shift amount is not an immediate value,
                             // shift left is only able to use the CL register!
                             // None of the other registers are allowed!
@@ -1102,7 +1127,6 @@ impl AsmAstFixupVisitor {
                     println!("Mul {:?}", asm_ast_instruction.dst);
                 }
 
-                //asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
                 asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
 
                 new_body.push(Box::new(asm_ast_instruction));
@@ -1119,9 +1143,6 @@ impl AsmAstFixupVisitor {
 
                 asm_ast_instruction.src_2 = self.replace_pseudo_operand(&mut asm_ast_instruction.src_2);
                 asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
-
-                // does this instruction require a fix?
-                // let mut fix: bool = false;
 
                 // x86 cmp cannot compare memory (stack or other memory) to memory directly!
                 if matches!(asm_ast_instruction.src_2.operand_type, AsmAstOperandType::Memory(_, _)) {
@@ -1207,7 +1228,6 @@ impl AsmAstFixupVisitor {
                 asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
                 asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
 
-                // asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
                 new_body.push(Box::new(asm_ast_instruction));
             }
 
@@ -1220,15 +1240,11 @@ impl AsmAstFixupVisitor {
                 asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
                 asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
 
-                // asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
                 new_body.push(Box::new(asm_ast_instruction));
             }
 
             AsmAstInstructionType::VariableDeclaration => {
-                //let variable_name = asm_ast_instruction.identifier;
-                //if self.stack_offset_map.contains_key(&variable_name) {
-                //} else {
-                //}
+                // Nothing
             }
 
             AsmAstInstructionType::AllocateStack => {
@@ -1237,17 +1253,6 @@ impl AsmAstFixupVisitor {
                     println!("AllocateStack({:?})", asm_ast_instruction.src);
                     println!("{:?}", asm_ast_instruction);
                 }
-
-                // // debug, prevent zero local variables!
-                // match asm_ast_instruction.src.operand_type {
-                //     AsmAstOperandType::Imm(value) => {
-                //         assert_ne!(value, 0)
-                //     }
-                //     _ => {
-                //         panic!();
-                //     }
-                // }
-
                 new_body.push(Box::new(asm_ast_instruction));
             }
 
@@ -1299,3 +1304,34 @@ impl AsmAstFixupVisitor {
         }
     }
 }
+
+// // debug, prevent zero local variables!
+                // match asm_ast_instruction.src.operand_type {
+                //     AsmAstOperandType::Imm(value) => {
+                //         assert_ne!(value, 0)
+                //     }
+                //     _ => {
+                //         panic!();
+                //     }
+                // }
+
+
+// if self.replace_pseudo {
+                //     self.untangle_mem_mem_src(&mut asm_ast_instruction, new_body,
+                //         AsmAstReg::R10);
+                // } else {
+                //     new_body.push(Box::new(asm_ast_instruction));
+                // }
+
+                //let variable_name = asm_ast_instruction.identifier;
+                //if self.stack_offset_map.contains_key(&variable_name) {
+                //} else {
+                //}
+
+                // // DEBUG
+                // if pseudo_name == "x" {
+                //     panic!();
+                // }
+                // if pseudo_name == "y" {
+                //     panic!();
+                // }

@@ -119,7 +119,10 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
+            //AsmAstAssemblyType::Float => {
+            //    panic!();
+            //}
+            AsmAstAssemblyType::Float | AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -140,7 +143,10 @@ impl AsmAstMasmEmitterVisitor {
                 }
             }
 
-            AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
+            //AsmAstAssemblyType::Double => {
+            //    panic!();
+            //}
+            AsmAstAssemblyType::Double | AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                 if *stack_val == 0 {
                     // DEBUG
                     if self.print_to_console {
@@ -257,6 +263,27 @@ impl AsmAstMasmEmitterVisitor {
             _ => {
                 unimplemented!("Unimplemented type: {:?}", &data_type_size);
             }
+        }
+    }
+
+    pub fn add_stack_variable_with_immediate_offset_float(&self,
+        data_type_size: &AsmAstAssemblyType,
+        offset_imm: &f32,
+        stack_val: &i32,
+        register: &AsmAstReg) -> String
+    {
+        if *stack_val == 0 {
+            // DEBUG
+            if self.print_to_console {
+                print!("dword ptr [{}+{}-{}*4]", register.to_string(), stack_val, offset_imm);
+            }
+            format!("dword ptr [{}+{}-{}*4]", register.to_string(), stack_val, offset_imm)
+        } else {
+            // DEBUG
+            if self.print_to_console {
+                print!("dword ptr [{}{}-{}*4]", register.to_string(), stack_val, offset_imm);
+            }
+            format!("dword ptr [{}{}-{}*4]", register.to_string(), stack_val, offset_imm)
         }
     }
 
@@ -453,22 +480,21 @@ impl AsmAstMasmEmitterVisitor {
                 self.string_buffer.push_str(format!("{}", imm_val).as_str());
             }
 
+            AsmAstOperandType::FloatImm(imm_val) => {
+                // DEBUG
+                if self.print_to_console {
+                    println!("{}", imm_val);
+                }
+                self.string_buffer.push_str(format!("{}", imm_val).as_str());
+            }
+
             AsmAstOperandType::Reg(asm_ast_reg_val) => {
                 // HINT: registers defined in asm_ast.rs
 
                 // DEBUG
-                if self.print_to_console {
-                    println!("{}", asm_ast_reg_val);
+                if !self.print_to_console {
+                    println!("[AsmAstASEmitterVisitor::emit_asm_ast_operand] Reg:{}", asm_ast_reg_val);
                 }
-
-                // TODO: This is a big problem: Cannot just convert a
-                // register enum to a string since the register needs to fit the data type!
-                // e.g.
-                // r10 for Quadword
-                // r10d for Doubleword
-
-                // WRONG:
-                //self.string_buffer.push_str(&asm_ast_reg_val.to_string());
 
                 let register_for_data_type
                     = asm_ast_reg_val.output_register_matching_datatype(&assembly_type);
@@ -607,19 +633,26 @@ impl AsmAstMasmEmitterVisitor {
                 let value_as_string;
 
                 match &asm_ast_offset.operand_type {
-
                     AsmAstOperandType::Reg(reg_name) => {
-                        value_as_string = self.add_stack_variable_with_register_offset(assembly_type, &reg_name, stack_val, register);
+                        value_as_string =
+                            self.add_stack_variable_with_register_offset(
+                                assembly_type, &reg_name, stack_val, register);
                     }
-
                     AsmAstOperandType::Imm(offset) => {
-                        value_as_string = self.add_stack_variable_with_immediate_offset(assembly_type, &offset, stack_val, register);
+                        value_as_string =
+                            self.add_stack_variable_with_immediate_offset(
+                                assembly_type, &offset, stack_val, register);
                     }
-
+                    AsmAstOperandType::FloatImm(offset) => {
+                        value_as_string =
+                            self.add_stack_variable_with_immediate_offset_float(
+                                assembly_type, &offset, stack_val, register);
+                    }
                     AsmAstOperandType::Unknown => {
-                        value_as_string = self.add_stack_variable(assembly_type, stack_val, register);
+                        value_as_string =
+                            self.add_stack_variable(
+                                assembly_type, stack_val, register);
                     }
-
                     _ => {
                         panic!("");
                     }
@@ -939,7 +972,7 @@ impl AsmAstMasmEmitterVisitor {
 
             // DEBUG
             if self.debug {
-                println!("instr: {:?}", asm_ast_instruction);
+                println!("[AsmAstASEmitterVisitor] instr: {:?}", asm_ast_instruction);
             }
 
             self.visit_asm_ast_instruction(asm_ast_instruction,
@@ -1017,17 +1050,17 @@ impl AsmAstMasmEmitterVisitor {
 
             AsmAstInstructionType::Mov => {
 
-                // DEBUG
-                if self.debug {
+                // DEBUG - output the asm_ast_instruction
+                if !self.debug {
                     println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()]");
                     println!("---------------------------------------..................................");
                     println!("asm_ast_instruction: {:?}", asm_ast_instruction);
                 }
 
-                //// DEBUG
-                //if asm_ast_instruction.id == 7 {
-                //    println!("[ASM_AST_EMITTER_VISITOR] test");
-                //}
+                // DEBUG - output asm_ast_instruction given fixed id
+                if asm_ast_instruction.id == 999 {
+                    println!("[ASM_AST_EMITTER_VISITOR] test");
+                }
 
                 // ASSERT - need data types for generating instructions
                 assert_ne!(asm_ast_instruction.assembly_type,
@@ -1036,7 +1069,19 @@ impl AsmAstMasmEmitterVisitor {
                     asm_ast_instruction.id,
                     asm_ast_instruction);
 
-                self.string_buffer.push_str("    mov ");
+                //match ( &asm_ast_instruction.src_data_type, &asm_ast_instruction.dst_data_type ) {
+                match &asm_ast_instruction.assembly_type {
+
+                    AsmAstAssemblyType::Float => {
+                        self.string_buffer.push_str("    movss ");
+                    }
+                    AsmAstAssemblyType::Double => {
+                        panic!();
+                    }
+                    _ => {
+                        self.string_buffer.push_str("    mov ");
+                    }
+                }
 
                 // DEBUG
                 if self.debug {

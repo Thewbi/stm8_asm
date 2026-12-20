@@ -58,6 +58,9 @@ pub enum AsmAstAssemblyType {
     UnsignedDoubleword,     // unsigned dword, 32 bit
     UnsignedQuadword,       // unsigned qword, 64 bit
 
+    Float,                  // there is no unsigned float! only signed float, 32 bit, 4 byte
+    Double,                 // there is no unsigned double! only signed double, 64 bit, 8 byte
+
     Unknown
 }
 
@@ -98,12 +101,13 @@ impl AsmAstAssemblyType {
                 AsmAstAssemblyType::UnsignedQuadword // qword, 64 bit
             }
 
-            //DataType::DataTypeDouble => {
-            //    AsmAstAssemblyType::Doubleword // qword, 64 bit
-            //}
-            //DataType::DataTypeUnsignedDouble => {
-            //    AsmAstAssemblyType::UnsignedDoubleword // qword, 64 bit
-            //}
+            // floating point type
+            DataType::DataTypeFloat => {
+                AsmAstAssemblyType::Float // 32 bit
+            }
+            DataType::DataTypeDouble => {
+                AsmAstAssemblyType::Double // 64 bit
+            }
 
             DataType::DataTypeStruct(struct_decl) => {
                 // TODO: is this correct???
@@ -165,12 +169,12 @@ impl AsmAstAssemblyType {
                 8 // qword, 64 bit
             }
 
-            //DataType::DataTypeDouble => {
-            //    AsmAstAssemblyType::Doubleword // qword, 64 bit
-            //}
-            //DataType::DataTypeUnsignedDouble => {
-            //    AsmAstAssemblyType::UnsignedDoubleword // qword, 64 bit
-            //}
+            AsmAstAssemblyType::Float => {
+                4 // 32 bit
+            }
+            AsmAstAssemblyType::Double => {
+                8 // 64 bit
+            }
 
             // DataType::DataTypeStruct(struct_decl) => {
             //     // TODO: is this correct???
@@ -234,8 +238,9 @@ impl AsmAstInstruction {
         // DEBUG
         unsafe {
             // DEBUG
-            if INSTRUCTION_ID == 23 {
-                //println!("[AsmAstInstruction::new()] temp!");
+            //if INSTRUCTION_ID == 5 {
+            if INSTRUCTION_ID == 4 {
+                println!("[AsmAstInstruction::new()] temp!");
             }
         }
 
@@ -513,25 +518,40 @@ impl AsmAstOperand {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum AsmAstOperandType {
+
     Imm(i32),
     UnsignedImm(u64),
+
     ImmString(String),
+
+    FloatImm(f32),
+    DoubleImm(f64),
+
     Reg(AsmAstReg),
     DerefReg(AsmAstReg),
+
     BaseRegWithOffsetAndSize(AsmAstReg, AsmAstReg, i32),
+
     Pseudo(String),
+
     // destination/register name, offset
     // Stack(i32), // implicitly uses the RBP register as a base plus an i32 offset
     PseudoMem(String, i32),
+
     // on page 375, the Stack Operand is replaced by a more
     // general Memory Operand that uses an explicit register instead of implicit RBP like Stack(i32) did.
     // The format is now BaseRegister (AsmAstReg) + offset (i32)
     Memory(AsmAstReg, i32),
+
     DirectGetAddress(String),
+
     // (E)qual, (N)ot (E)qual, (L)essThan, (L)essThan or (E)qual, (G)reaterThan, (G)reaterThan or (E)qual
     ComparisonType(String),
+
     Label(String),
+
     Unknown,
+
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -587,6 +607,24 @@ pub enum AsmAstReg {
 
     RBP, // stack frame base pointer register
     RSP, // stack pointer
+
+    // SSE2 registers for float, double (floating point)
+    XMM0,
+    XMM1,
+    XMM2,
+    XMM3,
+    XMM4,
+    XMM5,
+    XMM6,
+    XMM7,
+    XMM8,
+    XMM9,
+    XMM10,
+    XMM11,
+    XMM12,
+    XMM13,
+    XMM14,
+    XMM15
 }
 
 pub fn retrieve_base_register(asm_ast_reg: &AsmAstReg) -> AsmAstReg
@@ -892,12 +930,14 @@ impl AsmAstReg {
                     AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                         string_buffer.push_str("");
                     }
+
+                    AsmAstAssemblyType::Float | AsmAstAssemblyType::Double => {
+                        panic!("Cannot combine r10 with Float or Double types! Found: {:?}", data_type);
+                    }
+
                     AsmAstAssemblyType::Unknown => {
                         panic!("Has no type! Found: {:?}", data_type);
                     }
-                    // _ => {
-                    //     panic!("Unknown Type: {:?}", data_type);
-                    // }
                 }
             }
             AsmAstReg::R15 => {
@@ -922,6 +962,24 @@ impl AsmAstReg {
                     }
                 }
             }
+
+            AsmAstReg::XMM0 => { string_buffer.push_str("xmm0"); }
+            AsmAstReg::XMM1 => { string_buffer.push_str("xmm1"); }
+            AsmAstReg::XMM2 => { string_buffer.push_str("xmm2"); }
+            AsmAstReg::XMM3 => { string_buffer.push_str("xmm3"); }
+            AsmAstReg::XMM4 => { string_buffer.push_str("xmm4"); }
+            AsmAstReg::XMM5 => { string_buffer.push_str("xmm5"); }
+            AsmAstReg::XMM6 => { string_buffer.push_str("xmm6"); }
+            AsmAstReg::XMM7 => { string_buffer.push_str("xmm7"); }
+            AsmAstReg::XMM8 => { string_buffer.push_str("xmm8"); }
+            AsmAstReg::XMM9 => { string_buffer.push_str("xmm9"); }
+            AsmAstReg::XMM10 => { string_buffer.push_str("xmm10"); }
+            AsmAstReg::XMM11 => { string_buffer.push_str("xmm11"); }
+            AsmAstReg::XMM12 => { string_buffer.push_str("xmm12"); }
+            AsmAstReg::XMM13 => { string_buffer.push_str("xmm13"); }
+            AsmAstReg::XMM14 => { string_buffer.push_str("xmm14"); }
+            AsmAstReg::XMM15 => { string_buffer.push_str("xmm15"); }
+
             _ => {
                 panic!("Unhandled: {}", self);
             }
@@ -994,6 +1052,23 @@ impl fmt::Display for AsmAstReg {
 
             AsmAstReg::RBP => write!(f, "rbp"),
             AsmAstReg::RSP => write!(f, "rsp"),
+
+            AsmAstReg::XMM0 => write!(f, "xmm0"),
+            AsmAstReg::XMM1 => write!(f, "xmm1"),
+            AsmAstReg::XMM2 => write!(f, "xmm2"),
+            AsmAstReg::XMM3 => write!(f, "xmm3"),
+            AsmAstReg::XMM4 => write!(f, "xmm4"),
+            AsmAstReg::XMM5 => write!(f, "xmm5"),
+            AsmAstReg::XMM6 => write!(f, "xmm6"),
+            AsmAstReg::XMM7 => write!(f, "xmm7"),
+            AsmAstReg::XMM8 => write!(f, "xmm8"),
+            AsmAstReg::XMM9 => write!(f, "xmm9"),
+            AsmAstReg::XMM10 => write!(f, "xmm10"),
+            AsmAstReg::XMM11 => write!(f, "xmm11"),
+            AsmAstReg::XMM12 => write!(f, "xmm12"),
+            AsmAstReg::XMM13 => write!(f, "xmm13"),
+            AsmAstReg::XMM14 => write!(f, "xmm14"),
+            AsmAstReg::XMM15 => write!(f, "xmm15")
         }
     }
 }

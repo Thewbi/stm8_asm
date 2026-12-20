@@ -127,9 +127,32 @@ Use the appropriate one according to your datatype to avoid domain-changing stal
 
 Also, there's no reason to use movapd. Always use movaps instead because movapd takes an extra byte to encode.
 
+## movsd - SSE2 Legacy mov
+
+https://www.felixcloutier.com/x86/movsd
+
+Transfer a double (precision floating point) value between memory and registers.
+
+*Side Note*: There is no version of movsd which takes an immedate value as an operand!
+It only handles registers and memory.
+
+```
+    .data
+float_var_1 REAL8 1000.0
+
+    .code
+main PROC
+    movsd xmm0, real8 ptr [float_var_1]
+main ENDP
+
+END
+```
+
 ## movss - Move or Merge Scalar Single Precision Floating-Point Value
 
 https://www.felixcloutier.com/x86/movss
+
+MOVSS (Move Scalar Single-Precision) is an x86/x86-64 SSE instruction that copies a single 32-bit value (typically a float) between an XMM register and memory, or between two XMM registers.
 
 ## mulsd - Multiply Scalar Double Precision Floating-Point Value
 
@@ -161,6 +184,8 @@ jnbe    positive ; Jump if Not Below or Equal
 
 ## vmovsd - mov scalar double
 
+vmovsd is an (AVX/AVX-512) instruction, not a SSE2 instruction!
+
 ```
     .data
     myVar REAL8  1.0f       ; 0x3F800000
@@ -182,6 +207,100 @@ END
 
 ```
 
+# Working with float and double precision values
+
+## Transfer of data
+
+![Transfers](res/images/floating_point_instructions_nano_banana.jpg "Transfers")
+
+There are no instructions which transfer immediate values into SSE2 registers directly as is possible with general purpose registers.
+
+## Loading immediate float and double values into registers
+
+Side Note: There is no version of movsd which takes an immedate value as an operand!
+It only handles registers and memory.
+
+https://stackoverflow.com/questions/74757930/is-it-possible-to-load-a-floating-point-immediate-value-into-a-register-using-lo
+As the user in this question states in the comments:
+
+"@fuz Let's say I want to store a variable `x' with the value 7 on the stack frame of the main function. Obviously, I would make space for eight bytes on the stack and move 7 into the appropriate location. I'd like to be able to do the same thing with floating point values, e.g., storing 7.25 on the stack. –
+TheSinisterStone, Dec 11, 2022 at 2:27"
+
+The reply is:
+
+"Are you asking how to get the assembler to let you write 7.25 in the as source, and have it encode that into a floating-point bit-pattern for you, instead of having to write push $0x40e80000 / flds (%esp)? (h-schmidt.net/FloatConverter/IEEE754.html). GAS probably doesn't have that, but NASM does, mov rdx, __?float64?__(7.25) Use of NASM's __?float?__ macros – Peter Cordes, Dec 11, 2022 at 2:29"
+
+An immediate has to be loaded to memory first and then from memory it has to be loaded into a register.
+
+To load an immedate into memory, it can be defined in the .data section which immediately places
+it into memory on application starts.
+
+A second way is to transfer an immediate from assembly code over the stack into an SSE2 register.
+This takes several intermediary steps but you do not have to define a constant in the data section.
+If the value is a 64 bit double precision value, then it cannot be moved onto the stack using a
+simple mov command since mov only handles 32 bit immediate values when moving into memory!
+
+Note: even AI knows no better way! It will also output the bit-pattern for double numbers. It has no MASM macro trick under it's sleeves.
+
+Given the question: "MASM convert a double value into IEEE 754 representation without defining a constant in the .data section first" AI will answer with the following snippet:
+
+```
+1. x64 MASM (Using MOV and MOVQ)
+
+In 64-bit MASM, you can move the 64-bit IEEE 754 hex value directly into a general-purpose register (RAX), and then transfer the raw bits to an XMM register using MOVQ.
+
+Example: Loading 3.141592653589793 (0x400921FB54442D18)
+
+MASM
+
+.code
+main PROC
+    ; Load the 64-bit IEEE 754 hex pattern into a general-purpose register
+    mov rax, 400921FB54442D18h
+
+    ; Move the raw bits into xmm0 (no conversion, just bit-copy)
+    movq xmm0, rax
+
+    ; xmm0 now holds the double 3.141592653589793
+    ret
+main ENDP
+END
+```
+
+The solution is to use mov on a register instead of an immediate because it can move 64 values from
+registers to memory (stack). Now a new problem is created: moving the 64 bit double precision immediate
+into a register. In order to do that, first convert the double decimal representation 7.25 for example
+into IEEE 754 format: 0x401D000000000000 (Use the online converter for 64bit double: https://www.binaryconvert.com/result_double.html?decimal=055046050053) (Use the online converter for 32bit float: https://www.h-schmidt.net/FloatConverter/IEEE754.html).
+
+You can also use rust to do the conversion:
+
+```
+let x: f32 = 123.45;
+//let x: f32 = 3.141592653589793;
+let bits_hex = format!("{:08X}", x.to_bits());
+println!("bits_hex: {}", bits_hex);
+
+let d: f64 = 7.25;
+//let d: f64 = 3.141592653589793;
+let d_bits_hex = format!("{:016X}", d.to_bits());
+println!("d_bits_hex: {}", d_bits_hex);
+```
+
+Now, given the IEEE 754 format move that value into a 64 bit general purpose register (rax for example). From rax, move it onto the stack memory. From stack memory move it into the SSE2 register xmm0 for example:
+
+```
+mov rax, 401D000000000000h
+mov qword ptr [rbp-4], rax
+movsd xmm0, real8 ptr [rbp-4]
+```
+
+Another way is to place a decimal immediate into a general purpose register and then *CONVERT* it
+into a SSE2 register:
+
+```
+    mov rax, 1000
+    cvtsi2sd xmm0, rax  ; convert int to double (not the movsd instruction)
+```
 
 # Printing floating point
 
@@ -256,17 +375,239 @@ minus_one dword -1
 
 extern putchar: proc
 
+
+
 ; SOURCE:
 ;   https://stackoverflow.com/questions/61367442/how-to-print-floating-point-numbers-in-assembly-without-c-library
 ; DESCRIPTION:
-;   print the float stored in xmm0
+;   Print the float stored in xmm0.
+;   This function cannot print double precision double!
+;   To print a double precision double, use print_float64
 ; ARGUMENTS / INPUT:
-;   put float to print into xmm0
+;   put single precision float to print into xmm0
 ; OUTPUT:
-;   ??? the function immediately prints the value in xmm0 as a side-effect and does not
+;   The function immediately prints the value in xmm0 as a side-effect and does not
 ;   return any value.
 ; IMPLEMENTATION:
-;   why are there 2 while loops? (while1 and while2)
+;   Why are there 2 while loops? (while1 and while2)
+;   The logic for this code is it first prints the fraction of the number before the
+;   precision point by integer conversion (= while1). The it will print 5 digits after
+;   precision point by multiplying by 100000 and again convert into integer and print (= while2).
+;   It maybe works for larger numbers if I convert 64 bit float to 64 bit int (rax)
+;   but I did not find the instruction to do this.
+print_float32 PROC
+
+    ; prelude - create stack frame
+    push rbp ; save base of current stack frame to restore it later
+    mov rbp, rsp ; set new base of new stack frame (to current stack pointer)
+
+    ;dec rsp
+
+    ; r8 ??? maybe the number of characters that have been pushed onto the stack
+    mov             r8              ,       0
+
+    ; r9 is 1 if the float is negative, initalize with zero
+    mov             r9              ,       0
+
+    pxor            xmm1            ,       xmm1            ; clear xmm1, set to zero
+    ucomisd         xmm0            ,       xmm1            ; compare xmm0 (parameter) to xmm1 (zero)
+    jnbe            positive                                ; if xmm0 is positive, skip to label
+
+negative:
+    mov             r9              ,       1               ; remember negative
+
+    ; invert value in xmm0
+    sub rsp, 4                                              ; make space for a dword
+    mov             dword ptr [rsp] ,       -1
+    cvtsi2ss        xmm1            ,       dword ptr [rsp] ; convert int to float
+    mulsd           xmm0            ,       xmm1            ; invert xmm0, make it positive
+    add rsp, 4                                              ; remove space for a qword
+
+positive:
+    xor             rax             ,       rax             ; clear rax
+
+    ; convert double to int with truncation (instead of rounding)
+    ;cvttsd2si       eax             ,       xmm0
+    cvttss2si       eax             ,       xmm0
+
+    mov             rdi             ,       10              ; load value 10 into rdi
+
+    ; a dot goes to the very bottom of the print stack so it is printed last
+    ; then the digits are pushed in reverse order so they are printed in correct order
+    ; lastly, a minus sign is pushed if the number is negative so that it is printed first
+
+    ; [STACK_PRINT] push character onto the stack
+    dec rsp
+    mov byte ptr [rsp], '.'
+
+; loop
+while1:
+
+    ; clear rdx to zero because it will store the result of the division
+    xor             rdx             ,       rdx
+
+    ; https://treeniks.github.io/x86-64-simplified/instructions/binary-arithmetic-instructions/div.html
+    ; Unsigned divide RDX:RAX by r/m64
+    ; INPUT:
+    ; This instruction implicitly divides the value in RDX:RAX by the argument (rdi)
+    ; rdi still contains the value 10
+    ; OUTPUT:
+    ; RAX = Quotient, RDX = Remainder
+    div             rdi
+
+    ; convert digit to ASCII character for printing
+    add             rdx             ,       48
+
+    ; [STACK_PRINT] push character onto the stack
+    dec rsp
+    mov [rsp], dl
+
+    ; check if rax is consumed
+    cmp rax, 0
+
+    ; if there are still digits to print inside rax, continue the loop
+    jnbe            while1
+
+    ; if the xmm0 is negative, put a '-' character into the string buffer
+    ; otherwise directly continue to print
+    cmp             r9              ,       1
+    jne             print
+
+    ; [STACK_PRINT] push character onto the stack
+    ;dec             rsi
+    ;mov             byte ptr [rsi]  ,      '-'
+    dec rsp
+    mov byte ptr[rsp], '-'
+print:
+
+    ; [STACK_PRINT]
+    cmp rbp, rsp ; pop characters off the stack until rsp matches rbp again
+    je second_part
+
+print_integral_part:
+
+    ; backup rax and xmm0 because the call to putchar will override rax and xmm0
+    mov r15, rax
+    ;mov r14, rsi
+    movaps xmm15, xmm0
+    ; print char
+    xor rcx, rcx
+    mov cl, byte ptr[rsp]
+    call putchar
+    ; restore rax
+    mov rax, r15
+    ;mov rsi, r14
+    movaps xmm0, xmm15
+
+    inc rsp
+
+    cmp rbp, rsp
+    jne             print_integral_part
+
+; End of output of value left of decimal point
+;------------------------------------------------------------------------------------------
+; Start of output of value right of decimal point
+
+second_part:
+    ; remove the non-fractional part of the float number by
+    ; converting the number to an integer using trunction
+    ; and then subtracting the integer part from the entire number
+    ; to only have the fractional part left
+    xor             rax             ,       rax
+    ;cvttsd2si       eax             ,       xmm0
+    cvttss2si       eax             ,       xmm0
+    ;cvtsi2sd        xmm1            ,       eax
+    cvtsi2ss        xmm1            ,       eax
+    subsd           xmm0            ,       xmm1
+
+    ; xmm0 now contains the fractional part without the integer part
+
+    ; multiply the fractional part by 100000 which shifts it to the left until
+    ; five digits are shown as integer part
+    ; example: 0.123456789 -> 12345.6789 (= 1.23456789e+4)
+    mov             rax             ,       100000
+
+    ; perform the multiplication between the value in rax and the value in xmm0
+    ; rax goes into xmm1, xmm0 and xmm1 are multiplied, result goes into xmm0
+    cvtsi2sd        xmm1            ,       eax
+    ;cvtsi2ss        xmm1            ,       eax
+    mulsd           xmm0            ,       xmm1
+    xor             rax             ,       rax
+
+    ; convert xmm0 into eax with rounding
+    ;cvtsd2si        eax             ,       xmm0
+    cvtss2si        eax             ,       xmm0
+
+    mov             rdi             ,       10
+
+    ; setup a copy of the stack pointer
+    mov             rsi             ,       rsp
+    ;lea             rsi             ,       [rsp-8]
+while2:
+
+    ; exact same code as in while1 to print an integer to screen!
+    xor             rdx             ,       rdx
+    div             rdi
+
+    ; convert digit to ASCII char
+    add             rdx             ,       48
+
+    ; [STACK_PRINT]
+    dec rsp
+    mov [rsp], dl
+
+    ; check if rax is completely printed
+    cmp             rax             ,       0
+
+    jnbe            while2
+
+    ; [STACK_PRINT]
+    cmp rbp, rsp ; pop characters off the stack until rsp matches rbp again
+    je end_part
+
+print_fractional_part:
+
+    ; backup rax and xmm0 because the call to putchar will override rax and xmm0
+    mov r15, rax
+    ;mov r14, rsi
+    movaps xmm15, xmm0
+    ; print char
+    xor rcx, rcx
+    mov cl, byte ptr[rsp]
+    call putchar
+    ; restore rax
+    mov rax, r15
+    ;mov rsi, r14
+    movaps xmm0, xmm15
+
+    inc rsp
+
+    cmp rbp, rsp
+    jne             print_fractional_part
+
+end_part:
+
+    ; epilog - restore stack pointer
+    mov rsp, rbp
+    pop rbp
+
+    ret
+
+print_float32 ENDP
+
+; SOURCE:
+;   https://stackoverflow.com/questions/61367442/how-to-print-floating-point-numbers-in-assembly-without-c-library
+; DESCRIPTION:
+;   Print the double stored in xmm0.
+;   This function cannot print single precision float!
+;   To print a single precision float, use print_float32
+; ARGUMENTS / INPUT:
+;   put double to print into xmm0
+; OUTPUT:
+;   The function immediately prints the value in xmm0 as a side-effect and does not
+;   return any value.
+; IMPLEMENTATION:
+;   Why are there 2 while loops? (while1 and while2)
 ;   The logic for this code is it first prints the fraction of the number before the
 ;   precision point by integer conversion (= while1). The it will print 5 digits after
 ;   precision point by multiplying by 100000 and again convert into integer and print (= while2).
@@ -386,87 +727,91 @@ print_integral_part:
 ; Start of output of value right of decimal point
 
 second_part:
-        ; remove the non-fractional part of the float number by
-        ; converting the number to an integer using trunction
-        ; and then subtracting the integer part from the entire number
-        ; to only have the fractional part left
-        xor             rax             ,       rax
-        cvttsd2si       eax             ,       xmm0
-        cvtsi2sd        xmm1            ,       eax
-        subsd           xmm0            ,       xmm1
+    ; remove the non-fractional part of the float number by
+    ; converting the number to an integer using trunction
+    ; and then subtracting the integer part from the entire number
+    ; to only have the fractional part left
+    xor             rax             ,       rax
+    cvttsd2si       eax             ,       xmm0
+    cvtsi2sd        xmm1            ,       eax
+    subsd           xmm0            ,       xmm1
 
-        ; xmm0 now contains the fractional part without the integer part
+    ; xmm0 now contains the fractional part without the integer part
 
-        ; multiply the fractional part by 100000 which shifts it to the left until
-        ; five digits are shown as integer part
-        ; example: 0.123456789 -> 12345.6789 (= 1.23456789e+4)
-        mov             rax             ,       100000
+    ; multiply the fractional part by 100000 which shifts it to the left until
+    ; five digits are shown as integer part
+    ; example: 0.123456789 -> 12345.6789 (= 1.23456789e+4)
+    mov             rax             ,       100000
 
-        ; perform the multiplication between the value in rax and the value in xmm0
-        ; rax goes into xmm1, xmm0 and xmm1 are multiplied, result goes into xmm0
-        cvtsi2sd        xmm1            ,       eax
-        mulsd           xmm0            ,       xmm1
-        xor             rax             ,       rax
+    ; perform the multiplication between the value in rax and the value in xmm0
+    ; rax goes into xmm1, xmm0 and xmm1 are multiplied, result goes into xmm0
+    cvtsi2sd        xmm1            ,       eax
+    mulsd           xmm0            ,       xmm1
+    xor             rax             ,       rax
 
-        ; convert xmm0 into eax with rounding
-        cvtsd2si        eax             ,       xmm0
+    ; convert xmm0 into eax with rounding
+    cvtsd2si        eax             ,       xmm0
 
-        mov             rdi             ,       10
+    mov             rdi             ,       10
 
-        ; setup a copy of the stack pointer
-        mov             rsi             ,       rsp
-        ;lea             rsi             ,       [rsp-8]
-    while2:
+    ; setup a copy of the stack pointer
+    mov             rsi             ,       rsp
+    ;lea             rsi             ,       [rsp-8]
+while2:
 
-        ; exact same code as in while1 to print an integer to screen!
-        xor             rdx             ,       rdx
-        div             rdi
+    ; exact same code as in while1 to print an integer to screen!
+    xor             rdx             ,       rdx
+    div             rdi
 
-        ; convert digit to ASCII char
-        add             rdx             ,       48
+    ; convert digit to ASCII char
+    add             rdx             ,       48
 
-        ; [STACK_PRINT]
-        dec rsp
-        mov [rsp], dl
+    ; [STACK_PRINT]
+    dec rsp
+    mov [rsp], dl
 
-        ; check if rax is completely printed
-        cmp             rax             ,       0
+    ; check if rax is completely printed
+    cmp             rax             ,       0
 
-        jnbe            while2
+    jnbe            while2
 
-        ; [STACK_PRINT]
-        cmp rbp, rsp ; pop characters off the stack until rsp matches rbp again
-        je end_part
+    ; [STACK_PRINT]
+    cmp rbp, rsp ; pop characters off the stack until rsp matches rbp again
+    je end_part
 
-    print_fractional_part:
+print_fractional_part:
 
-        ; backup rax and xmm0 because the call to putchar will override rax and xmm0
-        mov r15, rax
-        ;mov r14, rsi
-        movaps xmm15, xmm0
-        ; print char
-        xor rcx, rcx
-        mov cl, byte ptr[rsp]
-        call putchar
-        ; restore rax
-        mov rax, r15
-        ;mov rsi, r14
-        movaps xmm0, xmm15
+    ; backup rax and xmm0 because the call to putchar will override rax and xmm0
+    mov r15, rax
+    ;mov r14, rsi
+    movaps xmm15, xmm0
+    ; print char
+    xor rcx, rcx
+    mov cl, byte ptr[rsp]
+    call putchar
+    ; restore rax
+    mov rax, r15
+    ;mov rsi, r14
+    movaps xmm0, xmm15
 
-        inc rsp
+    inc rsp
 
-        cmp rbp, rsp
-        jne             print_fractional_part
+    cmp rbp, rsp
+    jne             print_fractional_part
 
 end_part:
 
-        ; epilog - restore stack pointer
-        mov rsp, rbp
-        pop rbp
+    ; epilog - restore stack pointer
+    mov rsp, rbp
+    pop rbp
 
-        ret
+    ret
 
-    print_float64 ENDP
+print_float64 ENDP
+
+
+
+
 
 main PROC
     ; prelude - create stack frame
@@ -586,7 +931,7 @@ section .text
 
 # Samples
 
-## Add Binary Operation on Doubles
+## Add Binary Operation on several Doubles organized in an array
 
 ```
     .data
