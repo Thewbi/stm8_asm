@@ -378,13 +378,9 @@ temp real8 123456789.123456789
 ;fmtStr2 byte 'Result is: %f', 10, 0
 ;format: .ascii "Your number is: %f\n\0"
 
-minus_one dword -1
-
 .code
 
 extern putchar: proc
-
-
 
 ; SOURCE:
 ;   https://stackoverflow.com/questions/61367442/how-to-print-floating-point-numbers-in-assembly-without-c-library
@@ -817,10 +813,6 @@ end_part:
     ret
 
 print_float64 ENDP
-
-
-
-
 
 main PROC
     ; prelude - create stack frame

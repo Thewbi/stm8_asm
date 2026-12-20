@@ -1,6 +1,5 @@
 // res\C\samples\c_samples\float_2.c
 
-
 __asm {
 
     ; SOURCE:

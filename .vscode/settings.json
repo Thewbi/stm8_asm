@@ -4,5 +4,6 @@
         "tab.activeBackground": "#0a3b5c",
         "tab.activeForeground": "#ffffff",
         "tab.activeBorderTop": "#000000"
-    }
+    },
+    "C_Cpp.errorSquiggles": "disabled",
 }
