@@ -29,6 +29,9 @@ int fopen(char* filename, char* mode);
 int main() {
 
     int result = fopen("demo_file.txt", "w+");
+    if (result != 0) {
+        return 0;
+    }
 
     return result;
 }
