@@ -3,6 +3,8 @@ use std::fmt;
 use std::fmt::Display;
 use std::str::FromStr;
 
+use crate::asm_ast::asm_ast::ProgramElement::AsmAstFunctionElement;
+use crate::asm_ast::asm_ast::ProgramElement::InlineAssemblyElement;
 use crate::common::data_type;
 use crate::tacky::tacky::ValueElement;
 use crate::tacky::tacky::UnaryOperator;
@@ -10,18 +12,27 @@ use crate::tacky::tacky::BinaryOperator;
 
 use crate::common::data_type::DataType;
 
+pub enum ProgramElement {
+    AsmAstFunctionElement(AsmAstFunction),
+    InlineAssemblyElement(InlineAssembly),
+}
+
 pub struct AsmAstProgram {
     pub name: String,
-    pub functions: Vec::<AsmAstFunction>,
+    pub functions: Vec::<ProgramElement>,
 }
 
 impl AsmAstProgram {
     pub fn new() -> AsmAstProgram {
         AsmAstProgram {
             name: String::from(""),
-            functions: Vec::<AsmAstFunction>::new(),
+            functions: Vec::<ProgramElement>::new(),
         }
     }
+}
+
+pub struct InlineAssembly {
+    pub code: String,
 }
 
 #[derive(Debug)]
@@ -239,8 +250,8 @@ impl AsmAstInstruction {
         unsafe {
             // DEBUG
             //if INSTRUCTION_ID == 5 {
-            if INSTRUCTION_ID == 4 {
-                println!("[AsmAstInstruction::new()] temp!");
+            if INSTRUCTION_ID == 8 {
+                //println!("[AsmAstInstruction::new()] temp!");
             }
         }
 
@@ -286,10 +297,10 @@ impl fmt::Debug for AsmAstInstruction {
             write!(f, "  dst: {:?}\n", &self.dst).expect("Write failed!");
             write!(f, "  identifier: {}\n", &self.identifier).expect("Write failed!");
             write!(f, "  comment: {}\n", &self.comment).expect("Write failed!");
+            write!(f, "  data_type: {:?}\n", &self.data_type).expect("Write failed!");
             write!(f, "  assembly_type: {:?}\n", &self.assembly_type).expect("Write failed!");
             write!(f, "  src_data_type: {:?}\n", &self.src_data_type).expect("Write failed!");
             write!(f, "  dst_data_type: {:?}\n", &self.dst_data_type).expect("Write failed!");
-            write!(f, "  assembly_type: {:?}\n", &self.assembly_type).expect("Write failed!");
             write!(f, "  offset: {:?}\n", &self.offset).expect("Write failed!");
             write!(f, "}}\n").expect("Write failed!");
         } else {
@@ -303,6 +314,7 @@ impl fmt::Debug for AsmAstInstruction {
             write!(f, "  dst: {:?}", &self.dst).expect("Write failed!");
             write!(f, "  identifier: {}", &self.identifier).expect("Write failed!");
             write!(f, "  comment: {}", &self.comment).expect("Write failed!");
+            write!(f, "  data_type: {:?}\n", &self.data_type).expect("Write failed!");
             write!(f, "  assembly_type: {:?}", &self.assembly_type).expect("Write failed!");
             write!(f, "  src_data_type: {:?}", &self.src_data_type).expect("Write failed!");
             write!(f, "  dst_data_type: {:?}", &self.dst_data_type).expect("Write failed!");
@@ -1238,7 +1250,6 @@ impl fmt::Display for AsmAstBinaryOperator {
     }
 }
 
-//
 // This function is called to print the intermediate ASM to a file!
 // This is debug functionality to debug the intermediate AST generation!
 pub fn print_intermediate_asm_ast_program(program: &AsmAstProgram, string_buffer: &mut String, indent: usize) {
@@ -1252,7 +1263,16 @@ pub fn print_intermediate_asm_ast_program(program: &AsmAstProgram, string_buffer
 
     // print functions in program
     for i in 0..program.functions.len() {
-        print_asm_ast_function(&program.functions[i], string_buffer, indent + 1);
+        //print_asm_ast_function(&program.functions[i], string_buffer, indent + 1);
+        let instr = &program.functions[i];
+        match instr {
+            AsmAstFunctionElement(function) => {
+                print_asm_ast_function(&function, string_buffer, indent + 1);
+            }
+            InlineAssemblyElement(code) => {
+                todo!();
+            }
+        }
     }
 }
 

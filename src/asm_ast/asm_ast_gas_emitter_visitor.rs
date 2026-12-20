@@ -1,3 +1,5 @@
+use crate::asm_ast::asm_ast::ProgramElement::AsmAstFunctionElement;
+use crate::asm_ast::asm_ast::ProgramElement::InlineAssemblyElement;
 use crate::tacky::tacky::Program;
 use crate::tacky::tacky::TopLevel;
 use crate::tacky::tacky::TopLevelType;
@@ -48,7 +50,16 @@ impl AsmAstGASEmitterVisitor {
 
         // self.visit_asm_ast_function(&asm_ast_program.function);
         for i in 0..asm_ast_program.functions.len() {
-            self.visit_asm_ast_function(&mut asm_ast_program.functions[i]);
+            //self.visit_asm_ast_function(&mut asm_ast_program.functions[i]);
+            let instr = &mut asm_ast_program.functions[i];
+            match instr {
+                AsmAstFunctionElement(function) => {
+                    self.visit_asm_ast_function(function);
+                }
+                InlineAssemblyElement(code) => {
+                    todo!();
+                }
+            }
         }
     }
 

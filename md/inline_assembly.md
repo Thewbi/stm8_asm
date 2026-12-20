@@ -7,25 +7,30 @@ is processed by the assembler along with the rest of the generated assembly.
 
 ## Lexer
 
-The lexer is extended to accept two new token called ```INLINE_ASM_A``` which is ```__asm__``` and ```INLINE_ASM_B``` which is ```__asm```.
+The lexer is extended to accept two new token called
+
+* ```INLINE_ASM_A``` which is ```__asm__``` and
+* ```INLINE_ASM_B``` which is ```__asm```.
+
+The grammar remains unchanged. You will not find the token ```INLINE_ASM_A``` or ```INLINE_ASM_B``` used in any grammar rule.
 
 Both token are supposed to affect the parser and make the parser process inline assembly wrapped in squiggly brackets following both token.
 
 ``` c_lexer.rs
 // GCC
-    // __asm__(
-    //    "movl %edx, %eax\n\t"
-    //    "addl $2, %eax\n\t"
-    // );
+// __asm__(
+//    "movl %edx, %eax\n\t"
+//    "addl $2, %eax\n\t"
+// );
 
-    // MSVC
-    // __asm {
-    //    mov eax, edx
-    //    add eax, 2
-    // }
+// MSVC
+// __asm {
+//    mov eax, edx
+//    add eax, 2
+// }
 
-    add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, "__asm__", "INLINE_ASM_A", 132);
-    add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, "__asm", "INLINE_ASM_B", 133);
+add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, "__asm__", "INLINE_ASM_A", 132);
+add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet, "__asm", "INLINE_ASM_B", 133);
 ```
 
 ## Parser
@@ -50,7 +55,7 @@ It will stay in ```ParserMode::InlineAssembly``` until it sees a terminal token 
 
 ### Building InlineAssembly AST Nodes
 
-For every block of inline assembly (which currently is only allowed to occur inside function bodies), the parser will create a AST Node of type inline assembly. The assembly code is stored inside the inline assembly AST node.
+For every block of inline assembly (which currently is only allowed to occur inside function bodies), the parser will create an AST Node of type inline assembly. The assembly code is stored inside the inline assembly AST node.
 
 An inline assembly AST node is created inside ```pub fn Parser::consume()``` after entering ```ParserMode::InlineAssembly```.
 

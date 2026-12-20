@@ -5,9 +5,12 @@ use std::rc::Rc;
 
 use crate::asm_ast::asm_ast::AsmAstOperandType::Reg;
 use crate::asm_ast::asm_ast::AsmAstAssemblyType;
+use crate::asm_ast::asm_ast::ProgramElement::AsmAstFunctionElement;
+use crate::asm_ast::asm_ast::ProgramElement::InlineAssemblyElement;
 use crate::asm_ast::asm_ast::retrieve_base_register;
 use crate::asm_ast::tacky_to_intermediate_asm_conversion_visitor::REGISTER_COUNT;
 use crate::common::data_type::DataType;
+use crate::common::data_type::DataType::DataTypeUnknown;
 use crate::common::symbol_table::SymbolTable;
 use crate::common::symbol_table::SymbolTableEntry;
 use crate::tacky::tacky::ValueElement;
@@ -201,7 +204,7 @@ impl AsmAstFixupVisitor {
                                 let data_type_size = data_type.get_size(&ts) as i32;
 
                                 // DEBUG
-                                if !self.debug {
+                                if self.debug {
                                     println!("[AsmFixupVisitor] variable-pseudo_name: '{}', data_type: {}, data_type_size: {}",
                                         pseudo_name, data_type, data_type_size);
                                 }
@@ -449,7 +452,8 @@ impl AsmAstFixupVisitor {
             mov_1.instruction_type = AsmAstInstructionType::Mov;
             mov_1.src = new_asm_ast_instruction.src.clone();
             mov_1.dst = AsmAstOperand {
-                operand_type: AsmAstOperandType::Reg(intermediate_register.clone()) };
+                operand_type: AsmAstOperandType::Reg(intermediate_register.clone())
+            };
             // insert instruction into the output
             new_body.push(Box::new(mov_1));
 
@@ -515,7 +519,8 @@ impl AsmAstFixupVisitor {
             mov_1.instruction_type = AsmAstInstructionType::Mov;
             mov_1.src = new_asm_ast_instruction.src_2.clone();
             mov_1.dst = AsmAstOperand {
-                operand_type: AsmAstOperandType::Reg(intermediate_register.clone()) };
+                operand_type: AsmAstOperandType::Reg(intermediate_register.clone())
+            };
             // insert instruction into the output
             new_body.push(Box::new(mov_1));
 
@@ -555,14 +560,23 @@ impl AsmAstFixupVisitor {
         }
 
         for i in 0..asm_ast_program.functions.len() {
-
-            // DEBUG
-            if self.debug {
-                let instr = &asm_ast_program.functions[i];
-                println!("instr: {:?}", instr);
+            let instr = &mut asm_ast_program.functions[i];
+            match instr {
+                AsmAstFunctionElement(function) => {
+                    self.visit_asm_ast_function(function);
+                }
+                InlineAssemblyElement(code) => {
+                    todo!();
+                }
             }
 
-            self.visit_asm_ast_function(&mut asm_ast_program.functions[i]);
+            //// DEBUG
+            //if self.debug {
+            //    let instr = &asm_ast_program.functions[i];
+            //    println!("instr: {:?}", instr);
+            //}
+
+            //self.visit_asm_ast_function(&mut asm_ast_program.functions[i]);
         }
     }
 
@@ -649,7 +663,7 @@ impl AsmAstFixupVisitor {
         }
 
         // DEBUG - output the stack frame layout
-        if !self.debug {
+        if self.debug {
             println!("[ASM AST FIXUP Visitor] stack_offset_map for function: '{}' --------------", &asm_ast_function.name);
             let mut index = 0;
             for (key, value) in self.stack_offset_map.clone().into_iter() {
@@ -729,7 +743,7 @@ impl AsmAstFixupVisitor {
                 // DEBUG
                 //if asm_ast_instruction.id == 5 {
                 if asm_ast_instruction.id == 4 {
-                    println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
+                    //println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
                 }
 
                 // replace pseudo operand by relative address on stack
@@ -761,7 +775,7 @@ impl AsmAstFixupVisitor {
                                 // DEBUG
                                 //if xor_asm_ast_instruction.id == 5 {
                                 if xor_asm_ast_instruction.id == 4 {
-                                    println!("test: {:?}", asm_ast_instruction);
+                                    //println!("[AsmAstFixupVisitor] test: {:?}", asm_ast_instruction);
                                 }
 
                                 let mut insert_clear_register: bool = true;
@@ -806,19 +820,33 @@ impl AsmAstFixupVisitor {
                     // if the operands won't assemble/compile, change them!
                     if fix {
 
-                        println!("instr: {:?}", asm_ast_instruction);
+                        // DEBUG
+                        if self.debug {
+                            println!("[asm_ast_fixup_visitor] instr: {:?}", asm_ast_instruction);
+                        }
+
+                        // ASSERT: needs a type
+                        assert_ne!(asm_ast_instruction.data_type, DataTypeUnknown);
+
+                        let data_type =
+                            AsmAstAssemblyType::from_data_type(
+                                &asm_ast_instruction.data_type, &self.type_system.borrow_mut());
+
+                        // println!("data_type: {:?}", data_type);
 
                         let mut mov_1 = asm_ast_instruction.clone();
                         mov_1.id = 999;
                         mov_1.instruction_type = AsmAstInstructionType::Mov;
                         mov_1.comment.push_str(" ; Added by FixupVistor - clone 1");
                         mov_1.data_type = asm_ast_instruction.data_type.clone();
-                        mov_1.assembly_type = AsmAstAssemblyType::from_data_type(&asm_ast_instruction.data_type, &self.type_system.borrow_mut());
+                        mov_1.assembly_type = data_type;
                         mov_1.src_data_type = asm_ast_instruction.src_data_type.clone();
                         mov_1.dst_data_type = asm_ast_instruction.dst_data_type.clone();
 
                         // DEBUG
-                        println!("[asm_ast_fixup_visitor] data_type: {:?}", asm_ast_instruction.data_type);
+                        if self.debug {
+                            println!("[asm_ast_fixup_visitor] data_type: {:?}", asm_ast_instruction.data_type);
+                        }
 
                         match asm_ast_instruction.data_type {
                             DataType::DataTypeFloat | DataType::DataTypeDouble => {
@@ -911,6 +939,7 @@ impl AsmAstFixupVisitor {
                     let mut mov_asm_ast_instruction: AsmAstInstruction = AsmAstInstruction::new();
                     // println!("test: {}", mov_asm_ast_instruction.id);
                     mov_asm_ast_instruction.instruction_type = AsmAstInstructionType::Mov;
+                    mov_asm_ast_instruction.data_type = dst_dt.clone();
                     mov_asm_ast_instruction.assembly_type = AsmAstAssemblyType::from_data_type(&dst_dt, &self.type_system.borrow_mut());
                     mov_asm_ast_instruction.comment = String::from(format!("69420 MOVSX mov id = {}", mov_asm_ast_instruction.id).as_str());
                     mov_asm_ast_instruction.src = asm_ast_operand.clone();

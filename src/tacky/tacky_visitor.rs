@@ -1303,11 +1303,11 @@ impl TackyVisitor {
     {
         let mut is_declaration_only: bool = false;
 
-        //
         // LHS - body of function delaration
         //
         // The LHS node is optional. If it is missing, this FunctionDeclaration
         // is a prototype and the TACKY visitor should not export any TACKY instruction
+        //
         if let Some(lhs_ast_node_id) = ast_node.lhs {
             // keep processing
             is_declaration_only = false;
@@ -1483,7 +1483,7 @@ impl TackyVisitor {
 
                         // DEBUG
                         if self.debug {
-                            println!("test: {:?}", statement.node_type);
+                            println!("[TackyVisitor] test: {:?}", statement.node_type);
                         }
 
                         if statement.node_type != AstNodeType::Return {
@@ -4143,15 +4143,29 @@ impl TackyVisitor {
 
                 let value_element = ValueElement::Constant(ast_node.string_val.clone());
 
-                let mut label_instruction: Instruction = Instruction::new();
-                label_instruction.instruction_type = InstructionType::InlineAssembly;
-                label_instruction.src = value_element;
-                //label_instruction.label = continue_label_name.clone();
-                // append instruction to latest top-level element of the program
-                let last = self.program.top_level.len() - 1;
-                self.program.top_level[last].body.push(Box::new(label_instruction));
+                let mut inline_assembly_instruction: Instruction = Instruction::new();
+                inline_assembly_instruction.instruction_type = InstructionType::InlineAssembly;
+                inline_assembly_instruction.src = value_element;
 
-                //return ( ValueElement::Variable(variable_identifier), DataType::DataTypeUnknown );
+                // append instruction to latest top-level element of the program
+                if self.program.top_level.len() > 0 {
+
+                    // inline assembly which has been inserted inside a function
+                    let last = self.program.top_level.len() - 1;
+                    self.program.top_level[last].body.push(Box::new(inline_assembly_instruction));
+
+                } else {
+
+                    // TACKY top level unit (StaticVariable, StaticConstant or Function)
+                    let mut top_level_inline_assembly: TopLevel = TopLevel::new();
+                    //top_level_inline_assembly.name = String::from(function_name.clone());
+                    top_level_inline_assembly.top_level_type = TopLevelType::InlineAssembly;
+                    top_level_inline_assembly.global = true;
+                    top_level_inline_assembly.body.push(Box::new(inline_assembly_instruction));
+
+                    // inline assembly which is inserted in top-level scope
+                    self.program.top_level.push(Box::new(top_level_inline_assembly));
+                }
 
                 let result = ValueElement::Variable(dst_name.clone());
                 return ( result, DataType::DataTypeUnknown );

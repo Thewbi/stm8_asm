@@ -438,11 +438,12 @@ impl Parser<String> {
                     node_map.insert(self.inline_assembly_ast_node.id, self.inline_assembly_ast_node.clone());
 
                     // because of Rule 187
-                    // // compound_statement -> OPENING_CURLY_BRACKET declaration_or_statement_list CLOSING_CURLY_BRACKET
+                    // compound_statement -> OPENING_CURLY_BRACKET declaration_or_statement_list CLOSING_CURLY_BRACKET
                     // the variable self.child_counter needs to be incremented or otherwise the
                     // inline_assembly node will not be copied into the function declaration body
-                    //self.child_counter = self.child_counter + 1;
-                    self.increment_child_counter();
+                    if function_found {
+                        self.increment_child_counter();
+                    }
 
                     //
                     // insert AST node
@@ -611,8 +612,6 @@ impl Parser<String> {
                                 }
 
                                 // PUSH new state id
-                                // let pse = ParseStackElement::<String>::StateId(*next_state_id);
-
                                 let t3 = ParseStackElementType::<String>::StateId(*next_state_id);
                                 let e3 = ParseStackElement {
                                     element_type: t3,
@@ -9926,6 +9925,11 @@ impl Parser<String> {
                                             //
 
                                             if self.construct_ast {
+
+                                                // DEBUG
+                                                if debug {
+                                                    self.print_ast_stack(node_map);
+                                                }
 
                                                 let mut function_definition_ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
                                                 function_definition_ast_node.node_type = AstNodeType::FunctionDeclaration;

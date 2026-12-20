@@ -131,6 +131,7 @@ pub enum TopLevelType {
     Function,
     StaticVariable,
     StaticConstant,
+    InlineAssembly
 }
 
 // TODO: REMOVE because it is used with the unsafe keyword
@@ -400,6 +401,11 @@ pub fn print_tacky_top_level(top_level: &TopLevel, string_buffer: &mut String, i
         TopLevelType::StaticConstant => {
             string_buffer.push_str(&indent_string);
             string_buffer.push_str(format!("StaticConstant(\"{}\", {}, {})\n", top_level.name, top_level.type_id, top_level.init).as_str());
+        }
+
+        TopLevelType::InlineAssembly => {
+            string_buffer.push_str(&indent_string);
+            string_buffer.push_str(format!("InlineAssembly(\"{}\")\n", "test").as_str());
         }
     }
 }

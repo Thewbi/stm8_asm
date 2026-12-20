@@ -7,7 +7,6 @@ use crate::RuleElement;
 pub fn produce_grammar_c_full_if_else_4(grammar_rules: &mut Vec::<Rule<String>>)
     -> (Rule<String>, crate::RuleElement<String>)
 {
-
     // https://cyberzhg.github.io/toolbox/lr0
     // https://cyberzhg.github.io/parsing-toys/tools/cfg_lalr1.html (Do not add augmented start rule!)
     // https://jsmachines.sourceforge.net/machines/lalr1.html (Add augmented start rule!)

@@ -748,8 +748,8 @@ fn main() {
         println!("x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x");
     }
 
-    //
     // Process some input for the preprocessor
+    //
     //
 
     let mut input_tuple = (String::new(), String::new());
@@ -869,8 +869,8 @@ fn main() {
         println!("*********************************************************************************");
     }
 
-    //
     // Process some input for the compiler
+    //
     //
 
     // ( str, filename )
@@ -888,8 +888,8 @@ fn main() {
         println!("Filename:\n{}", input_tuple.1); // filename
     }
 
-    //
     // Driving the parser against input
+    //
     //
 
     if debug {
@@ -1023,9 +1023,9 @@ fn main() {
         line_number,
     );
 
-    //
     // print the parse tree to a dot file for online debugging
     // (https://dreampuf.github.io/GraphvizOnline)
+    //
     //
 
     // let output_parse_tree_as_dot_to_console: bool = true;
@@ -1040,15 +1040,15 @@ fn main() {
         println!("");
     }
 
-    //
     // Lexing and parsing is done.
     // Parse tree is created.
     // Abstract syntax tree is created.
     // Enum options are inserted into the symbol table as constant integers
     //
-
     //
+
     // DEBUG output symbol table after parsing
+    //
     //
 
     // DEBUG
@@ -1059,8 +1059,8 @@ fn main() {
         println!("\n\n");
     }
 
-    //
     // DEBUG output parse tree
+    //
     //
 
     let output_parse_tree_as_dot_to_file: bool = true;
@@ -1087,8 +1087,8 @@ fn main() {
     // ASSERT: ast_stack needs to be empty. All nodes are processed
     // assert_eq!(parser.ast_stack.len(), 0);
 
-    //
     // Finalize AST
+    //
     //
 
     if parser.construct_ast {
@@ -1720,10 +1720,10 @@ fn main() {
                     // let file = File::create("C:\\Users\\U5353\\source\\repos\\x64_test\\main.asm").expect("Create file failed!");
 
                     // use this line for testing with test_driver.bat
-                    //let file = File::create(BASE_PATH.to_owned() + "main.asm").expect("Create file failed!");
+                    let file = File::create(BASE_PATH.to_owned() + "main.asm").expect("Create file failed!");
 
                     // write into the MSVC solution folder (For test_driver.bat use line above)
-                    let file = File::create("C:\\Users\\lapto\\source\\repos\\asm_test\\asm_test\\main.asm").expect("Create file failed!");
+                    //let file = File::create("C:\\Users\\lapto\\source\\repos\\asm_test\\asm_test\\main.asm").expect("Create file failed!");
 
                     // 2. Wrap the file in a BufWriter
                     let mut writer = BufWriter::new(file);

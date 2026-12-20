@@ -18,7 +18,7 @@ use crate::tacky::tacky::UnaryOperator;
 use crate::tacky::tacky::BinaryOperator;
 
 use crate::AsmAstProgram;
-use crate::asm_ast::asm_ast::AsmAstFunction;
+use crate::asm_ast::asm_ast::{AsmAstFunction, InlineAssembly, ProgramElement};
 use crate::asm_ast::asm_ast::AsmAstInstruction;
 use crate::asm_ast::asm_ast::AsmAstInstructionType;
 use crate::asm_ast::asm_ast::AsmAstReg;
@@ -314,6 +314,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         //
         let mut mov: AsmAstInstruction = AsmAstInstruction::new();
         mov.instruction_type = AsmAstInstructionType::Mov;
+        mov.data_type = intermediate_data_type.clone();
         mov.assembly_type = AsmAstAssemblyType::from_data_type(&intermediate_data_type, &self.type_system.borrow_mut());
         // mov.comment = String::from("    ; RightShift 1");
         match &tacky_instruction.src_2 {
@@ -339,6 +340,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         let mut binary: AsmAstInstruction = AsmAstInstruction::new();
         binary.instruction_type = AsmAstInstructionType::Binary;
+        binary.data_type = intermediate_data_type.clone();
         binary.assembly_type = AsmAstAssemblyType::from_data_type(&intermediate_data_type, &self.type_system.borrow_mut());
         // binary.comment = String::from("    ; RightShift 2");
         match &tacky_instruction.binary_operator {
@@ -391,6 +393,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         //
         let mut mov: AsmAstInstruction = AsmAstInstruction::new();
         mov.instruction_type = AsmAstInstructionType::Mov;
+        mov.data_type = intermediate_data_type.clone();
         mov.assembly_type = AsmAstAssemblyType::from_data_type(&intermediate_data_type, &self.type_system.borrow_mut());
         // mov.comment = String::from("    ; RightShift 3");
         mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(temp_var_name.clone()) };
@@ -437,6 +440,50 @@ impl TackyToIntermediateAsmConversionVisitor {
 
                 TopLevelType::StaticConstant => {
                     todo!("TopLevelType::StaticConstant");
+                }
+
+                TopLevelType::InlineAssembly => {
+                    //todo!("TopLevelType::InlineAssembly");
+
+                    //let mut int_asm: AsmAstInstruction = AsmAstInstruction::new();
+
+                    let inl_assembly = temp_top_level_item.body.get(0).unwrap();
+
+                    let code_param: String;
+
+                    match &inl_assembly.src {
+                        ValueElement::Constant(string_val) => {
+                            // int_asm.src = AsmAstOperand { operand_type: AsmAstOperandType::ImmString(string_val.clone()) };
+                            code_param = string_val.clone();
+                        }
+                        _ => {
+                            todo!();
+                        }
+                    }
+
+                    //int_asm.instruction_type = AsmAstInstructionType::InlineAssembly;
+                    //int_asm.comment = String::from(format!("    ; inline assembly").to_string());
+                    ////int_asm.src = AsmAstOperand{ operand_type: AsmAstOperandType::Reg(REGISTER_ORDER[i].clone()) };
+                    ////int_asm.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(param.name.clone()) };
+                    //int_asm.data_type = DataType::DataTypeUnknown;
+                    //int_asm.assembly_type = AsmAstAssemblyType::Unknown;
+
+                    // insert the generated local variable into the symbol table otherwise
+                    // the asm_ast_fixup_visitor cannot retrieve it from the symbol table when
+                    // it processes the Pseudo ASM line generated above which copies the parameter
+                    // from the register into a local variable
+
+                    //assert_ne!(int_asm.data_type, DataType::DataTypeUnknown);
+
+                    //temp_top_level_item.body.push(Box::new(int_asm));
+
+                    let inline_assembly = InlineAssembly {
+                        code: code_param
+                    };
+
+                    let prog_el: ProgramElement = ProgramElement::InlineAssemblyElement(inline_assembly);
+
+                    self.asm_ast_program.functions.push(prog_el);
                 }
             }
         }
@@ -627,11 +674,6 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             // update the variable in the symbol table
             self.symbol_table.borrow_mut().insert(param.name.clone(), symbol_table_entry);
-
-
-
-
-            // panic!();
         }
 
         // BODY
@@ -830,8 +872,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         // visit_tacky_fun_call_system_v_abi()
         //
 
+        let prog_el: ProgramElement = ProgramElement::AsmAstFunctionElement(asm_ast_function);
+
         // add the created function into the functions vector of the program
-        self.asm_ast_program.functions.push(asm_ast_function);
+        self.asm_ast_program.functions.push(prog_el);
     }
 
     pub fn visit_tacky_subscript_src(&mut self,
@@ -1039,6 +1083,7 @@ impl TackyToIntermediateAsmConversionVisitor {
             // step 2 apply the element offset multiplied by element size to the base address
             let mut mov_1_2: AsmAstInstruction = AsmAstInstruction::new();
             mov_1_2.instruction_type = AsmAstInstructionType::Mov;
+            mov_1_2.data_type = element_data_type.clone();
             mov_1_2.assembly_type = AsmAstAssemblyType::from_data_type(&element_data_type, &self.type_system.borrow_mut());
             mov_1_2.comment = String::from(format!("    ; [visit_tacky_subscript_src() - Subscript 2] mov_1_2 dereference pointer").to_string());
             mov_1_2.src = AsmAstOperand {
@@ -1074,6 +1119,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             let mut mov_1: AsmAstInstruction = AsmAstInstruction::new();
             mov_1.instruction_type = AsmAstInstructionType::Mov;
+            mov_1.data_type = element_data_type.clone();
             mov_1.assembly_type = AsmAstAssemblyType::from_data_type(&element_data_type, &self.type_system.borrow_mut());
             mov_1.comment = String::from(format!("    ; [visit_tacky_subscript_src() - Subscript 2] for subscript (applying an index to an array)").to_string());
             match &tacky_instruction_subscript.src {
@@ -2074,6 +2120,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         assert_ne!(tacky_node_copy_to_offset.data_type, DataType::DataTypeUnknown);
 
+        mov.data_type = tacky_node_copy_to_offset.data_type.clone();
         mov.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_node_copy_to_offset.data_type, &self.type_system.borrow_mut());
 
         assert_ne!(mov.assembly_type, AsmAstAssemblyType::Unknown);
@@ -3187,6 +3234,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                 println!("[TI2ASM] formal_param_data_type: {:?}", formal_param_data_type);
             }
 
+            move_push.data_type = formal_param_data_type.clone();
             move_push.assembly_type = AsmAstAssemblyType::from_data_type(&formal_param_data_type, &self.type_system.borrow_mut());
 
             asm_ast_function.body.push(Box::new(move_push));
@@ -3466,6 +3514,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         let mut mov: AsmAstInstruction = AsmAstInstruction::new();
         mov.instruction_type = AsmAstInstructionType::Mov;
         mov.comment = tacky_node_copy.comment.clone();
+        mov.data_type = tacky_node_copy.data_type.clone();
         mov.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_node_copy.data_type, &self.type_system.borrow_mut());
 
         let mut dest_data_type: DataType = DataType::DataTypeUnknown;
@@ -3913,6 +3962,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
                 let mut mov: AsmAstInstruction = AsmAstInstruction::new();
                 mov.instruction_type = AsmAstInstructionType::Mov;
+                mov.data_type = DataType::DataTypeLong;
                 mov.assembly_type = AsmAstAssemblyType::Doubleword;
                 match &tacky_node_unary.src {
                     ValueElement::Constant(constant_value) => {
@@ -3947,6 +3997,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
                 let mut unary: AsmAstInstruction = AsmAstInstruction::new();
                 unary.instruction_type = AsmAstInstructionType::Unary;
+                unary.data_type = DataType::DataTypeLong;
                 unary.assembly_type = AsmAstAssemblyType::Doubleword;
                 match &tacky_node_unary.unary_operator {
                     UnaryOperator::Not | UnaryOperator::Complement => {

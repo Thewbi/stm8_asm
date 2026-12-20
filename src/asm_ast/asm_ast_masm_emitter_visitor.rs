@@ -4,6 +4,8 @@ use std::rc::Rc;
 
 use crate::asm_ast::asm_ast::AsmAstReg::EAX;
 use crate::asm_ast::asm_ast::AsmAstAssemblyType;
+use crate::asm_ast::asm_ast::ProgramElement::AsmAstFunctionElement;
+use crate::asm_ast::asm_ast::ProgramElement::InlineAssemblyElement;
 use crate::common::data_type::DataType;
 use crate::common::data_type::DataType::DataTypeInt;
 use crate::common::string_handling::rem_first_and_last;
@@ -497,7 +499,7 @@ impl AsmAstMasmEmitterVisitor {
                 // HINT: registers defined in asm_ast.rs
 
                 // DEBUG
-                if !self.print_to_console {
+                if self.print_to_console {
                     println!("[AsmAstASEmitterVisitor::emit_asm_ast_operand] Reg:{}", asm_ast_reg_val);
                 }
 
@@ -908,7 +910,16 @@ impl AsmAstMasmEmitterVisitor {
             // println!("");
             self.string_buffer.push_str("\n");
 
-            self.visit_asm_ast_function(&mut asm_ast_program.functions[i]);
+            //self.visit_asm_ast_function(&mut asm_ast_program.functions[i]);
+            let instr = &mut asm_ast_program.functions[i];
+            match instr {
+                AsmAstFunctionElement(function) => {
+                    self.visit_asm_ast_function(function);
+                }
+                InlineAssemblyElement(code) => {
+                    todo!();
+                }
+            }
         }
 
         // //
@@ -1056,7 +1067,7 @@ impl AsmAstMasmEmitterVisitor {
             AsmAstInstructionType::Mov => {
 
                 // DEBUG - output the asm_ast_instruction
-                if !self.debug {
+                if self.debug {
                     println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()]");
                     println!("---------------------------------------..................................");
                     println!("asm_ast_instruction: {:?}", asm_ast_instruction);
@@ -1064,7 +1075,7 @@ impl AsmAstMasmEmitterVisitor {
 
                 // DEBUG - output asm_ast_instruction given fixed id
                 if asm_ast_instruction.id == 2 {
-                    println!("[ASM_AST_EMITTER_VISITOR] test");
+                    //println!("[ASM_AST_EMITTER_VISITOR] test");
                 }
 
                 // ASSERT - need data types for generating instructions
@@ -1076,7 +1087,6 @@ impl AsmAstMasmEmitterVisitor {
 
                 //match ( &asm_ast_instruction.src_data_type, &asm_ast_instruction.dst_data_type ) {
                 match &asm_ast_instruction.assembly_type {
-
                     AsmAstAssemblyType::Float => {
                         // self.string_buffer.push_str("    movss ");
                         self.string_buffer.push_str("    mov ");
