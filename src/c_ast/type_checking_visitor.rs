@@ -925,13 +925,13 @@ impl TypeCheckingVisitor {
 
         // DEBUG
         if self.debug {
-            println!("{:?}", ast_node);
+            println!("[TCV] {:?}", ast_node);
         }
 
         // first check if the symbol exists in the symbol table
         if !self.symbol_table.borrow_mut().contains(&ast_node.string_val) {
-            println!("{:?}", ast_node);
-            panic!("Variable '{}' not contained inside the symbol table!", &ast_node.string_val);
+            println!("[TCV] {:?}", ast_node);
+            panic!("[TCV] Variable '{}' not contained inside the symbol table!", &ast_node.string_val);
         }
 
         // retrieve the symbol entry for the symbol

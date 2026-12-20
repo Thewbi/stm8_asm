@@ -566,7 +566,7 @@ impl AsmAstFixupVisitor {
                     self.visit_asm_ast_function(function);
                 }
                 InlineAssemblyElement(code) => {
-                    todo!();
+                    // nothing
                 }
             }
 
@@ -1333,34 +1333,3 @@ impl AsmAstFixupVisitor {
         }
     }
 }
-
-// // debug, prevent zero local variables!
-                // match asm_ast_instruction.src.operand_type {
-                //     AsmAstOperandType::Imm(value) => {
-                //         assert_ne!(value, 0)
-                //     }
-                //     _ => {
-                //         panic!();
-                //     }
-                // }
-
-
-// if self.replace_pseudo {
-                //     self.untangle_mem_mem_src(&mut asm_ast_instruction, new_body,
-                //         AsmAstReg::R10);
-                // } else {
-                //     new_body.push(Box::new(asm_ast_instruction));
-                // }
-
-                //let variable_name = asm_ast_instruction.identifier;
-                //if self.stack_offset_map.contains_key(&variable_name) {
-                //} else {
-                //}
-
-                // // DEBUG
-                // if pseudo_name == "x" {
-                //     panic!();
-                // }
-                // if pseudo_name == "y" {
-                //     panic!();
-                // }

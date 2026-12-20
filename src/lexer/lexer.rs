@@ -80,8 +80,7 @@ impl<'a> Lexer<'a> {
         string_data_param: String,
         dfa_param: &'a EpsilonNfa::<State, RegexBuildingBlock>,
         lexer_debug_param: bool,
-        lexer_token_debug_param: bool)
-    -> Self
+        lexer_token_debug_param: bool) -> Self
     {
         // // DEBUG
         // println!("{}", string_data_param);
@@ -180,8 +179,8 @@ impl<'a> Lexer<'a> {
                 println!("[LEXER] From State: '{}', To State: '{}'", self.current_state_id, next_state_id);
             }
 
-            //
             // Next, check where the DFA has transitioned to
+            //
             //
 
             if self.dfa.is_trap_state(next_state_id) {
@@ -256,7 +255,8 @@ impl<'a> Lexer<'a> {
                         // each other. So even token of type whitespace (see above)
                         // are passed to the lexer
                         if parser.parser_mode == ParserMode::InlineAssembly {
-                            // pass token to the parser
+
+                            // pass NEWLINE_TOKEN, TAB and WHITESPACE token to the parser
                             parser.provide_input(
                                 rule_map,
                                 step,
@@ -403,8 +403,8 @@ impl<'a> Lexer<'a> {
 
             } else if self.dfa.is_end_state(next_state_id) {
 
-                //
                 // if the state is normal or an end state, just consume the character
+                //
                 //
 
                 self.token_string_buffer.push(current_character);

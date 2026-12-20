@@ -1267,10 +1267,10 @@ pub fn print_intermediate_asm_ast_program(program: &AsmAstProgram, string_buffer
         let instr = &program.functions[i];
         match instr {
             AsmAstFunctionElement(function) => {
-                print_asm_ast_function(&function, string_buffer, indent + 1);
+                print_asm_ast_function(function, string_buffer, indent + 1);
             }
-            InlineAssemblyElement(code) => {
-                todo!();
+            InlineAssemblyElement(inline_assembly) => {
+                print_asm_ast_inline_assembly(inline_assembly, string_buffer, indent + 1);
             }
         }
     }
@@ -1290,6 +1290,17 @@ pub fn print_asm_ast_function(function: &AsmAstFunction, string_buffer: &mut Str
     for i in 0..function.body.len() {
         print_asm_ast_instruction(&function.body[i], string_buffer, indent + 1);
     }
+}
+
+pub fn print_asm_ast_inline_assembly(inline_assembly: &InlineAssembly, string_buffer: &mut String, indent: usize) {
+
+    // indent
+    let indent_string = std::iter::repeat(" ").take(indent * 2).collect::<String>();
+    string_buffer.push_str(&indent_string);
+
+    // add inline assembly code
+    string_buffer.push_str("\n\n\n\n");
+    string_buffer.push_str(format!("Inline_Assembly(\"{}\")", inline_assembly.code).as_str());
 }
 
 /// The purpose of print_asm_ast_instruction() is it to print intermediate

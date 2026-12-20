@@ -182,6 +182,7 @@ pub struct Parser<T> {
     // Currently the lexer always needs a parser to function.
     // To keep the parser from processing during testing, this flag diables the parser.
     pub disabled: bool,
+    inline_assembly_list: Vec::<usize>,
 }
 
 // this mod has been created to split the parser into several files
@@ -288,6 +289,8 @@ impl Parser<String> {
 
             // DEBUG
             disabled: false,
+
+            inline_assembly_list: Vec::<usize>::new(),
         };
 
         let t1 = ParseStackElementType::<String>::StateId(0);
@@ -404,6 +407,7 @@ impl Parser<String> {
                     // DEBUG
                     // self.print_ast_stack(node_map);
 
+                    /**/
                     // check if the inline assembly node is part of a function declaration
                     // If so, the amount of instructions in the function declaration
                     // needs to be incremented
@@ -434,8 +438,12 @@ impl Parser<String> {
                     self.inline_assembly_ast_node.line = line;
 
                     self.ast_stack.push(self.inline_assembly_ast_node.id);
-
                     node_map.insert(self.inline_assembly_ast_node.id, self.inline_assembly_ast_node.clone());
+
+                    // DEBUG
+                    if debug {
+                        self.print_ast_stack(node_map);
+                    }
 
                     // because of Rule 187
                     // compound_statement -> OPENING_CURLY_BRACKET declaration_or_statement_list CLOSING_CURLY_BRACKET
@@ -445,10 +453,19 @@ impl Parser<String> {
                         self.increment_child_counter();
                     }
 
-                    //
-                    // insert AST node
-                    //
 
+/*
+                    // Inline Assembly AST node
+                    self.inline_assembly_ast_node = AstNode::new(self.get_new_ast_node_id());
+                    self.inline_assembly_ast_node.node_type = AstNodeType::InlineAssembly;
+                    self.inline_assembly_ast_node.file = file.clone();
+                    self.inline_assembly_ast_node.line = line;
+
+                    // self.ast_stack.push(self.inline_assembly_ast_node.id);
+                    node_map.insert(self.inline_assembly_ast_node.id, self.inline_assembly_ast_node.clone());
+
+                    self.inline_assembly_list.push(self.inline_assembly_ast_node.id);
+*/
                     // do not forward the token to the parser code
                     return true;
                 }
@@ -504,9 +521,7 @@ impl Parser<String> {
 
             ParserMode::InlineAssembly => {
 
-
                 // println!("token: {:?}, terminal_value: '{}'", token, terminal_value);
-
 
                 //
                 // Consume Inline Assembly code
@@ -4368,6 +4383,12 @@ impl Parser<String> {
 
                                                 if self.construct_ast {
 
+                                                    // DEBUG
+                                                    if debug {
+                                                        println!("[Parser]: ");
+                                                        self.print_ast_stack(node_map);
+                                                    }
+
                                                     //
                                                     // Can be a variable or function.
                                                     //
@@ -4381,9 +4402,30 @@ impl Parser<String> {
                                                     // 2nd pop: data type of function return or variable
                                                     // 3rd pop: initializer SingleInit or CompoundInit
 
+                                                    let mut inline_assembly_ast_node_ids = Vec::<usize>::new();
+                                                    let mut inline_assembly_ast_node_found: bool = false;
+
+                                                    loop {
+
+                                                        let node_id = self.ast_stack_peek();
+
+                                                        let node = node_map.get(&node_id).unwrap();
+                                                        if node.node_type == AstNodeType::InlineAssembly {
+                                                            let inline_assembly_ast_node_id = self.ast_stack_pop().unwrap();
+                                                            inline_assembly_ast_node_ids.push(inline_assembly_ast_node_id);
+                                                            inline_assembly_ast_node_found = true;
+                                                        } else {
+                                                            break;
+                                                        }
+
+                                                    }
+
+                                                    // DEBUG
+                                                    // self.print_ast_stack(node_map);
+
                                                     let declarator_ast_node_id = self.ast_stack_pop().unwrap(); // name/identifier and optional initialization value
                                                     let declarator_ast_node = node_map.get(&declarator_ast_node_id).unwrap();
-                                                    // println!("declarator_ast_node:\n{:?}", declarator_ast_node);
+                                                    //println!("declarator_ast_node:\n{:?}", declarator_ast_node);
 
                                                     let data_type_ast_node_id = self.ast_stack_pop().unwrap(); // (return value) data type
                                                     let data_type_ast_node = node_map.get(&data_type_ast_node_id).unwrap();
@@ -4436,6 +4478,12 @@ impl Parser<String> {
                                                             if debug {
                                                                 println!("[Parser]: {:?}", data_type_ast_node);
                                                             }
+
+                                                            // // DEBUG
+                                                            // if !debug {
+                                                            //     println!("[Parser]: ");
+                                                            //     self.print_ast_stack(node_map);
+                                                            // }
 
                                                             object_declaration_ast_node.node_type = AstNodeType::VariableDeclaration;
                                                             object_declaration_ast_node.set_analyzed_data_type(data_type_ast_node.get_analyzed_data_type());
@@ -4505,6 +4553,14 @@ impl Parser<String> {
                                                     }
 
                                                     node_map.insert(object_declaration_ast_node.id, object_declaration_ast_node);
+
+                                                    // push inline assembly back because it was counted as part of the function
+                                                    // and function AST assembly will fail without this node
+                                                    if inline_assembly_ast_node_found {
+                                                        for id in inline_assembly_ast_node_ids.iter().rev() {
+                                                            self.ast_stack.push(*id);
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -5470,6 +5526,7 @@ impl Parser<String> {
 
                                             if self.construct_ast {
 
+                                                // DEBUG
                                                 // self.print_ast_stack(node_map);
 
                                                 let mut ast_node: AstNode = AstNode::new(self.get_new_ast_node_id());
@@ -5959,6 +6016,7 @@ impl Parser<String> {
                                                     // LHS - assign datatype to new struct_member object
                                                     if let Some(member_type_node_id) = member_declaration_node.lhs {
 
+                                                        // DEBUG
                                                         //self.print_ast_stack(node_map);
 
                                                         let member_type_node = node_map.get(&member_type_node_id).unwrap().clone();
@@ -7750,36 +7808,6 @@ impl Parser<String> {
                                             //
 
                                             if self.construct_ast {
-
-                                                // let node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
-
-                                                // println!("node_id: {}", node_id);
-
-                                                // let mut direct_declarator_ast_node: AstNode = AstNode::new(node_id);
-                                                // direct_declarator_ast_node.node_type = AstNodeType::VariableDeclaration;
-                                                // // TODO: a random datatype is hard-coded here! Add logic for proper datatype!
-                                                // direct_declarator_ast_node.analyzed_data_type = DataType::from_str("double").unwrap();
-
-                                                // // this works if an array size is given:
-                                                // // int arr[2] = { 64, 34 };
-                                                // // But it does not work if the array size is omitted
-                                                // // int arr[] = { 64, 34 };
-                                                // self.ast_stack.push(direct_declarator_ast_node.id);
-                                                // self.direct_declarator_counter = self.direct_declarator_counter + 1;
-
-                                                // node_map.insert(direct_declarator_ast_node.id, direct_declarator_ast_node);
-
-                                                //
-                                                // Case: (array size is omitted)
-                                                // int arr[] = { 64, 34 };
-                                                //
-                                                // as opposed to case with array size:
-                                                // int arr[2] = { 64, 34 };
-                                                //
-
-                                                // array size -- there is no array size in this case!
-                                                //let size_ast_node = self.ast_stack_pop().unwrap();
-                                                // let size_ast_node_id =
 
                                                 // array name
                                                 let identifier_ast_node = self.ast_stack_pop().unwrap();
@@ -10116,8 +10144,53 @@ impl Parser<String> {
                                     }
                                 }
 
+/*
+                                // If parser has buffered any inline assembly nodes, insert
+                                // them now
                                 //
+                                //
+
+                                if self.inline_assembly_list.len() > 0 {
+
+                                    //let mut function_found: bool = false;
+                                    //for i in 0..self.ast_stack.len() {
+                                    //    let ast_node_id = self.ast_stack.get(i).unwrap();
+                                    //    let ast_node = node_map.get(&ast_node_id).unwrap();
+                                    //    if ast_node.node_type == AstNodeType::FunctionDeclaration {
+                                    //        function_found = true;
+                                    //        break;
+                                    //    }
+                                    //}
+
+                                    let top_ast_node_id = self.ast_stack_peek();
+                                    let top_ast_node = node_map.get(&top_ast_node_id).unwrap();
+
+                                    let mut function_found = false;
+                                    if top_ast_node.node_type == AstNodeType::FunctionDeclaration {
+
+                                        let inline_assembly_id = self.inline_assembly_list.get(0).unwrap();
+
+                                        // because of Rule 187
+                                        // compound_statement -> OPENING_CURLY_BRACKET declaration_or_statement_list CLOSING_CURLY_BRACKET
+                                        // the variable self.child_counter needs to be incremented or otherwise the
+                                        // inline_assembly node will not be copied into the function declaration body
+
+                                        self.ast_stack.push(inline_assembly_id.clone());
+
+                                        function_found = true;
+                                    }
+
+                                    if function_found {
+                                        self.increment_child_counter();
+                                    }
+
+                                    //self.inline_assembly_list.clear();
+
+                                    // todo!();
+                                }
+ */
                                 // Update the parse stack
+                                //
                                 //
 
                                 // push the LHS that the rule has been reduced to

@@ -916,8 +916,10 @@ impl AsmAstMasmEmitterVisitor {
                 AsmAstFunctionElement(function) => {
                     self.visit_asm_ast_function(function);
                 }
-                InlineAssemblyElement(code) => {
-                    todo!();
+                InlineAssemblyElement(inline_assembly) => {
+                    self.string_buffer.push_str("\n\n");
+                    self.string_buffer.push_str(&inline_assembly.code);
+                    self.string_buffer.push_str("\n\n");
                 }
             }
         }
