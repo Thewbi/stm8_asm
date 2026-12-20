@@ -1,5 +1,13 @@
 // res\C\samples\c_samples\fopen_1.c
 
+__asm {
+    .data
+    align 1
+    filename DB 'demo_file.txt', 00h
+    align 1
+    _851429644326771293 DB 'w+', 00h
+}
+
 int main() {
 
 __asm {

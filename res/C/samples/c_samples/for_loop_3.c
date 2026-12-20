@@ -8,5 +8,9 @@ int main() {
          result = result + i;
     }
 
+    if (result == 6) {
+        return 0;
+    }
+
     return result;
 }
