@@ -1,4 +1,21 @@
-// res\C\samples\c_samples\float_3.c
+// res\C\samples\c_samples\float_4.c
+
+int main() {
+
+    float a = 3.14159f;
+    float b = 3.14159f;
+
+    float c = 0.0f;
+
+    c = a - b;
+
+    __asm {
+        ;movss xmm0, real4 ptr [rbp-4]
+        call print_float32
+    }
+
+    return 1;
+}
 
 __asm {
 
@@ -220,20 +237,4 @@ end_part:
 
 print_float32 ENDP
 
-}
-
-int main() {
-
-    float a = 3.14159f;
-    float b = 3.14159f;
-    float c = 0.0f;
-
-    c = a + b;
-
-    __asm {
-        ;movss xmm0, real4 ptr [rbp-12]
-        call print_float32
-    }
-
-    return 1;
 }

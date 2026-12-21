@@ -1476,12 +1476,31 @@ impl AsmAstMasmEmitterVisitor {
 
                     }
                     AsmAstBinaryOperator::Subtract => {
-                        instruction = String::from("sub");
-                        self.string_buffer.push_str(format!("    {} ", instruction).as_str());
-                        self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
-                        self.string_buffer.push_str(", ");
-                        self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
-                        self.string_buffer.push_str("\n");
+
+                        if asm_ast_instruction.data_type == DataType::DataTypeFloat {
+
+                            instruction = String::from("subss");
+                            self.string_buffer.push_str(format!("    {} ", instruction).as_str());
+                            self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                            self.string_buffer.push_str(", ");
+                            self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                            self.string_buffer.push_str("\n");
+
+                        } else if asm_ast_instruction.data_type == DataType::DataTypeDouble {
+
+                            panic!();
+
+                        } else {
+
+                            instruction = String::from("sub");
+                            self.string_buffer.push_str(format!("    {} ", instruction).as_str());
+                            self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                            self.string_buffer.push_str(", ");
+                            self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                            self.string_buffer.push_str("\n");
+
+                        }
+
                     }
                     AsmAstBinaryOperator::LeftShift => {
                         //instruction = String::from("shl"); // logic, shifts in zero

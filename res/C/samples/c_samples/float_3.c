@@ -1,8 +1,25 @@
 // res\C\samples\c_samples\float_3.c
 
+int main() {
+
+    float a = 3.14159f;
+    float b = 3.14159f;
+
+    float c = 0.0f;
+
+    c = a + b;
+
+    __asm {
+        ;movss xmm0, real4 ptr [rbp-4]
+        call print_float32
+    }
+
+    return 1;
+}
+
 __asm {
 
-    ; SOURCE:
+; SOURCE:
 ;   https://stackoverflow.com/questions/61367442/how-to-print-floating-point-numbers-in-assembly-without-c-library
 ; DESCRIPTION:
 ;   Print the float stored in xmm0.
@@ -220,21 +237,4 @@ end_part:
 
 print_float32 ENDP
 
-}
-
-int main() {
-
-    float a = 3.14159f;
-    float b = 3.14159f;
-
-    float c = 0.0f;
-
-    c = a + b;
-
-    __asm {
-        ;movss xmm0, real4 ptr [rbp-4]
-        call print_float32
-    }
-
-    return 1;
 }
