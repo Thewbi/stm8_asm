@@ -37,7 +37,6 @@ use crate::common::symbol_table::SymbolTable;
 use crate::common::symbol_table::SymbolTableEntry;
 use crate::common::symbol_table::SymbolTableEntryType;
 
-//
 // Converts or lowers a TACKY application into an target-agnostic, intermediary, pseudo
 // ASM AST (of precursor/pseudo ASM instructions).
 //
@@ -191,12 +190,6 @@ impl TackyToIntermediateAsmConversionVisitor {
             println!("[T2IASM::get_common_ast_asm_type()] lhs_type: {:?}", lhs_type);
             println!("[T2IASM::get_common_ast_asm_type()] rhs_type: {:?}", rhs_type);
         }
-
-        // if lhs_type == rhs_type {
-        //     return lhs_type.clone();
-        // }
-
-        // panic!();
 
         return self.get_larger_ast_asm_type(lhs_type, rhs_type);
     }
@@ -4781,6 +4774,9 @@ impl TackyToIntermediateAsmConversionVisitor {
         binary.data_type = tacky_node_binary.data_type.clone();
         binary.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_node_binary.data_type, &self.type_system.borrow_mut());
 
+        binary.src_data_type = tacky_node_binary.data_type.clone();
+        binary.dst_data_type = tacky_node_binary.data_type.clone();
+
         match &tacky_node_binary.binary_operator {
             BinaryOperator::Add => {
                 binary.binary_operator = AsmAstBinaryOperator::Add;
@@ -4848,9 +4844,15 @@ impl TackyToIntermediateAsmConversionVisitor {
                 // move operand src into dst
 
                 let mut mov: AsmAstInstruction = AsmAstInstruction::new();
+
                 mov.instruction_type = AsmAstInstructionType::Mov;
+
                 mov.data_type = tacky_node_binary.data_type.clone();
                 mov.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_node_binary.data_type, &self.type_system.borrow_mut());
+
+                mov.src_data_type = tacky_node_binary.data_type.clone();
+                mov.dst_data_type = tacky_node_binary.data_type.clone();
+
                 mov.comment = String::from("\t; case 1 - (both srces are not destination) move operand src into dst");
 
                 match &tacky_node_binary.src_2 {

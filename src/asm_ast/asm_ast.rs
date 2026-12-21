@@ -249,8 +249,7 @@ impl AsmAstInstruction {
         // DEBUG
         unsafe {
             // DEBUG
-            //if INSTRUCTION_ID == 5 {
-            if INSTRUCTION_ID == 8 {
+            if INSTRUCTION_ID == 5 {
                 //println!("[AsmAstInstruction::new()] temp!");
             }
         }
@@ -336,35 +335,35 @@ impl fmt::Display for AsmAstInstruction {
 
             AsmAstInstructionType::Break => {
                 //write!(f, "{}", format!("Break {:?}", self).as_str()).expect("Write failed!");
-                write!(f, "{}", format!("Break ").as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Break id:{}", self.id).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Ret => {
-                write!(f, "{}", format!("Ret {:?}", self).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Ret id:{} {:?}", self.id, self).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Mov => {
-                write!(f, "{}", format!("Mov(assembly_type:{:?}, src:{:?}, dst:{:?})", self.assembly_type, self.src, self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Mov(id:{}, assembly_type:{:?}, src:{:?}, dst:{:?})", self.id, self.assembly_type, self.src, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Movsx => {
-                write!(f, "{}", format!("Movsx(src:{:?}, dst:{:?})", self.src, self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Movsx(id:{}, src:{:?}, dst:{:?})", self.id, self.src, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Unary => {
-                write!(f, "{}", format!("Unary(unary_operator:{:?}, assembly_type:{:?}, dst:{:?})", self.unary_operator, self.assembly_type, self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Unary(id:{}, unary_operator:{:?}, assembly_type:{:?}, dst:{:?})", self.id, self.unary_operator, self.assembly_type, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Binary => {
                 match self.binary_operator {
                     AsmAstBinaryOperator::Add => {
-                        write!(f, "{}", format!("Binary(ADD, src_2:{:?}, dst:{:?})", self.src_2, self.dst).as_str()).expect("Write failed!");
+                        write!(f, "{}", format!("Binary(id:{}, ADD, src_2:{:?}, dst:{:?})", self.id, self.src_2, self.dst).as_str()).expect("Write failed!");
                     }
                     AsmAstBinaryOperator::Subtract => {
-                        write!(f, "{}", format!("Binary(SUB, src_2:{:?}, dst:{:?})", self.src_2, self.dst).as_str()).expect("Write failed!");
+                        write!(f, "{}", format!("Binary(id:{}, SUB, src_2:{:?}, dst:{:?})", self.id, self.src_2, self.dst).as_str()).expect("Write failed!");
                     }
                     AsmAstBinaryOperator::Multiply => {
-                        write!(f, "{}", format!("Binary(MUL, src_2:{:?}, dst:{:?})", self.src_2, self.dst).as_str()).expect("Write failed!");
+                        write!(f, "{}", format!("Binary(id:{}, MUL, src_2:{:?}, dst:{:?})", self.id, self.src_2, self.dst).as_str()).expect("Write failed!");
                     }
                     _ => {
                         todo!();
@@ -373,61 +372,61 @@ impl fmt::Display for AsmAstInstruction {
             }
 
             AsmAstInstructionType::Cdq => {
-                write!(f, "Cdq").expect("Write failed!");
+                write!(f, "Cdq id:{}", self.id).expect("Write failed!");
             }
 
             AsmAstInstructionType::Div => {
-                write!(f, "{}", format!("Div(dst:{:?})", self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Div(id:{}, dst:{:?})", self.id, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Mod => {
-                write!(f, "{}", format!("Mod(dst:{:?})", self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Mod(id:{}, dst:{:?})", self.id, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Mul => {
-                write!(f, "{}", format!("Mul(dst:{:?})", self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Mul(id:{}, dst:{:?})", self.id, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Cmp => {
-                write!(f, "{}", format!("Cmp(src:{:?}, src_2:{:?})", self.src, self.src_2).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Cmp(id:{}, src:{:?}, src_2:{:?})", self.id, self.src, self.src_2).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Jmp => {
-                write!(f, "{}", format!("Jmp(src:{:?}, src_2:{:?}, dst:{:?})", self.src, self.src_2, self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Jmp(id:{}, src:{:?}, src_2:{:?}, dst:{:?})", self.id, self.src, self.src_2, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::JmpCC => {
-                write!(f, "{}", format!("JmpCC(src:{:?}, src_2:{:?})", self.src, self.src_2).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("JmpCC(id:{}, src:{:?}, src_2:{:?})", self.id, self.src, self.src_2).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Label => {
-                write!(f, "{}", format!("Label(src:{:?})", self.src).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Label(id:{}, src:{:?})", self.id, self.src).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::SetCC => {
-                write!(f, "{}", format!("SetCC(src:{:?}, dst:{:?})", self.src, self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("SetCC(id:{}, src:{:?}, dst:{:?})", self.id, self.src, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Lea => {
-                write!(f, "{}", format!("Lea(src:{:?}, dst:{:?})", self.src, self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Lea(id:{}, src:{:?}, dst:{:?})", self.id, self.src, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Xor => {
-                write!(f, "{}", format!("Xor(src:{:?}, dst:{:?})", self.src, self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Xor(id:{}, src:{:?}, dst:{:?})", self.id, self.src, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::FunctionCall => {
-                write!(f, "{}", format!("FunctionCall(identifier:{:?})", self.identifier).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("FunctionCall(id:{}, identifier:{:?})", self.id, self.identifier).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::VariableDeclaration => {
-                write!(f, "{}", format!("VariableDeclaration(identifier:{:?})", self.identifier).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("VariableDeclaration(id:{}, identifier:{:?})", self.id, self.identifier).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::AllocateStack => {
                 match self.src.operand_type {
                     AsmAstOperandType::Imm(imm_value) => {
-                        write!(f, "{}", format!("AllocateStack({:?})", imm_value).as_str()).expect("Write failed!");
+                        write!(f, "{}", format!("AllocateStack(id:{}, {:?})", self.id, imm_value).as_str()).expect("Write failed!");
                     }
                     _ => {
                         todo!();
@@ -438,7 +437,7 @@ impl fmt::Display for AsmAstInstruction {
             AsmAstInstructionType::DeallocateStack => {
                 match self.src.operand_type {
                     AsmAstOperandType::Imm(imm_value) => {
-                        write!(f, "{}", format!("DeallocateStack({:?})", imm_value).as_str()).expect("Write failed!");
+                        write!(f, "{}", format!("DeallocateStack(id:{}, {:?})", self.id, imm_value).as_str()).expect("Write failed!");
                     }
                     _ => {
                         todo!();
@@ -447,15 +446,15 @@ impl fmt::Display for AsmAstInstruction {
             }
 
             AsmAstInstructionType::Push => {
-                write!(f, "{}", format!("Push(operand:{:?})", self.dst).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("Push(id:{}, operand:{:?})", self.id, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::ShiftRightArithmetic => {
-                write!(f, "{}", format!("ShiftRightArithmetic(dst:{:?}, imm:{:?})", self.dst, self.src).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("ShiftRightArithmetic(id:{}, dst:{:?}, imm:{:?})", self.id, self.dst, self.src).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::GlobalConstantDeclaration => {
-                write!(f, "{}", format!("GlobalConstantDeclaration(ImmString:{:?})", self.src).as_str()).expect("Write failed!");
+                write!(f, "{}", format!("GlobalConstantDeclaration(id:{}, ImmString:{:?})", self.id, self.src).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::InlineAssembly => {
@@ -700,6 +699,32 @@ impl From<&String> for AsmAstReg {
 }
 
 impl AsmAstReg {
+
+    pub fn is_sse2(&self) -> bool {
+        match self {
+            AsmAstReg::XMM0 |
+            AsmAstReg::XMM1 |
+            AsmAstReg::XMM2 |
+            AsmAstReg::XMM3 |
+            AsmAstReg::XMM4 |
+            AsmAstReg::XMM5 |
+            AsmAstReg::XMM6 |
+            AsmAstReg::XMM7 |
+            AsmAstReg::XMM8 |
+            AsmAstReg::XMM9 |
+            AsmAstReg::XMM10 |
+            AsmAstReg::XMM11 |
+            AsmAstReg::XMM12 |
+            AsmAstReg::XMM13 |
+            AsmAstReg::XMM14 |
+            AsmAstReg::XMM15 => {
+                return true;
+            }
+            _ => {
+                return false;
+            }
+        }
+    }
 
     pub(crate) fn output_register_matching_datatype(&self,
         data_type: &AsmAstAssemblyType) -> String
@@ -1323,23 +1348,24 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
     match &asm_ast_instruction.instruction_type {
 
         AsmAstInstructionType::Cdq => {
-            string_buffer.push_str(format!("Cdq\n").as_str());
+            string_buffer.push_str(format!("Cdq id:{}\n", asm_ast_instruction.id).as_str());
         }
 
         AsmAstInstructionType::Div => {
-            string_buffer.push_str(format!("Div\n").as_str());
+            string_buffer.push_str(format!("Div id:{}\n",asm_ast_instruction.id).as_str());
         }
 
         AsmAstInstructionType::Break => {
-            string_buffer.push_str(format!("Break\n").as_str());
+            string_buffer.push_str(format!("Break id:{}\n",asm_ast_instruction.id).as_str());
         }
 
         AsmAstInstructionType::Ret => {
-            string_buffer.push_str(format!("Ret\n").as_str());
+            string_buffer.push_str(format!("Ret id:{}\n",asm_ast_instruction.id).as_str());
         }
 
         AsmAstInstructionType::Mov => {
-            string_buffer.push_str(format!("Mov({:?}, src:{:?}, dst:{:?}, offset:{:?})\n",
+            string_buffer.push_str(format!("Mov(id:{}, {:?}, src:{:?}, dst:{:?}, offset:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.assembly_type,
                 asm_ast_instruction.src,
                 asm_ast_instruction.dst,
@@ -1347,7 +1373,8 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         }
 
         AsmAstInstructionType::Movsx => {
-            string_buffer.push_str(format!("Movsx(src:{:?}, dst:{:?})\n",
+            string_buffer.push_str(format!("Movsx(id:{}, src:{:?}, dst:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.src,
                 asm_ast_instruction.dst).as_str());
         }
@@ -1355,14 +1382,16 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         AsmAstInstructionType::Unary => {
             match asm_ast_instruction.src.operand_type {
                 AsmAstOperandType::Unknown => {
-                    string_buffer.push_str(format!("Unary(unary_operator:{:?}, assembly_type:{:?}, dst:{:?})\n",
+                    string_buffer.push_str(format!("Unary(id:{}, unary_operator:{:?}, assembly_type:{:?}, dst:{:?})\n",
+                        asm_ast_instruction.id,
                         asm_ast_instruction.unary_operator,
                         asm_ast_instruction.assembly_type,
                         asm_ast_instruction.dst
                     ).as_str());
                 }
                 _ => {
-                    string_buffer.push_str(format!("Unary(unary_operator:{:?}, assembly_type:{:?}, dst:{:?}, src:{:?})\n",
+                    string_buffer.push_str(format!("Unary(id:{}, unary_operator:{:?}, assembly_type:{:?}, dst:{:?}, src:{:?})\n",
+                        asm_ast_instruction.id,
                         asm_ast_instruction.unary_operator,
                         asm_ast_instruction.assembly_type,
                         asm_ast_instruction.dst,
@@ -1373,7 +1402,8 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         }
 
         AsmAstInstructionType::Binary => {
-            string_buffer.push_str(format!("Binary(binary_operator:{:?}, assembly_type:{:?}, src_2:{:?}, dst:{:?})\n",
+            string_buffer.push_str(format!("Binary(id:{}, binary_operator:{:?}, assembly_type:{:?}, src_2:{:?}, dst:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.binary_operator,
                 asm_ast_instruction.assembly_type,
                 asm_ast_instruction.src_2,
@@ -1381,27 +1411,31 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         }
 
         AsmAstInstructionType::Mul => {
-            string_buffer.push_str(format!("Mul(assembly_type:{:?}, src_2:{:?}, dst:{:?})\n",
+            string_buffer.push_str(format!("Mul(id:{}, assembly_type:{:?}, src_2:{:?}, dst:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.assembly_type,
                 asm_ast_instruction.src_2,
                 asm_ast_instruction.dst).as_str());
         }
 
         AsmAstInstructionType::Mod => {
-            string_buffer.push_str(format!("Mod(assembly_type:{:?}, src_2:{:?}, dst:{:?})\n",
+            string_buffer.push_str(format!("Mod(id:{}, assembly_type:{:?}, src_2:{:?}, dst:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.assembly_type,
                 asm_ast_instruction.src_2,
                 asm_ast_instruction.dst).as_str());
         }
 
         AsmAstInstructionType::Lea => {
-            string_buffer.push_str(format!("Lea(src:{:?}, dst:{:?})\n",
+            string_buffer.push_str(format!("Lea(id:{}, src:{:?}, dst:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.src,
                 asm_ast_instruction.dst).as_str());
         }
 
         AsmAstInstructionType::Xor => {
-            string_buffer.push_str(format!("Xor(src:{:?}, dst:{:?})\n",
+            string_buffer.push_str(format!("Xor(id:{}, src:{:?}, dst:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.src,
                 asm_ast_instruction.dst).as_str());
         }
@@ -1409,7 +1443,9 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         AsmAstInstructionType::AllocateStack => {
             match asm_ast_instruction.src.operand_type {
                 AsmAstOperandType::Imm(imm_value) => {
-                    string_buffer.push_str(format!("AllocateStack({:?})\n", imm_value).as_str());
+                    string_buffer.push_str(format!("AllocateStack(id:{}, {:?})\n",
+                        asm_ast_instruction.id,
+                        imm_value).as_str());
                 }
                 _ => {
                     panic!("{}", format!("Unhandled ASM AST operand_type: '{:?}'!\n", asm_ast_instruction.src.operand_type).as_str());
@@ -1420,7 +1456,9 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         AsmAstInstructionType::DeallocateStack => {
             match asm_ast_instruction.src.operand_type {
                 AsmAstOperandType::Imm(imm_value) => {
-                    string_buffer.push_str(format!("DeallocateStack({:?})\n", imm_value).as_str());
+                    string_buffer.push_str(format!("DeallocateStack(id:{}, {:?})\n",
+                    asm_ast_instruction.id,
+                    imm_value).as_str());
                 }
                 _ => {
                     panic!("{}", format!("Unhandled ASM AST operand_type: '{:?}'!\n", asm_ast_instruction.src.operand_type).as_str());
@@ -1429,13 +1467,14 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         }
 
         AsmAstInstructionType::Label => {
-            string_buffer.push_str(format!("Label(value:{:?})\n",
+            string_buffer.push_str(format!("Label(id:{}, value:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.src).as_str());
-                // asm_ast_instruction.dst).as_str());
         }
 
         AsmAstInstructionType::Cmp => {
-            string_buffer.push_str(format!("Cmp(unary_operator:{:?},\n{}assembly_type:{:?},\n{}dst:{:?},\n{}src_2:{:?})\n",
+            string_buffer.push_str(format!("Cmp(id:{}, unary_operator:{:?},\n{}assembly_type:{:?},\n{}dst:{:?},\n{}src_2:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.unary_operator,
                 tripple_indent_string,
                 asm_ast_instruction.assembly_type,
@@ -1447,48 +1486,55 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         }
 
         AsmAstInstructionType::SetCC => {
-            string_buffer.push_str(format!("SetCC(dst:{:?}, src:{:?})\n",
+            string_buffer.push_str(format!("SetCC(id:{}, dst:{:?}, src:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.dst,
                 asm_ast_instruction.src
             ).as_str());
         }
 
         AsmAstInstructionType::JmpCC => {
-            string_buffer.push_str(format!("JmpCC(dst:{:?}, src:{:?})\n",
+            string_buffer.push_str(format!("JmpCC(id:{}, dst:{:?}, src:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.dst,
                 asm_ast_instruction.src
             ).as_str());
         }
 
         AsmAstInstructionType::Jmp => {
-            string_buffer.push_str(format!("Jmp(dst:{:?}, src:{:?})\n",
+            string_buffer.push_str(format!("Jmp(id:{}, dst:{:?}, src:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.dst,
                 asm_ast_instruction.src
             ).as_str());
         }
 
         AsmAstInstructionType::FunctionCall => {
-            string_buffer.push_str(format!("FunctionCall(function_identifier:{:?})\n",
+            string_buffer.push_str(format!("FunctionCall(id:{}, function_identifier:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.identifier
             ).as_str());
         }
 
         AsmAstInstructionType::ShiftRightArithmetic => {
-            string_buffer.push_str(format!("ShiftRightArithmetic(reg:{:?}, imm:{:?})\n",
+            string_buffer.push_str(format!("ShiftRightArithmetic(id:{}, reg:{:?}, imm:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.dst,
                 asm_ast_instruction.src
             ).as_str());
         }
 
         AsmAstInstructionType::GlobalConstantDeclaration => {
-            string_buffer.push_str(format!("GlobalConstantDeclaration(immString:{:?})\n",
+            string_buffer.push_str(format!("GlobalConstantDeclaration(id:{}, immString:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.src
             ).as_str());
         }
 
         AsmAstInstructionType::InlineAssembly => {
             // println!("[asm_ast.rs::print_asm_ast_instruction()] AsmAstInstructionType::InlineAssembly");
-            string_buffer.push_str(format!("InlineAssembly(immString:{:?})\n",
+            string_buffer.push_str(format!("InlineAssembly(id:{}, immString:{:?})\n",
+                asm_ast_instruction.id,
                 asm_ast_instruction.src
             ).as_str());
         }

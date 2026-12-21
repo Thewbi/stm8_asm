@@ -2425,6 +2425,7 @@ impl TackyVisitor {
                         // copy
                         let mut copy_instruction: Instruction = Instruction::new();
                         copy_instruction.instruction_type = InstructionType::Copy;
+
                         // use the data type of the destination variable
                         copy_instruction.data_type = lhs_data_type.clone();
 

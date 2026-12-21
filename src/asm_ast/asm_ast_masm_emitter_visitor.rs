@@ -1076,8 +1076,8 @@ impl AsmAstMasmEmitterVisitor {
                 }
 
                 // DEBUG - output asm_ast_instruction given fixed id
-                if asm_ast_instruction.id == 2 {
-                    //println!("[ASM_AST_EMITTER_VISITOR] test");
+                if asm_ast_instruction.id == 999 {
+                    println!("[ASM_AST_EMITTER_VISITOR] test");
                 }
 
                 // ASSERT - need data types for generating instructions
@@ -1088,17 +1088,80 @@ impl AsmAstMasmEmitterVisitor {
                     asm_ast_instruction);
 
                 //match ( &asm_ast_instruction.src_data_type, &asm_ast_instruction.dst_data_type ) {
-                match &asm_ast_instruction.assembly_type {
-                    AsmAstAssemblyType::Float => {
-                        // self.string_buffer.push_str("    movss ");
-                        self.string_buffer.push_str("    mov ");
-                    }
-                    AsmAstAssemblyType::Double => {
-                        panic!();
+                //match &asm_ast_instruction.assembly_type {
+                //    AsmAstAssemblyType::Float => {
+                //        // res\C\samples\c_samples\float_3.c
+                //        //self.string_buffer.push_str("    movss ");
+                //        self.string_buffer.push_str("    mov ");
+                //    }
+                //    AsmAstAssemblyType::Double => {
+                //        panic!();
+                //    }
+                //    _ => {
+                //        self.string_buffer.push_str("    mov ");
+                //    }
+                //}
+
+                if self.debug {
+                    println!("[AsmAstASEmitterVisitor] id: {}, src_data_type: {:?}, dst_data_type: {:?}",
+                        asm_ast_instruction.id,
+                        asm_ast_instruction.src_data_type, asm_ast_instruction.dst_data_type);
+                }
+
+                //assert_ne!(asm_ast_instruction.src_data_type, DataType::DataTypeUnknown);
+                //assert_ne!(asm_ast_instruction.dst_data_type, DataType::DataTypeUnknown);
+
+                //if asm_ast_instruction.src_data_type == DataType::DataTypeFloat
+                //    || asm_ast_instruction.dst_data_type == DataType::DataTypeFloat {
+                //        // using mov althoug the types are float because to load
+                //        // a float literal into a float variable, a hex value representation
+                //        // of the IEEE 754 float is loaded into memory which is a mov operation
+                //        // and not a movss operation because no SSE2 register is involved.
+                //        // e.g. mov dword ptr [rbp-4], 40490FD0h
+                //        self.string_buffer.push_str("    mov ");
+                //} else if asm_ast_instruction.src_data_type == DataType::DataTypeDouble
+                //    || asm_ast_instruction.dst_data_type == DataType::DataTypeDouble {
+                //        todo!();
+                //} else {
+                //     self.string_buffer.push_str("    mov ");
+                //}
+
+                let mut need_sse2: bool = false;
+
+                match &asm_ast_instruction.dst.operand_type {
+                    AsmAstOperandType::Reg(dst_register) => {
+                        if dst_register.is_sse2() {
+                            need_sse2 = true;
+                        }
                     }
                     _ => {
-                        self.string_buffer.push_str("    mov ");
+                        //todo!("handle: {:?}", asm_ast_instruction.dst.operand_type);
+                        //self.string_buffer.push_str("    mov ");
                     }
+                }
+                match &asm_ast_instruction.src.operand_type {
+                    AsmAstOperandType::Reg(src_register) => {
+                        if src_register.is_sse2() {
+                            need_sse2 = true;
+                        }
+                    }
+                    _ => {
+                        //todo!("handle: {:?}", asm_ast_instruction.dst.operand_type);
+                        //self.string_buffer.push_str("    mov ");
+                    }
+                }
+
+                if need_sse2 {
+                    if asm_ast_instruction.dst_data_type == DataType::DataTypeFloat {
+                        self.string_buffer.push_str("    movss ");
+                    } else if asm_ast_instruction.dst_data_type == DataType::DataTypeDouble {
+                        self.string_buffer.push_str("    movsd ");
+                    } else {
+                        //self.string_buffer.push_str("    mov ");
+                        panic!();
+                    }
+                } else {
+                    self.string_buffer.push_str("    mov ");
                 }
 
                 // DEBUG
@@ -1356,8 +1419,6 @@ impl AsmAstMasmEmitterVisitor {
 
             AsmAstInstructionType::Binary => {
 
-                // https://www.felixcloutier.com/x86/mul
-                //
                 // This binary was generated inside: asm_ast_conversion_visitor
 
                 let mut instruction: String = String::new();
@@ -1388,13 +1449,31 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str("\n");
                     }
                     AsmAstBinaryOperator::Add => {
-                        instruction = String::from("add");
-                        self.string_buffer.push_str(format!("    {} ", instruction).as_str());
-                        self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
-                        self.string_buffer.push_str(", ");
-                        self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
-                        // self.string_buffer.push_str("    ; abccba");
-                        self.string_buffer.push_str("\n");
+
+                        if asm_ast_instruction.data_type == DataType::DataTypeFloat {
+
+                            instruction = String::from("addss");
+                            self.string_buffer.push_str(format!("    {} ", instruction).as_str());
+                            self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                            self.string_buffer.push_str(", ");
+                            self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                            self.string_buffer.push_str("\n");
+
+                        } else if asm_ast_instruction.data_type == DataType::DataTypeDouble {
+
+                            panic!();
+
+                        } else {
+
+                            instruction = String::from("add");
+                            self.string_buffer.push_str(format!("    {} ", instruction).as_str());
+                            self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                            self.string_buffer.push_str(", ");
+                            self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                            self.string_buffer.push_str("\n");
+
+                        }
+
                     }
                     AsmAstBinaryOperator::Subtract => {
                         instruction = String::from("sub");

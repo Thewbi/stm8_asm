@@ -479,6 +479,8 @@ impl AsmAstFixupVisitor {
         }
     }
 
+    /// Some instructions cannot operate on two memory locations.
+    /// This function moves a value into a register to make the operation possible
     fn untangle_mem_mem_src2(&mut self,
         asm_ast_instruction: &mut AsmAstInstruction,
         new_body: &mut Vec::<Box<AsmAstInstruction>>,
@@ -491,7 +493,6 @@ impl AsmAstFixupVisitor {
         // }
 
         // ASSERT: need data type!
-        //assert_ne!(asm_ast_instruction.data_type, DataType::DataTypeUnknown);
         assert_ne!(asm_ast_instruction.assembly_type, AsmAstAssemblyType::Unknown);
 
         let mut fix: bool = false;
@@ -528,8 +529,12 @@ impl AsmAstFixupVisitor {
             // https://www.felixcloutier.com/x86/add
             // Adds the destination operand (first operand) and the source operand (second operand)
             // and then stores the result in the destination operand.
+
             new_asm_ast_instruction.src_2 = AsmAstOperand {
                 operand_type: AsmAstOperandType::Reg(intermediate_register.clone()) };
+
+            //new_asm_ast_instruction.dst = AsmAstOperand {
+            //    operand_type: AsmAstOperandType::Reg(intermediate_register.clone()) };
 
             // // DEBUG
             // if self.debug {
@@ -742,7 +747,7 @@ impl AsmAstFixupVisitor {
 
                 // DEBUG
                 //if asm_ast_instruction.id == 5 {
-                if asm_ast_instruction.id == 4 {
+                if asm_ast_instruction.id == 2 {
                     //println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
                 }
 
@@ -835,7 +840,7 @@ impl AsmAstFixupVisitor {
                         // println!("data_type: {:?}", data_type);
 
                         let mut mov_1 = asm_ast_instruction.clone();
-                        mov_1.id = 999;
+                        // mov_1.id = 999;
                         mov_1.instruction_type = AsmAstInstructionType::Mov;
                         mov_1.comment.push_str(" ; Added by FixupVistor - clone 1");
                         mov_1.data_type = asm_ast_instruction.data_type.clone();
@@ -1078,7 +1083,14 @@ impl AsmAstFixupVisitor {
 
                     AsmAstBinaryOperator::Add | AsmAstBinaryOperator::Subtract => {
                         if self.replace_pseudo {
-                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body, intermediate_register);
+                            //if asm_ast_instruction.data_type == DataType::DataTypeFloat {
+                            //    panic!();
+                            //} else if asm_ast_instruction.data_type == DataType::DataTypeDouble {
+                            //    panic!();
+                            //} else {
+                                self.untangle_mem_mem_src2(&mut asm_ast_instruction,
+                                    new_body, intermediate_register);
+                            //}
                         } else {
                             new_body.push(Box::new(asm_ast_instruction));
                         }

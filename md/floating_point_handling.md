@@ -16,7 +16,7 @@ Out of these possibilities, Nora Sandler uses SSE2.
 from [1]:
 "In x86-64 mode, SSE2 is guaranteed — it is part of the baseline AMD64 specification. This means any x86-64 binary can use the xmm0–xmm15 registers and SSE2 instructions without a prior check. That is why GCC uses SSE2 as the default baseline, even without a specific flag."
 
-SSE2 adds xmm registers.
+SSE2 extends the CPU by xmm registers.
 This document also describes SSE2!
 
 ## Debugging (Showing the XMM registers in MSVC)
@@ -84,6 +84,10 @@ cvtsd2si eax, xmm0      ; converts a double-precision floating-point to a 32-bit
 ```
 
 # SSE2 Instructions
+
+## addss - Add Scalar Single Precision Floating-Point Values
+
+https://www.felixcloutier.com/x86/addss
 
 ## cvtsd2si - double to integer
 
