@@ -36,8 +36,29 @@ GLvoid ReSizeGLScene(GLsizei width, GLsizei height)
     glViewport(0, 0, width, height); // Reset The Current Viewport
     glMatrixMode(GL_PROJECTION); // Select The Projection Matrix
     glLoadIdentity(); // Reset The Projection Matrix
+
+/*
     // Calculate The Aspect Ratio Of The Window
-    gluPerspective(45.0f, (GLfloat)width / (GLfloat)height, 0.1f, 100.0f);
+    //gluPerspective(45.0f, (GLfloat)width / (GLfloat)height, 0.1f, 100.0f);
+    float field_of_view_y = 45.0f;
+    float width_as_float = (GLfloat) width;
+    float height_as_float = (GLfloat) height;
+    float aspect_ratio = width_as_float / height_as_float;
+    float zNear = 0.1f;
+    float zFar = 100.0f;
+    gluPerspective(field_of_view_y, aspect_ratio, zNear, zFar);
+*/
+
+    float field_of_view_y = 45.0f;
+    //float width_as_float = (GLfloat) width;
+    float width_as_float = 640.0f;
+    //float height_as_float = (GLfloat) height;
+    float height_as_float = 480.0f;
+    float aspect_ratio = width_as_float / height_as_float;
+    float zNear = 0.1f;
+    float zFar = 100.0f;
+    gluPerspective(field_of_view_y, aspect_ratio, zNear, zFar);
+
     glMatrixMode(GL_MODELVIEW); // Select The Modelview Matrix
     glLoadIdentity(); // Reset The Modelview Matrix
 }

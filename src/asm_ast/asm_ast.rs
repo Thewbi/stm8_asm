@@ -249,8 +249,8 @@ impl AsmAstInstruction {
         // DEBUG
         unsafe {
             // DEBUG
-            if INSTRUCTION_ID == 5 {
-                //println!("[AsmAstInstruction::new()] temp!");
+            if INSTRUCTION_ID == 17 {
+                //println!("[AsmAstInstruction::new()] INSTRUCTION_ID finder!");
             }
         }
 
@@ -754,7 +754,7 @@ impl AsmAstReg {
                         string_buffer.push_str("rax");
                     }
                     _ => {
-                        panic!("Unhandled data_type: {:?}", data_type);
+                        panic!("Unhandled data_type: {:?} for register: {:?}", data_type, self);
                     }
                 }
             }
@@ -1402,7 +1402,7 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         }
 
         AsmAstInstructionType::Binary => {
-            string_buffer.push_str(format!("Binary(id:{}, binary_operator:{:?}, assembly_type:{:?}, src_2:{:?}, dst:{:?})\n",
+            string_buffer.push_str(format!("Binary(id:{}, \nbinary_operator:{:?}, \nassembly_type:{:?}, \nsrc_2:{:?}, \ndst:{:?})\n",
                 asm_ast_instruction.id,
                 asm_ast_instruction.binary_operator,
                 asm_ast_instruction.assembly_type,

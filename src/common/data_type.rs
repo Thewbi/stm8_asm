@@ -21,7 +21,8 @@ pub enum DataType {
     DataTypeUnsignedLong,
     DataTypeFloat,
     DataTypeDouble,
-    DataTypeVoid, // is it beneficial to treat void as a data type? (void-pointer?)
+    // is it beneficial to treat void as a data type? (void-pointer?)
+    DataTypeVoid,
     DataTypePointer(Box<DataType>),
     DataTypeStruct(StructDecl),
     DataTypeArray(Box<DataType>, Option<usize>),
@@ -30,7 +31,10 @@ pub enum DataType {
     DataTypeBool,
     DataTypeUnknown,
     DataTypeString,
-    DataTypeFunctionDeclaration(String, Vec::<DataType>),
+    // first parameter - function's name
+    // second parameter - data types of all the formal parameters of the function
+    // third parameter - data type of the function's return value
+    DataTypeFunctionDeclaration(String, Vec::<DataType>, Option<Box<DataType>>), // box to prevent recursive types which is not allowed beause of sizes
     DataTypeFunctionPointer(String)
 }
 
@@ -58,9 +62,9 @@ impl fmt::Display for DataType {
             DataType::DataTypeEnum(enum_identifier) => write!(f, "Enum-[{}]", enum_identifier),
             DataType::DataTypeBool => write!(f, "_Bool"),
             DataType::DataTypeString => write!(f, "string"),
-            DataType::DataTypeFunctionDeclaration(function_name, parameter_data_types)
-                => write!(f, "function_name: '{}', parameter_data_types: '{:?}'",
-                    function_name, parameter_data_types),
+            DataType::DataTypeFunctionDeclaration(function_name, parameter_data_types, return_data_type)
+                => write!(f, "function_name: '{}', parameter_data_types: '{:?}', return data_type: '{:?}'",
+                    function_name, parameter_data_types, return_data_type),
             DataType::DataTypeFunctionPointer(function_name)
                 => write!(f, "function_pointer function_name: '{}'",
                     function_name),
@@ -158,8 +162,8 @@ impl PartialEq for DataType {
                 todo!()
             },
 
-            (DataType::DataTypeFunctionDeclaration(lhs_function_name, lhs_parameter_types),
-                DataType::DataTypeFunctionDeclaration(rhs_function_name, rhs_parameter_types)) => {
+            (DataType::DataTypeFunctionDeclaration(lhs_function_name, lhs_parameter_types, lhs_return_data_type),
+                DataType::DataTypeFunctionDeclaration(rhs_function_name, rhs_parameter_types, rhs_return_data_type)) => {
                 todo!()
             },
 
@@ -419,6 +423,9 @@ pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> Da
     }
     if *lhs_data_type == DataType::DataTypeUnsignedLong && *rhs_data_type == DataType::DataTypeInt {
         return DataType::DataTypeUnsignedLong;
+    }
+    if *lhs_data_type == DataType::DataTypeFloat && *rhs_data_type == DataType::DataTypeDouble {
+        return DataType::DataTypeFloat;
     }
     match *lhs_data_type {
         DataType::DataTypePointer(_) => {

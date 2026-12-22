@@ -495,6 +495,11 @@ impl AsmAstMasmEmitterVisitor {
                 self.string_buffer.push('h'); // add hex suffix
             }
 
+            AsmAstOperandType::DoubleImm(imm_val) => {
+                self.string_buffer.push_str(format!("{:08X}", imm_val.to_bits()).as_str());
+                self.string_buffer.push('h'); // add hex suffix
+            }
+
             AsmAstOperandType::Reg(asm_ast_reg_val) => {
                 // HINT: registers defined in asm_ast.rs
 
@@ -601,9 +606,20 @@ impl AsmAstMasmEmitterVisitor {
             AsmAstOperandType::Pseudo(pseudo_val) => {
                 // DEBUG
                 if self.print_to_console {
-                    println!("{}", pseudo_val);
+                    println!("[AsmAstASEmitterVisitor] pseudo_val: {}", pseudo_val);
                 }
-                self.string_buffer.push_str(format!("{}", pseudo_val).as_str());
+                if self.stack_offset_map.contains_key(pseudo_val) {
+
+                    let stack_val = self.stack_offset_map.get(pseudo_val).unwrap();
+
+                    // DEBUG
+                    if self.print_to_console {
+                        println!("{} => {:?}", pseudo_val, stack_val);
+                    }
+
+                    self.string_buffer.push_str(
+                        self.add_stack_variable(assembly_type, stack_val, &AsmAstReg::RBP).as_str());
+                }
             }
 
             AsmAstOperandType::PseudoMem(pseudo_val, pseudo_offset) => {
@@ -728,6 +744,8 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern fopen: proc\n");
         self.string_buffer.push_str("extern malloc: proc\n");
         self.string_buffer.push_str("extern memset: proc\n");
+        //self.string_buffer.push_str("extern fabs: proc\n"); // could not call this!?! Did not work! MASM outputs syntax error!
+        self.string_buffer.push_str("extern sinf: proc\n");
 
         // WinAPI calls
         // extern GetStdHandle: proc
@@ -753,6 +771,7 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern DefWindowProcW:PROC\n");
         self.string_buffer.push_str("extern PostQuitMessage:PROC\n");
         self.string_buffer.push_str("extern GetMessageW:PROC\n");
+        self.string_buffer.push_str("extern PeekMessageW:PROC\n");
         self.string_buffer.push_str("extern TranslateMessage:PROC\n");
         self.string_buffer.push_str("extern DispatchMessageW:PROC\n");
         self.string_buffer.push_str("extern GetLastError:PROC\n");
@@ -771,6 +790,13 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern glViewport:PROC\n");
         self.string_buffer.push_str("extern glMatrixMode:PROC\n");
         self.string_buffer.push_str("extern glLoadIdentity:PROC\n");
+        self.string_buffer.push_str("extern glShadeModel:PROC\n");
+        self.string_buffer.push_str("extern glClearColor:PROC\n");
+        self.string_buffer.push_str("extern glClearDepth:PROC\n");
+        self.string_buffer.push_str("extern glClear:PROC\n");
+        self.string_buffer.push_str("extern glEnable:PROC\n");
+        self.string_buffer.push_str("extern glDepthFunc:PROC\n");
+        self.string_buffer.push_str("extern glHint:PROC\n");
 
         // glu
         self.string_buffer.push_str("extern gluPerspective:PROC\n");
@@ -910,7 +936,6 @@ impl AsmAstMasmEmitterVisitor {
             // println!("");
             self.string_buffer.push_str("\n");
 
-            //self.visit_asm_ast_function(&mut asm_ast_program.functions[i]);
             let instr = &mut asm_ast_program.functions[i];
             match instr {
                 AsmAstFunctionElement(function) => {
@@ -1075,10 +1100,10 @@ impl AsmAstMasmEmitterVisitor {
                     println!("asm_ast_instruction: {:?}", asm_ast_instruction);
                 }
 
-                // DEBUG - output asm_ast_instruction given fixed id
-                if asm_ast_instruction.id == 999 {
-                    println!("[ASM_AST_EMITTER_VISITOR] test");
-                }
+                //// DEBUG - output asm_ast_instruction given fixed id
+                //if asm_ast_instruction.id == 999 {
+                //    println!("[ASM_AST_EMITTER_VISITOR] test");
+                //}
 
                 // ASSERT - need data types for generating instructions
                 assert_ne!(asm_ast_instruction.assembly_type,
@@ -1158,7 +1183,8 @@ impl AsmAstMasmEmitterVisitor {
                         self.string_buffer.push_str("    movsd ");
                     } else {
                         //self.string_buffer.push_str("    mov ");
-                        panic!();
+                        println!("[AsmAstASEmitterVisitor] asm_ast_instruction: {:?}", asm_ast_instruction);
+                        todo!("[AsmAstASEmitterVisitor] dst_data_type: {}", asm_ast_instruction.dst_data_type);
                     }
                 } else {
                     self.string_buffer.push_str("    mov ");
@@ -1645,26 +1671,44 @@ impl AsmAstMasmEmitterVisitor {
                     AsmAstAssemblyType::Byte |
                     AsmAstAssemblyType::Word |
                     AsmAstAssemblyType::Doubleword |
-                    AsmAstAssemblyType::Quadword  => {
+                    AsmAstAssemblyType::Quadword => {
                         // idiv mnemonic for signed data types
                         self.string_buffer.push_str("    idiv ");
+                        self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str("\n");
                     }
 
                     AsmAstAssemblyType::UnsignedByte |
                     AsmAstAssemblyType::UnsignedWord |
                     AsmAstAssemblyType::UnsignedDoubleword |
-                    AsmAstAssemblyType::UnsignedQuadword  => {
+                    AsmAstAssemblyType::UnsignedQuadword => {
+
+                        // Unsigned divide EDX:EAX by r/m32, with result stored in EAX := Quotient, EDX := Remainder.
+
+                        // INPUT: expects dividend in EDX:EAX. This is the reason why div has only one parameter,
+                        // which is the divisor
+
                         // div mnemonic for signed data types
                         self.string_buffer.push_str("    div ");
+                        self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str("\n");
+                    }
+
+                    AsmAstAssemblyType::Float => {
+                        self.string_buffer.push_str("    divss ");
+
+                        self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str(", ");
+                        self.emit_asm_ast_operand(&asm_ast_instruction.src, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
+
+                        self.string_buffer.push_str("\n");
                     }
 
                     _ => {
-                        panic!("Need type");
+                        todo!("Handle type. asm_ast_instruction.assembly_type: {:?}",
+                            asm_ast_instruction.assembly_type);
                     }
                 }
-
-                self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.assembly_type);
-                self.string_buffer.push_str("\n");
             }
 
             AsmAstInstructionType::Mul => {
@@ -1672,18 +1716,37 @@ impl AsmAstMasmEmitterVisitor {
                 // println!("\n\n");
                 // println!("{:?}", asm_ast_instruction);
 
-                self.string_buffer.push_str("    mul ");
+                match asm_ast_instruction.assembly_type {
+                    AsmAstAssemblyType::Float => {
+                        self.string_buffer.push_str("    mulss ");
+                        self.emit_asm_ast_operand(
+                            &asm_ast_instruction.dst,
+                            &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
+                            &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str(", ");
+                        self.emit_asm_ast_operand(
+                            &asm_ast_instruction.src,
+                            &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
+                            &asm_ast_instruction.assembly_type);
+                    }
+                    AsmAstAssemblyType::Double => {
+                        todo!()
+                    }
+                    _ => {
+                        self.string_buffer.push_str("    mul ");
+                        self.emit_asm_ast_operand(
+                            &asm_ast_instruction.src,
+                            &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
+                            &asm_ast_instruction.assembly_type);
+                    }
+                }
 
                 // self.emit_asm_ast_operand(
                 //     &asm_ast_instruction.dst,
                 //     &AsmAstOperand { operand_type: AsmAstOperandType::Reg(EAX) },
                 //     &asm_ast_instruction.assembly_type);
 
-                self.emit_asm_ast_operand(
-                    &asm_ast_instruction.src,
-                    //&AsmAstOperand { operand_type: AsmAstOperandType::Reg(EAX) },
-                    &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                    &asm_ast_instruction.assembly_type);
+
 
                 self.string_buffer.push_str("\n");
             }

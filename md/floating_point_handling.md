@@ -115,6 +115,20 @@ cvtsd2si eax, xmm0
 cvtsd2si rax, xmm0
 ```
 
+## divss - Divide Scalar Single Precision Floating-Point Values
+
+https://www.felixcloutier.com/x86/divss
+
+```
+DEST[31:0] := DEST[31:0] / SRC[31:0]
+```
+
+Example:
+
+```
+divss xmm0, dword ptr [rbp-8]
+```
+
 ## movaps - Move Aligned Packed Single Precision Floating-Point Values
 
 https://www.felixcloutier.com/x86/movapd - Move Aligned Packed Double Precision Floating-Point Values

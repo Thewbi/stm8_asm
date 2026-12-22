@@ -610,7 +610,8 @@ impl TackyVisitor {
         continue_label: &str,
         final_end_label: &str)
     {
-        // The goal is to convert the AST nodes of a switch-statement into TACKY instructions
+        // The goal is to convert the AST nodes of a switch-statement
+        // into TACKY instructions
         //
         //
 
@@ -1333,6 +1334,7 @@ impl TackyVisitor {
         top_level_function.global = true;
 
         // return type
+        let mut return_data_type: DataType = DataType::DataTypeUnknown;
         if let Some(data_type_id) = ast_node.rhs {
 
             let data_type_ast_node = node_map.get(&data_type_id).unwrap();
@@ -1345,20 +1347,22 @@ impl TackyVisitor {
             match data_type_ast_node.node_type.clone() {
 
                 AstNodeType::DataType => {
-                    let return_data_type = DataType::from_str(&data_type_ast_node.string_val).expect("REASON");
-                    top_level_function.return_type = Some(return_data_type);
+                    return_data_type = DataType::from_str(&data_type_ast_node.string_val).expect("REASON");
+
+                    top_level_function.return_type = Some(return_data_type.clone());
                 }
 
                 AstNodeType::TypeSpecifier(type_name) => {
                     let ts = self.type_system.borrow_mut();
-                    let data_type = ts.get(&type_name).unwrap();
+                    return_data_type = ts.get(&type_name).unwrap().clone();
 
-                    top_level_function.return_type = Some(data_type.clone());
+                    top_level_function.return_type = Some(return_data_type.clone());
                 }
 
                 AstNodeType::Pointer => {
-                    let return_data_type = DataType::from_str(&data_type_ast_node.string_val).expect("REASON");
-                    top_level_function.return_type = Some(DataType::DataTypePointer(Box::new(return_data_type)));
+                    return_data_type = DataType::from_str(&data_type_ast_node.string_val).expect("REASON");
+
+                    top_level_function.return_type = Some(DataType::DataTypePointer(Box::new(return_data_type.clone())));
                 }
 
                 _ => {
@@ -1428,13 +1432,28 @@ impl TackyVisitor {
 
         // insert into type system
         {
+            // prepare the return type
+            let return_type_option;
+            if return_data_type == DataType::DataTypeUnknown {
+                return_type_option = None;
+            } else {
+                return_type_option = Some(Box::new(return_data_type));
+            }
+
+            // build the data type
             let data_type = DataType::DataTypeFunctionDeclaration(
-                function_name.clone(), parameter_data_types);
+                function_name.clone(),
+                parameter_data_types,
+                return_type_option
+            );
+
+            // insert the type into the type system
             let mut ts = self.type_system.borrow_mut();
             ts.insert(function_name.clone(), data_type);
         }
 
-        // the LHS node is optional. If it is missing, this FunctionDeclaration
+        // the LHS node (the function's body) is optional.
+        // If it is missing, this FunctionDeclaration
         // is a prototype and the TACKY visitor should not export any TACKY instruction
         if is_declaration_only {
             let return_value: ValueElement = ValueElement::Constant(String::from("0"));
@@ -1772,6 +1791,7 @@ impl TackyVisitor {
 
                 if let Some(lhs_ast_node_id) = ast_node.lhs {
 
+                    // LHS - function call with function name and parameters
                     let lhs_ast_node = node_map.get(&lhs_ast_node_id).unwrap().clone();
                     function_call_instruction.function_name = lhs_ast_node.string_val.clone();
 
@@ -1789,7 +1809,7 @@ impl TackyVisitor {
                         let parameter_ast_node = node_map.get(&parameter_ast_node_id).unwrap().clone();
 
                         // DEBUG
-                        if self.debug {
+                        if !self.debug {
                             println!("[TackyVisitor::FunctionCall] ARGUMENT_{}: {:?}", i, parameter_ast_node);
                         }
 
@@ -1807,6 +1827,7 @@ impl TackyVisitor {
                                     Box::new(ValueElement::Constant(
                                         String::from(parameter_ast_node.string_val.clone()))));
                             }
+
                             AstNodeType::Identifier => {
                                 // push a parameter into the function so that the
                                 // code for moving data into the registers or stack values
@@ -1827,19 +1848,29 @@ impl TackyVisitor {
                                     println!("[TackyVisitor] data_type: {}", data_type);
                                 }
 
+                                // create temporary variable to store the result of the
+                                // expression once evaluated and which is then used as a
+                                // parameter to the function call
                                 let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
                                 self.declare_temporary_variable(&temp_var_name, data_type);
 
                                 let mut br_cnt = 0;
                                 let ( value_element, data_type )
-                                    = self.visit(parameter_ast_node.id, node_map, &temp_var_name,
-                                        &mut br_cnt, &continue_label, &final_end_label);
+                                    = self.visit(parameter_ast_node.id,
+                                        node_map,
+                                        &temp_var_name,
+                                        &mut br_cnt,
+                                        &continue_label,
+                                        &final_end_label);
 
                                 // DEBUG
-                                if self.debug {
+                                if !self.debug {
                                     println!("[TackyVisitor] value_element: {:?}", value_element);
                                     println!("[TackyVisitor] data_type: {:?}", data_type);
                                 }
+
+                                assert_ne!(value_element, ValueElement::None);
+                                assert_ne!(data_type, DataType::DataTypeUnknown);
 
                                 function_call_instruction.parameters.push(Box::new(value_element));
                             }
@@ -1880,9 +1911,9 @@ impl TackyVisitor {
                     }
                 }
 
-                //
                 // return value - the variable which stores the return value
                 // is passed in as a parameter to this visitor
+                //
                 //
 
                 if dst_name == "" {
@@ -2005,6 +2036,41 @@ impl TackyVisitor {
                 // append instruction to latest top-level element of the program
                 let last = self.program.top_level.len() - 1;
                 self.program.top_level[last].body.push(Box::new(add_assignment_instruction));
+            }
+
+            AstNodeOperatorType::Or => {
+
+                println!("ast_node: {:?}", ast_node);
+
+                let mut or_instruction: Instruction = Instruction::new();
+                or_instruction.instruction_type = InstructionType::Binary;
+                or_instruction.binary_operator = BinaryOperator::Or;
+                or_instruction.data_type = ast_node.analyzed_data_type.clone();
+
+                let lhs_sub_id = ast_node.lhs.unwrap();
+                let mut br_cnt = 0;
+                let ( lhs_value_element, data_type ) =
+                    self.visit(lhs_sub_id, node_map, &dst_name, &mut br_cnt, &continue_label, &final_end_label);
+
+                let rhs_sub_id = ast_node.rhs.unwrap();
+                let mut br_cnt = 0;
+                let ( rhs_value_element, data_type ) =
+                    self.visit(rhs_sub_id, node_map, &dst_name, &mut br_cnt, &continue_label, &final_end_label);
+
+                or_instruction.src = lhs_value_element;
+                or_instruction.src_2 = rhs_value_element;
+                or_instruction.dst = ValueElement::Variable(dst_name.clone());
+
+                // Assert
+                assert_ne!(or_instruction.data_type, DataType::DataTypeUnknown);
+
+                // append instruction to latest top-level element of the program
+                let last = self.program.top_level.len() - 1;
+                self.program.top_level[last].body.push(Box::new(or_instruction));
+
+                let result = ValueElement::Variable(dst_name.clone());
+
+                return ( result, ast_node.analyzed_data_type.clone() );
             }
 
             AstNodeOperatorType::NotApplicable => {

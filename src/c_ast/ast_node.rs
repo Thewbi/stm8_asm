@@ -105,6 +105,29 @@ pub fn from_data_type(data_type: &DataType) -> AstNodeType {
     }
 }
 
+// pub fn type_from_data_type(data_type: &DataType) -> AstNodeType {
+//     match data_type {
+//         DataType::DataTypeChar => AstNodeType::ConstChar,
+//         DataType::DataTypeUnsignedChar => AstNodeType::ConstChar,
+//         DataType::DataTypeInt |
+//         DataType::DataTypeSignedInt |
+//         DataType::DataTypeUnsignedInt |
+//         DataType::DataTypeShort |
+//         DataType::DataTypeSignedShort |
+//         DataType::DataTypeUnsignedShort |
+//         DataType::DataTypeLong |
+//         DataType::DataTypeUnsignedLong |
+//         DataType::DataTypeFloat |
+//         DataType::DataTypeDouble |
+//         DataType::DataTypeVoid |
+//         DataType::DataTypeBool => AstNodeType::DataType,
+
+//         DataType::DataTypeStruct(_) => AstNodeType::StructureDeclaration,
+
+//         _ => panic!("Unhandled DataType: '{}'", data_type)
+//     }
+// }
+
 pub fn from_data_type_and_operator(
     ast_ast_assembly_type: &AsmAstAssemblyType,
     ast_node_operator_type: &AstNodeOperatorType) -> String {

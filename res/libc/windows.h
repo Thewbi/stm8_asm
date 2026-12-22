@@ -169,6 +169,13 @@
 //#define INVALID_SET_FILE_POINTER ((DWORD)-1)
 //#define INVALID_FILE_ATTRIBUTES ((DWORD)-1)
 
+/*
+ * PeekMessage() Options
+ */
+#define PM_NOREMOVE         0x0000
+#define PM_REMOVE           0x0001
+#define PM_NOYIELD          0x0002
+
 int CreateFileA(char *lpFileName,
     int dwDesiredAccess,
     int dwShareMode,
@@ -471,6 +478,25 @@ BOOL GetMessageW(
     UINT wMsgFilterMin,
     UINT wMsgFilterMax
 );
+
+/*
+//BOOL
+//WINAPI
+//PeekMessageW(
+//    _Out_ LPMSG lpMsg,
+//    _In_opt_ HWND hWnd,
+//    _In_ UINT wMsgFilterMin,
+//    _In_ UINT wMsgFilterMax,
+//    _In_ UINT wRemoveMsg);
+BOOL
+PeekMessageW(
+    LPMSG lpMsg,
+    HWND hWnd,
+    UINT wMsgFilterMin,
+    UINT wMsgFilterMax,
+    UINT wRemoveMsg
+);
+*/
 
 // BOOL TranslateMessage(
 //   [in] const MSG *lpMsg

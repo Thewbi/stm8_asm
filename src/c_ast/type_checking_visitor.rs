@@ -11,6 +11,7 @@ use crate::AstNodeType;
 use crate::SymbolTable;
 use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::c_ast::ast_node::AstNodeOperatorType;
+use crate::c_ast::ast_node::from_data_type;
 use crate::c_ast::ast_node_id_counter::AST_NODE_ID_COUNTER;
 use crate::common::abi::ABI;
 use crate::common::data_type::DataType;
@@ -1302,6 +1303,7 @@ impl TypeCheckingVisitor {
                     "CreateWindowExW" |
                     "DestroyWindow" |
                     "GetMessageW" |
+                    "PeekMessageW" |
                     "DispatchMessageW" |
                     "ShowWindow" |
                     "TranslateMessage" |
@@ -1311,12 +1313,20 @@ impl TypeCheckingVisitor {
                     "ChoosePixelFormat" |
                     "SetPixelFormat" |
                     "wglCreateContext" |
-                    "wglMakeCurrent"
+                    "wglMakeCurrent" |
+                    "glClearColor" |
+                    "glClearDepth" |
+                    "glLoadIdentity" |
+                    "glEnable" |
+                    "glDepthFunc" |
+                    "glHint" |
+                    "glShadeModel" |
+                    "glClear"
+
                     => {
                         new_symbol_table_entry.abi = ABI::WINAPI;
                     }
                     _ => {
-                        /**/
                         // reminder to not forget
                         if temp_function_name.ends_with("Ex") {
                             panic!("{} - Maybe add the function into the WINAPI list above!", temp_function_name);
@@ -1888,8 +1898,8 @@ impl TypeCheckingVisitor {
         let function_name = ast_node.string_val.clone();
 
         // DEBUG
-        if self.debug {
-            println!("[TCV::FunctionCall] to function using identifier: {:?}", function_name);
+        if !self.debug {
+            println!("[TCV::FunctionCall] function-identifier: '{:?}'", function_name);
         }
 
         // make sure, the identifier is a function name/call
@@ -1970,7 +1980,7 @@ impl TypeCheckingVisitor {
                         //
                         //
                         let actual_parameter_ast_node_id = &ast_node.parameters[param_count-1-i];
-                        let actual_parameter_ast_node = node_map.get(actual_parameter_ast_node_id).unwrap().clone();
+                        let mut actual_parameter_ast_node = node_map.get(actual_parameter_ast_node_id).unwrap().clone();
 
                         // DEBUG - output actual parameter AST node
                         if self.debug {
@@ -2020,6 +2030,37 @@ impl TypeCheckingVisitor {
 
                                     }
                                 }
+                            }
+                            AstNodeType::Binary => {
+
+                                let lhs_id = actual_parameter_ast_node.lhs.expect("Need LHS id!");
+                                let rhs_id = actual_parameter_ast_node.lhs.expect("Need RHS id!");
+
+                                let lhs_data_type = self.visit(lhs_id, node_map, expected_return_data_type);
+                                let rhs_data_type = self.visit(lhs_id, node_map, expected_return_data_type);
+
+                                println!("actual_parameter_ast_node: {:?}", actual_parameter_ast_node);
+                                println!("lhs_data_type: {:?}, rhs_data_type: {:?}", lhs_data_type, rhs_data_type);
+
+                                match actual_parameter_ast_node.operator_type {
+                                    AstNodeOperatorType::Or => {
+                                        let common_data_type = get_common_type(&lhs_data_type, &rhs_data_type);
+                                        actual_parameter_datatype = common_data_type.clone();
+
+                                        actual_parameter_ast_node.analyzed_data_type = common_data_type.clone();
+
+                                        //actual_parameter_ast_node.node_type = from_data_type(&actual_parameter_datatype);
+                                        // actual_parameter_ast_node.node_type = type_from_data_type(&actual_parameter_datatype);
+                                        actual_parameter_ast_node.node_type = AstNodeType::Expression;
+
+                                        node_map.insert(actual_parameter_ast_node.id, actual_parameter_ast_node);
+                                    }
+                                    _ => {
+                                        todo!();
+                                    }
+                                }
+
+                                assert_ne!(actual_parameter_datatype, DataType::DataTypeUnknown, "[TCV] Need data type!");
                             }
                             _ => {
                                 let string_val = actual_parameter_ast_node.string_val.clone();
@@ -2116,6 +2157,17 @@ impl TypeCheckingVisitor {
                         // cast int -> unsigned int
                         if actual_parameter_datatype == DataType::DataTypeInt {
                             if formal_parameter_datatype == DataType::DataTypeUnsignedInt {
+                                actual_parameter_datatype = formal_parameter_datatype.clone();
+                            }
+                        }
+
+                        if actual_parameter_datatype == DataType::DataTypeFloat {
+                            if formal_parameter_datatype == DataType::DataTypeDouble {
+                                actual_parameter_datatype = formal_parameter_datatype.clone();
+                            }
+                        }
+                        if actual_parameter_datatype == DataType::DataTypeDouble {
+                            if formal_parameter_datatype == DataType::DataTypeFloat {
                                 actual_parameter_datatype = formal_parameter_datatype.clone();
                             }
                         }

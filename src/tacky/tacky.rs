@@ -465,7 +465,7 @@ pub fn print_tacky_instruction(instruction: &Instruction, string_buffer: &mut St
         }
 
         InstructionType::Binary => {
-            string_buffer.push_str(format!("Binary(id:{:?}, op:{:?}, src_1:{:?}, src_2:{:?}, dst:{:?})\n", instruction.id, instruction.binary_operator, instruction.src, instruction.src_2, instruction.dst).as_str());
+            string_buffer.push_str(format!("Binary(id:{:?}, \nop:{:?}, \nsrc_1:{:?}, \nsrc_2:{:?}, \ndst:{:?})\n", instruction.id, instruction.binary_operator, instruction.src, instruction.src_2, instruction.dst).as_str());
         }
 
         InstructionType::Jump => {
