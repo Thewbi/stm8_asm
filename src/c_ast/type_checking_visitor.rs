@@ -1295,33 +1295,88 @@ impl TypeCheckingVisitor {
                 // windows.h header and look for the WINAPI keyword and then treat the
                 // function as windows ABI.
                 match temp_function_name.as_str() {
-                    "GetModuleHandleW" |
-                    "RegisterClassExW" |
-                    "UnregisterClassW" |
-                    "DefWindowProcW" |
+                    // "GetModuleHandleW" |
+                    // "RegisterClassExW" |
+                    // "UnregisterClassW" |
+                    // "DefWindowProcW" |
+                    // "CreateFileA" |
+                    // "CreateWindowExW" |
+                    // "DestroyWindow" |
+                    // "GetMessageW" |
+                    // "PeekMessageW" |
+                    // "DispatchMessageW" |
+                    // "ShowWindow" |
+                    // "TranslateMessage" |
+                    // "PostQuitMessage" |
+                    // "GetDC" |
+                    // "ReleaseDC" |
+                    // "ChoosePixelFormat" |
+                    // "SetPixelFormat" |
+                    // "wglCreateContext" |
+                    // "wglMakeCurrent" |
+                    // "glClearColor" |
+                    // "glClearDepth" |
+                    // "glLoadIdentity" |
+                    // "glEnable" |
+                    // "glDepthFunc" |
+                    // "glHint" |
+                    // "glShadeModel" |
+                    // "glClear" |
+                    // "SwapBuffers"
+
                     "CreateFileA" |
+                    "OpenFile" |
+                    "WriteFile" |
+                    "ReadFile" |
+
+                    "ExitProcess" |
+
+                    "GetModuleHandleW" |
+                    "LoadCursorW" |
+                    "LoadIconW" |
+                    "RegisterClassExW" |
+                    "rn RegisterClassW" |
+                    "UnregisterClassW" |
+                    "rn CreateWindowEx" |
                     "CreateWindowExW" |
                     "DestroyWindow" |
+                    "ShowWindow" |
+                    "UpdateWindow" |
+                    "DefWindowProcW" |
+                    "PostQuitMessage" |
                     "GetMessageW" |
                     "PeekMessageW" |
-                    "DispatchMessageW" |
-                    "ShowWindow" |
                     "TranslateMessage" |
-                    "PostQuitMessage" |
+                    "DispatchMessageW" |
+                    "GetLastError" |
                     "GetDC" |
                     "ReleaseDC" |
+
                     "ChoosePixelFormat" |
                     "SetPixelFormat" |
+                    "SwapBuffers" |
+
                     "wglCreateContext" |
                     "wglMakeCurrent" |
+
+                    "glViewport" |
+                    "glMatrixMode" |
+                    "glLoadIdentity" |
+                    "glShadeModel" |
                     "glClearColor" |
                     "glClearDepth" |
-                    "glLoadIdentity" |
+                    "glClear" |
                     "glEnable" |
                     "glDepthFunc" |
                     "glHint" |
-                    "glShadeModel" |
-                    "glClear"
+                    "glLineWidth" |
+                    "glVertex2f" |
+                    "glBegin" |
+                    "glEnd" |
+                    "glTranslatef" |
+
+                    "gluPerspective" |
+                    "gluLookAt"
 
                     => {
                         new_symbol_table_entry.abi = ABI::WINAPI;

@@ -479,7 +479,7 @@ BOOL GetMessageW(
     UINT wMsgFilterMax
 );
 
-/*
+/**/
 //BOOL
 //WINAPI
 //PeekMessageW(
@@ -488,15 +488,14 @@ BOOL GetMessageW(
 //    _In_ UINT wMsgFilterMin,
 //    _In_ UINT wMsgFilterMax,
 //    _In_ UINT wRemoveMsg);
-BOOL
-PeekMessageW(
-    LPMSG lpMsg,
+BOOL PeekMessageW(
+    struct tagMSG* lpMsg,
     HWND hWnd,
     UINT wMsgFilterMin,
     UINT wMsgFilterMax,
     UINT wRemoveMsg
 );
-*/
+
 
 // BOOL TranslateMessage(
 //   [in] const MSG *lpMsg

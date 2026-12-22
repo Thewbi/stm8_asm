@@ -65,19 +65,38 @@ GLvoid ReSizeGLScene(GLsizei width, GLsizei height)
 
 int InitGL()                                            // All Setup For OpenGL Goes Here
 {
-	glShadeModel(GL_SMOOTH);							// Enable Smooth Shading
-	glClearColor(0.0f, 0.0f, 0.0f, 0.5f);				// Black Background
-	glClearDepth(1.0f);									// Depth Buffer Setup
-	glEnable(GL_DEPTH_TEST);							// Enables Depth Testing
-	glDepthFunc(GL_LEQUAL);								// The Type Of Depth Testing To Do
-	glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);	// Really Nice Perspective Calculations
-	return 1;										// Initialization Went OK
+	glShadeModel(GL_SMOOTH);                            // Enable Smooth Shading
+	glClearColor(1.0f, 0.0f, 0.0f, 0.5f);               // Black Background
+	glClearDepth(1.0f);                                 // Depth Buffer Setup
+	glEnable(GL_DEPTH_TEST);                            // Enables Depth Testing
+	glDepthFunc(GL_LEQUAL);                             // The Type Of Depth Testing To Do
+	glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);  // Really Nice Perspective Calculations
+
+	return 1;                                           // Initialization Went OK
 }
 
-int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
+//int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
+int DrawGLScene()
 {
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);	// Clear Screen And Depth Buffer
 	glLoadIdentity();									// Reset The Current Modelview Matrix
+
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+
+    //gluLookAt(0.0f, 0.0f, 5.0f,   // Kamera
+    //    0.0f, 0.0f, 0.0f,   // Ziel
+    //    0.0f, 1.0f, 0.0f);  // Up-Vektor
+
+    float z = -5.0f;
+    glTranslatef(0.0f, 0.0f, z);
+
+    glLineWidth(3.0f);
+    glBegin(GL_LINES);
+    glVertex2f(0.0f, 0.0f);
+    glVertex2f(1.0f, 1.0f);
+    glEnd();
+
 	return 1;										// Everything Went OK
 }
 
@@ -234,7 +253,7 @@ int main() {
     InitGL();
 
     MSG msg;
-/*
+
     int done = 0;
     while (!done)									// Loop That Runs While done=FALSE
 	{
@@ -247,7 +266,7 @@ int main() {
 			//else									// If Not, Deal With Window Messages
 			//{
 				TranslateMessage(&msg);				// Translate The Message
-				DispatchMessage(&msg);				// Dispatch The Message
+				DispatchMessageW(&msg);				// Dispatch The Message
 			//}
 		}
 		else										// If There Are No Messages
@@ -279,9 +298,6 @@ int main() {
 			//}
 		}
 	}
-*/
-
-
 
     //MSG msg;
     //while (GetMessageW(&msg, NULL, 0, 0)) {

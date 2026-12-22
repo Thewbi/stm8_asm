@@ -781,6 +781,7 @@ impl AsmAstMasmEmitterVisitor {
         // Win32 GDI
         self.string_buffer.push_str("extern ChoosePixelFormat:PROC\n");
         self.string_buffer.push_str("extern SetPixelFormat:PROC\n");
+        self.string_buffer.push_str("extern SwapBuffers:PROC\n");
 
         // wgl
         self.string_buffer.push_str("extern wglCreateContext:PROC\n");
@@ -797,9 +798,14 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern glEnable:PROC\n");
         self.string_buffer.push_str("extern glDepthFunc:PROC\n");
         self.string_buffer.push_str("extern glHint:PROC\n");
+        self.string_buffer.push_str("extern glLineWidth:PROC\n");
+        self.string_buffer.push_str("extern glVertex2f:PROC\n");
+        self.string_buffer.push_str("extern glBegin:PROC\n");
+        self.string_buffer.push_str("extern glEnd:PROC\n");
 
         // glu
         self.string_buffer.push_str("extern gluPerspective:PROC\n");
+        self.string_buffer.push_str("extern gluLookAt:PROC\n");
     }
 
     // non-util, implementation functions

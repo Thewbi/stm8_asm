@@ -176,7 +176,7 @@ pub fn produce_c_lexer() -> EpsilonNfa::<State, RegexBuildingBlock> {
     //
     // Float Numeric (token-id: 601) - {D}*"."{D}+({E})?{FS}?
     add_token_definition(&mut converter, &mut combined_fragment, &mut alphabet,
-        "(0|1|2|3|4|5|6|7|8|9)*.(0|1|2|3|4|5|6|7|8|9)+((e|E)(\\+|\\-)?(0|1|2|3|4|5|6|7|8|9)+)?(f|F|l|L)?",
+        "(\\-|\\+)?(0|1|2|3|4|5|6|7|8|9)*.(0|1|2|3|4|5|6|7|8|9)+((e|E)(\\+|\\-)?(0|1|2|3|4|5|6|7|8|9)+)?(f|F|l|L)?",
         "FLOAT_NUMERIC",
         FLOAT_NUMERIC_TOKEN_ID);
 

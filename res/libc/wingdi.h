@@ -130,4 +130,9 @@ BOOL wglMakeCurrent(
   HGLRC unnamedParam2
 );
 
+// https://learn.microsoft.com/de-de/windows/win32/api/wingdi/nf-wingdi-swapbuffers
+BOOL SwapBuffers(
+  HDC unnamedParam1
+);
+
 #endif

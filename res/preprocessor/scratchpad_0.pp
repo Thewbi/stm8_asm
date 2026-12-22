@@ -1,11 +1,8 @@
-// res\C\samples\opengl\gl_clear_0.c
-
-#include <gl.h>
+// res\C\samples\c_samples\float_8.c
 
 int main() {
 
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    float z = -5.0f;
 
-    return 0;
-
+    return 1;
 }

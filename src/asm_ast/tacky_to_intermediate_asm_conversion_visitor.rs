@@ -831,7 +831,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                         = self.symbol_table.borrow_mut().get(&called_function_name).unwrap();
 
                     // DEBUG
-                    if self.debug {
+                    if !self.debug {
                         println!("[T2IASM] function_call_symbol_table_entry: {:?}",
                             function_call_symbol_table_entry);
                     }
@@ -1324,14 +1324,12 @@ impl TackyToIntermediateAsmConversionVisitor {
                     let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");
                     return AsmAstOperand { operand_type: AsmAstOperandType::UnsignedImm(const_val) };
                 }
-
                 DataType::DataTypeLong | DataType::DataTypeUnsignedLong => {
                     let const_val = u64::from_str_radix(&constant_value, 10).expect("REASON");
                     return  AsmAstOperand {
                         operand_type: AsmAstOperandType::UnsignedImm(const_val)
                     };
                 }
-
                 DataType::DataTypeFloat => {
                     // remove optional f,F suffix
                     let mut stripped = rem_last_matches(constant_value, 'f');
@@ -1343,22 +1341,21 @@ impl TackyToIntermediateAsmConversionVisitor {
                 DataType::DataTypeDouble => {
                     // remove optional f,F suffix
                     let mut stripped = rem_last_matches(constant_value, 'f');
-                    println!("stripped: {}", stripped);
+                    // println!("stripped: {}", stripped);
                     stripped = rem_last_matches(stripped, 'F');
-                    println!("stripped: {}", stripped);
+                    // println!("stripped: {}", stripped);
 
                     // remove optional d,D suffix
                     stripped = rem_last_matches(stripped, 'd');
-                    println!("stripped: {}", stripped);
+                    // println!("stripped: {}", stripped);
                     stripped = rem_last_matches(stripped, 'D');
-                    println!("stripped: {}", stripped);
+                    // println!("stripped: {}", stripped);
 
-                    println!("stripped: {}", stripped);
+                    // println!("stripped: {}", stripped);
 
                     let result_double = stripped.parse::<f64>().unwrap();
                     return AsmAstOperand { operand_type: AsmAstOperandType::DoubleImm(result_double) };
                 }
-
                 DataType::DataTypePointer(_) => {
                     // if the data type is pointer and the user insert 0, then accept 0
                     // as a null-ptr. Every other value causes panic
@@ -1371,7 +1368,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                         panic!();
                     }
                 }
-
                 _ => {
                     todo!("Implement: data_type: {}", data_type);
                 }
@@ -3305,6 +3301,9 @@ impl TackyToIntermediateAsmConversionVisitor {
             // normal order
             //let param_index = i;
 
+            let formal_param_data_type = formal_function_parameter_data_types.get(i).unwrap().clone();
+            println!("formal_param_data_type: {}", formal_param_data_type);
+
             // revert - push last parameter first
             let param_index: i32 = total_param_count as i32 + (REGISTER_COUNT as i32 - i as i32) - 1;
 
@@ -3326,9 +3325,36 @@ impl TackyToIntermediateAsmConversionVisitor {
                 ValueElement::Constant(constant_value) => {
 
                     // DEBUG
-                    // println!("[T2IASM] constant_value: {}", constant_value);
-                    let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");
-                    move_push.src = AsmAstOperand { operand_type: AsmAstOperandType::UnsignedImm(const_val) };
+                    println!("[T2IASM] constant_value: {}", constant_value);
+
+                    match formal_param_data_type {
+                        DataType::DataTypeFloat => {
+                            println!("[T2IASM] formal_param_data_type: {:?}", formal_param_data_type);
+                            let const_val = self.parse_immediate_constant_to_type(constant_value, formal_param_data_type.clone());
+                            move_push.src = const_val;
+                        }
+                        DataType::DataTypeDouble => {
+                            println!("[T2IASM] formal_param_data_type: {:?}", formal_param_data_type);
+                            let const_val = self.parse_immediate_constant_to_type(constant_value, formal_param_data_type.clone());
+                            move_push.src = const_val;
+                        }
+                        _ => {
+                            let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");
+                            move_push.src =
+                                AsmAstOperand { operand_type: AsmAstOperandType::UnsignedImm(const_val) };
+                        }
+                    }
+
+                    //let mut stripped = rem_last_matches(constant_value, 'f');
+                    //stripped = rem_last_matches(stripped, 'F');
+
+                    //println!("stripped: {}", stripped);
+
+                    //let const_val: u64 = u64::from_str_radix(&stripped, 10).expect("REASON");
+
+
+
+
                 }
 
                 ValueElement::Variable(variable_name) => {

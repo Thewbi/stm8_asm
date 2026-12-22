@@ -299,6 +299,18 @@ typedef void GLvoid;
 #define GL_SCISSOR_BIT                    0x00080000
 #define GL_ALL_ATTRIB_BITS                0x000fffff
 
+/* BeginMode */
+#define GL_POINTS                         0x0000
+#define GL_LINES                          0x0001
+#define GL_LINE_LOOP                      0x0002
+#define GL_LINE_STRIP                     0x0003
+#define GL_TRIANGLES                      0x0004
+#define GL_TRIANGLE_STRIP                 0x0005
+#define GL_TRIANGLE_FAN                   0x0006
+#define GL_QUADS                          0x0007
+#define GL_QUAD_STRIP                     0x0008
+#define GL_POLYGON                        0x0009
+
 // https://learn.microsoft.com/en-us/windows/win32/opengl/glviewport
 //
 //void WINAPI glViewport(
@@ -338,5 +350,12 @@ void glEnable (GLenum cap);
 void glDepthFunc (GLenum func);
 void glHint (GLenum target, GLenum mode);
 void glClear (GLbitfield mask);
+
+void glLineWidth (GLfloat width);
+void glVertex2f (GLfloat x, GLfloat y);
+void glBegin (GLenum mode);
+void glEnd ();
+
+void glTranslatef (GLfloat x, GLfloat y, GLfloat z);
 
 #endif

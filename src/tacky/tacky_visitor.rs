@@ -1854,6 +1854,10 @@ impl TackyVisitor {
                                 let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
                                 self.declare_temporary_variable(&temp_var_name, data_type);
 
+                                if parameter_ast_node.id == 1562 {
+                                    println!("[TackyVisitor] test");
+                                }
+
                                 let mut br_cnt = 0;
                                 let ( value_element, data_type )
                                     = self.visit(parameter_ast_node.id,
@@ -1865,6 +1869,7 @@ impl TackyVisitor {
 
                                 // DEBUG
                                 if !self.debug {
+                                    println!("[TackyVisitor] parameter_ast_node.id: {:?}", parameter_ast_node.id);
                                     println!("[TackyVisitor] value_element: {:?}", value_element);
                                     println!("[TackyVisitor] data_type: {:?}", data_type);
                                 }
@@ -2002,7 +2007,8 @@ impl TackyVisitor {
                 let last = self.program.top_level.len() - 1;
                 self.program.top_level[last].body.push(Box::new(get_address_instruction));
 
-                return ( dest_variable_element, DataType::DataTypeUnknown );
+                // every pointer is of type long (8 byte) on 64-bit systems
+                return ( dest_variable_element, DataType::DataTypeLong );
             }
 
             AstNodeOperatorType::MulAssignment |
@@ -3970,8 +3976,8 @@ impl TackyVisitor {
                 let last = self.program.top_level.len() - 1;
                 self.program.top_level[last].body.push(Box::new(jump_if_zero_instruction));
 
-                //
                 // Body Statement - block_items
+                //
                 //
 
                 for i in 0..ast_node.block_items.len() {
@@ -3982,8 +3988,8 @@ impl TackyVisitor {
                         &continue_label, &final_end_label);
                 }
 
-                //
                 // continue label
+                //
                 let mut label_instruction: Instruction = Instruction::new();
                 label_instruction.instruction_type = InstructionType::Label;
                 label_instruction.label = self.continue_label(&ast_node, "for_");
@@ -3991,8 +3997,8 @@ impl TackyVisitor {
                 let last = self.program.top_level.len() - 1;
                 self.program.top_level[last].body.push(Box::new(label_instruction));
 
-                //
                 // RHS - post: e.g.: a = a + 1
+                //
                 //
 
                 if let Some(rhs_id) = ast_node.rhs {
@@ -4199,7 +4205,9 @@ impl TackyVisitor {
             }
 
             AstNodeType::Arrow => {
-                return ( self.arrow_handler(ast_node_id, node_map, dst_name.clone(), &continue_label, &final_end_label),
+                return (
+                    self.arrow_handler(ast_node_id, node_map, dst_name.clone(),
+                    &continue_label, &final_end_label),
                     DataType::DataTypeUnknown );
             }
 
