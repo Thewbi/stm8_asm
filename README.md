@@ -23,6 +23,10 @@ A Win32 API window application:
 
 ![win32_api_window](res/images/win32_api_window.png "win32_api_window")
 
+A Win32 API OpenGL Immediate Mode application:
+
+![win32_api_ogl_app](res/images/ogl_tree.png "win32_api_ogl_app")
+
 # Disclaimer
 
 ```

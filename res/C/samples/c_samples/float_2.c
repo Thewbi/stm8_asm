@@ -1,5 +1,17 @@
 // res\C\samples\c_samples\float_2.c
 
+int main() {
+
+    float a = 3.14159f;
+
+    __asm {
+        movss xmm0, real4 ptr [rbp-4]
+        call print_float32
+    }
+
+    return 1;
+}
+
 __asm {
 
     ; SOURCE:
@@ -222,14 +234,3 @@ print_float32 ENDP
 
 }
 
-int main() {
-
-    float a = 3.14159f;
-
-    __asm {
-        movss xmm0, real4 ptr [rbp-4]
-        call print_float32
-    }
-
-    return 1;
-}

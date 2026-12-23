@@ -1,4 +1,4 @@
-// res\C\samples\opengl\opengl_window_2.asm
+; res\C\samples\opengl\opengl_window_2.asm
 
 includelib kernel32.lib
 includelib user32.lib
@@ -55,9 +55,9 @@ extern glLineWidth:PROC
 extern glVertex2f:PROC
 extern glBegin:PROC
 extern glEnd:PROC
+extern glTranslatef:PROC
 extern gluPerspective:PROC
 extern gluLookAt:PROC
-extern glTranslatef:PROC
 
     .data
 align 2

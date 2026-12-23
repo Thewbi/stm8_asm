@@ -1809,8 +1809,9 @@ impl TackyVisitor {
                         let parameter_ast_node = node_map.get(&parameter_ast_node_id).unwrap().clone();
 
                         // DEBUG
-                        if !self.debug {
-                            println!("[TackyVisitor::FunctionCall] ARGUMENT_{}: {:?}", i, parameter_ast_node);
+                        if self.debug {
+                            println!("[TackyVisitor::FunctionCall] ARGUMENT_{}: {:?}",
+                                i, parameter_ast_node);
                         }
 
                         match parameter_ast_node.node_type {
@@ -1868,7 +1869,7 @@ impl TackyVisitor {
                                         &final_end_label);
 
                                 // DEBUG
-                                if !self.debug {
+                                if self.debug {
                                     println!("[TackyVisitor] parameter_ast_node.id: {:?}", parameter_ast_node.id);
                                     println!("[TackyVisitor] value_element: {:?}", value_element);
                                     println!("[TackyVisitor] data_type: {:?}", data_type);
@@ -2046,7 +2047,7 @@ impl TackyVisitor {
 
             AstNodeOperatorType::Or => {
 
-                println!("ast_node: {:?}", ast_node);
+                //println!("[TackyVisitor] ast_node: {:?}", ast_node);
 
                 let mut or_instruction: Instruction = Instruction::new();
                 or_instruction.instruction_type = InstructionType::Binary;

@@ -1953,7 +1953,7 @@ impl TypeCheckingVisitor {
         let function_name = ast_node.string_val.clone();
 
         // DEBUG
-        if !self.debug {
+        if self.debug {
             println!("[TCV::FunctionCall] function-identifier: '{:?}'", function_name);
         }
 
@@ -2094,8 +2094,11 @@ impl TypeCheckingVisitor {
                                 let lhs_data_type = self.visit(lhs_id, node_map, expected_return_data_type);
                                 let rhs_data_type = self.visit(lhs_id, node_map, expected_return_data_type);
 
-                                println!("actual_parameter_ast_node: {:?}", actual_parameter_ast_node);
-                                println!("lhs_data_type: {:?}, rhs_data_type: {:?}", lhs_data_type, rhs_data_type);
+                                // DEBUG
+                                if self.debug {
+                                    println!("[TCV] actual_parameter_ast_node: {:?}", actual_parameter_ast_node);
+                                    println!("[TCV] lhs_data_type: {:?}, rhs_data_type: {:?}", lhs_data_type, rhs_data_type);
+                                }
 
                                 match actual_parameter_ast_node.operator_type {
                                     AstNodeOperatorType::Or => {

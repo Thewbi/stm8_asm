@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::asm_ast::asm_ast::AsmAstOperandType::FloatImm;
 use crate::asm_ast::asm_ast::AsmAstOperandType::Reg;
 use crate::asm_ast::asm_ast::AsmAstAssemblyType;
 use crate::asm_ast::asm_ast::ProgramElement::AsmAstFunctionElement;
@@ -713,10 +714,10 @@ impl AsmAstFixupVisitor {
         new_body: &mut Vec::<Box<AsmAstInstruction>>,
         mut asm_ast_instruction: AsmAstInstruction)
     {
-        // // DEBUG
-        // if asm_ast_instruction.id == 28 {
-        //     println!("asm_ast_instruction: {:?}", asm_ast_instruction);
-        // }
+        // DEBUG
+        if asm_ast_instruction.id == 2 {
+            println!("asm_ast_instruction: {:?}", asm_ast_instruction);
+        }
 
         if asm_ast_instruction.prevent_fix {
             new_body.push(Box::new(asm_ast_instruction));
@@ -741,19 +742,24 @@ impl AsmAstFixupVisitor {
 
             AsmAstInstructionType::Mov => {
                 // DEBUG
-                if self.debug {
-                    println!("Mov {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
+                if !self.debug {
+                    println!("[AsmAstFixupVisitor:line 745] Mov {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
                 }
 
                 // DEBUG
                 //if asm_ast_instruction.id == 5 {
-                if asm_ast_instruction.id == 2 {
-                    //println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
+                if asm_ast_instruction.id == 6 {
+                    println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
                 }
 
                 // replace pseudo operand by relative address on stack
                 asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
                 asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+
+                // DEBUG
+                if !self.debug {
+                    println!("[AsmAstFixupVisitor:line 745] Mov {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
+                }
 
                 if self.replace_pseudo {
 
@@ -807,11 +813,20 @@ impl AsmAstFixupVisitor {
                         }
                     }
 
+
+
+
+
+
+
+
                     // does this instruction require a fix?
                     let mut fix: bool = false;
 
                     // x86 mov cannot move from memory (stack or other memory) to memory directly!
-                    if matches!(asm_ast_instruction.src.operand_type, AsmAstOperandType::Memory(_, _)) || matches!(asm_ast_instruction.src.operand_type, AsmAstOperandType::PseudoMem(_, _)) {
+                    if matches!(asm_ast_instruction.src.operand_type, AsmAstOperandType::Memory(_, _))
+                        || matches!(asm_ast_instruction.src.operand_type, AsmAstOperandType::PseudoMem(_, _))
+                        || matches!(asm_ast_instruction.src.operand_type, AsmAstOperandType::DirectGetAddress(_)) {
                         if matches!(asm_ast_instruction.dst.operand_type, AsmAstOperandType::Memory(_, _)) || matches!(asm_ast_instruction.dst.operand_type, AsmAstOperandType::PseudoMem(_, _)) {
                             fix = true;
                         }
@@ -825,6 +840,8 @@ impl AsmAstFixupVisitor {
                     }
 
                     // if the operands won't assemble/compile, change them!
+                    // Insert another mov instruction, which moves the source value
+                    // into an intermediate register
                     if fix {
 
                         // DEBUG
@@ -835,18 +852,17 @@ impl AsmAstFixupVisitor {
                         // ASSERT: needs a type
                         assert_ne!(asm_ast_instruction.data_type, DataTypeUnknown);
 
-                        let data_type =
+                        let asm_ast_asssembly_type =
                             AsmAstAssemblyType::from_data_type(
                                 &asm_ast_instruction.data_type, &self.type_system.borrow_mut());
 
                         // println!("data_type: {:?}", data_type);
 
                         let mut mov_1 = asm_ast_instruction.clone();
-                        // mov_1.id = 999;
                         mov_1.instruction_type = AsmAstInstructionType::Mov;
                         mov_1.comment.push_str(" ; Added by FixupVistor - clone 1");
                         mov_1.data_type = asm_ast_instruction.data_type.clone();
-                        mov_1.assembly_type = data_type;
+                        mov_1.assembly_type = asm_ast_asssembly_type;
                         mov_1.src_data_type = asm_ast_instruction.src_data_type.clone();
                         mov_1.dst_data_type = asm_ast_instruction.dst_data_type.clone();
 
@@ -854,6 +870,8 @@ impl AsmAstFixupVisitor {
                         if self.debug {
                             println!("[asm_ast_fixup_visitor] data_type: {:?}", asm_ast_instruction.data_type);
                         }
+
+                        // TODO where is mov_1.src set ?!?
 
                         match asm_ast_instruction.data_type {
                             DataType::DataTypeFloat | DataType::DataTypeDouble => {
@@ -865,6 +883,13 @@ impl AsmAstFixupVisitor {
                         }
 
                         new_body.push(Box::new(mov_1));
+
+
+
+
+                        // in the original mov instruction, change the source parameter to the
+                        // intermediate register (filled by the added instruction above)
+                        //
 
                         match asm_ast_instruction.data_type {
                             DataType::DataTypeFloat | DataType::DataTypeDouble => {
@@ -879,7 +904,43 @@ impl AsmAstFixupVisitor {
 
                     } else {
 
-                        new_body.push(Box::new(asm_ast_instruction));
+                        // movss from an immediate value straight into a SSE2 XMM? register is not allowed
+                        if asm_ast_instruction.assembly_type == AsmAstAssemblyType::Float {
+
+                            match asm_ast_instruction.src.operand_type {
+                                FloatImm(imm_value) => {
+                                    if imm_value == 0.0 {
+                                        // setting a SSE2 register to zero is achieved by xor-ing it to itself
+                                        // xorps xmm0, xmm0
+                                        asm_ast_instruction.instruction_type = AsmAstInstructionType::Xor;
+                                        asm_ast_instruction.src = asm_ast_instruction.dst.clone();
+                                        new_body.push(Box::new(asm_ast_instruction));
+                                    } else {
+                                        // setting a SSE2 register to a immediate value is achieved
+                                        // by loading the value into memory, then loading it into
+                                        // the SSE2 register
+                                        //
+                                        //sub rsp, 16
+                                        //mov dword ptr [rsp], 3F000000h    ; asm_ast_instruction.id: '59'
+                                        //movss xmm3, dword ptr [rsp]
+                                        //add rsp, 16
+
+                                        //data_section
+
+                                        // panic!();
+                                        new_body.push(Box::new(asm_ast_instruction));
+                                    }
+                                }
+                                _ => {
+                                    new_body.push(Box::new(asm_ast_instruction));
+                                }
+                            }
+
+                        } else {
+
+                            new_body.push(Box::new(asm_ast_instruction));
+
+                        }
 
                     }
 

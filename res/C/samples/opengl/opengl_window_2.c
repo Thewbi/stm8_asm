@@ -31,7 +31,7 @@ GLvoid ReSizeGLScene(GLsizei width, GLsizei height)
 {
     if (height == 0) // Prevent A Divide By Zero By
     {
-    	height = 1; // Making Height Equal One
+        height = 1; // Making Height Equal One
     }
     glViewport(0, 0, width, height); // Reset The Current Viewport
     glMatrixMode(GL_PROJECTION); // Select The Projection Matrix
@@ -49,14 +49,14 @@ GLvoid ReSizeGLScene(GLsizei width, GLsizei height)
     gluPerspective(field_of_view_y, aspect_ratio, zNear, zFar);
 */
 
-    float field_of_view_y = 45.0f;
+    double field_of_view_y = 45.0;
     //float width_as_float = (GLfloat) width;
-    float width_as_float = 640.0f;
+    double width_as_float = 640.0;
     //float height_as_float = (GLfloat) height;
-    float height_as_float = 480.0f;
-    float aspect_ratio = width_as_float / height_as_float;
-    float zNear = 0.1f;
-    float zFar = 100.0f;
+    double height_as_float = 480.0;
+    double aspect_ratio = width_as_float / height_as_float;
+    double zNear = 0.1;
+    double zFar = 100.0;
     gluPerspective(field_of_view_y, aspect_ratio, zNear, zFar);
 
     glMatrixMode(GL_MODELVIEW); // Select The Modelview Matrix
@@ -65,21 +65,21 @@ GLvoid ReSizeGLScene(GLsizei width, GLsizei height)
 
 int InitGL()                                            // All Setup For OpenGL Goes Here
 {
-	glShadeModel(GL_SMOOTH);                            // Enable Smooth Shading
-	glClearColor(1.0f, 0.0f, 0.0f, 0.5f);               // Black Background
-	glClearDepth(1.0f);                                 // Depth Buffer Setup
-	glEnable(GL_DEPTH_TEST);                            // Enables Depth Testing
-	glDepthFunc(GL_LEQUAL);                             // The Type Of Depth Testing To Do
-	glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);  // Really Nice Perspective Calculations
+    glShadeModel(GL_SMOOTH);                            // Enable Smooth Shading
+    glClearColor(0.2f, 0.0f, 0.0f, 0.5f);               // Black Background
+    glClearDepth(1.1);                                 // Depth Buffer Setup
+    glEnable(GL_DEPTH_TEST);                            // Enables Depth Testing
+    glDepthFunc(GL_LEQUAL);                             // The Type Of Depth Testing To Do
+    glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);  // Really Nice Perspective Calculations
 
-	return 1;                                           // Initialization Went OK
+    return 1;                                           // Initialization Went OK
 }
 
-//int DrawGLScene(GLvoid)									// Here's Where We Do All The Drawing
+//int DrawGLScene(GLvoid)                               // Here's Where We Do All The Drawing
 int DrawGLScene()
 {
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);	// Clear Screen And Depth Buffer
-	glLoadIdentity();									// Reset The Current Modelview Matrix
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // Clear Screen And Depth Buffer
+    glLoadIdentity();                                   // Reset The Current Modelview Matrix
 
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
@@ -88,16 +88,45 @@ int DrawGLScene()
     //    0.0f, 0.0f, 0.0f,   // Ziel
     //    0.0f, 1.0f, 0.0f);  // Up-Vektor
 
-    float z = -5.0f;
-    glTranslatef(0.0f, 0.0f, z);
+    //float z = -5.0f;
+    //glTranslatef(0.0f, 0.0f, z);
+    glTranslatef(0.0f, 0.0f, -5.0f);
 
+/*
     glLineWidth(3.0f);
     glBegin(GL_LINES);
     glVertex2f(0.0f, 0.0f);
     glVertex2f(1.0f, 1.0f);
     glEnd();
+*/
 
-	return 1;										// Everything Went OK
+    //glColor3f(0.1f, 0.85f, 0.2f); // Festive green (optional)
+    glLineWidth(3.0f);
+    glBegin(3); // GL_LINE_STRIP = 3
+
+        // Left side (from trunk base up to peak)
+        glVertex2f(-0.25f, -1.70f);
+        glVertex2f(-0.25f, -1.10f);
+        glVertex2f(-1.40f, -1.10f);
+        glVertex2f(-0.70f, -0.30f);
+        glVertex2f(-1.10f, -0.30f);
+        glVertex2f(-0.45f,  0.50f);
+        glVertex2f(-0.80f,  0.50f);
+        glVertex2f( 0.00f,  1.70f);
+
+        // Right side (from peak back down to trunk base)
+        glVertex2f( 0.80f,  0.50f);
+        glVertex2f( 0.45f,  0.50f);
+        glVertex2f( 1.10f, -0.30f);
+        glVertex2f( 0.70f, -0.30f);
+        glVertex2f( 1.40f, -1.10f);
+        glVertex2f( 0.25f, -1.10f);
+        glVertex2f( 0.25f, -1.70f);
+        glVertex2f(-0.25f, -1.70f);
+
+    glEnd();
+
+    return 1;                                           // Everything Went OK
 }
 
 // in order to compile this application in MSVC using main() instead of WinMain(),
@@ -246,8 +275,10 @@ int main() {
 
     ShowWindow(hWnd, SW_SHOWNORMAL);
 
-    int width = 256;
-    int height = 256;
+    //int width = 256;
+    //int height = 256;
+    int width = 640;
+    int height = 480;
     ReSizeGLScene(width, height);
 
     InitGL();
@@ -255,49 +286,49 @@ int main() {
     MSG msg;
 
     int done = 0;
-    while (!done)									// Loop That Runs While done=FALSE
-	{
-		if (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))	// Is There A Message Waiting?
-		{
-			//if (msg.message == WM_QUIT)				// Have We Received A Quit Message?
-			//{
-			//	done = TRUE;							// If So done=TRUE
-			//}
-			//else									// If Not, Deal With Window Messages
-			//{
-				TranslateMessage(&msg);				// Translate The Message
-				DispatchMessageW(&msg);				// Dispatch The Message
-			//}
-		}
-		else										// If There Are No Messages
-		{
-			// Draw The Scene.  Watch For ESC Key And Quit Messages From DrawGLScene()
-			//if (active)								// Program Active?
-			//{
-				//if (keys[VK_ESCAPE])				// Was ESC Pressed?
-				//{
-				//	done = TRUE;						// ESC Signalled A Quit
-				//}
-				//else								// Not Time To Quit, Update Screen
-				//{
-					DrawGLScene();					// Draw The Scene
-					SwapBuffers(hDC);				// Swap Buffers (Double Buffering)
-				//}
-			//}
+    while (!done)                                   // Loop That Runs While done=FALSE
+    {
+        if (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))    // Is There A Message Waiting?
+        {
+            //if (msg.message == WM_QUIT)                // Have We Received A Quit Message?
+            //{
+            //    done = TRUE;                            // If So done=TRUE
+            //}
+            //else                                    // If Not, Deal With Window Messages
+            //{
+                TranslateMessage(&msg);                // Translate The Message
+                DispatchMessageW(&msg);                // Dispatch The Message
+            //}
+        }
+        else                                        // If There Are No Messages
+        {
+            // Draw The Scene.  Watch For ESC Key And Quit Messages From DrawGLScene()
+            //if (active)                                // Program Active?
+            //{
+                //if (keys[VK_ESCAPE])                // Was ESC Pressed?
+                //{
+                //    done = TRUE;                        // ESC Signalled A Quit
+                //}
+                //else                                // Not Time To Quit, Update Screen
+                //{
+                    DrawGLScene();                    // Draw The Scene
+                    SwapBuffers(hDC);                // Swap Buffers (Double Buffering)
+                //}
+            //}
 
-			//if (keys[VK_F1])						// Is F1 Being Pressed?
-			//{
-			//	keys[VK_F1] = FALSE;					// If So Make Key FALSE
-			//	KillGLWindow();						// Kill Our Current Window
-			//	fullscreen = !fullscreen;				// Toggle Fullscreen / Windowed Mode
-			//	// Recreate Our OpenGL Window
-			//	if (!CreateGLWindow("NeHe's OpenGL Framework", 640, 480, 16, fullscreen))
-			//	{
-			//		return 0;						// Quit If Window Was Not Created
-			//	}
-			//}
-		}
-	}
+            //if (keys[VK_F1])                        // Is F1 Being Pressed?
+            //{
+            //    keys[VK_F1] = FALSE;                    // If So Make Key FALSE
+            //    KillGLWindow();                        // Kill Our Current Window
+            //    fullscreen = !fullscreen;                // Toggle Fullscreen / Windowed Mode
+            //    // Recreate Our OpenGL Window
+            //    if (!CreateGLWindow("NeHe's OpenGL Framework", 640, 480, 16, fullscreen))
+            //    {
+            //        return 0;                        // Quit If Window Was Not Created
+            //    }
+            //}
+        }
+    }
 
     //MSG msg;
     //while (GetMessageW(&msg, NULL, 0, 0)) {

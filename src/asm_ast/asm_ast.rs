@@ -249,8 +249,8 @@ impl AsmAstInstruction {
         // DEBUG
         unsafe {
             // DEBUG
-            if INSTRUCTION_ID == 17 {
-                //println!("[AsmAstInstruction::new()] INSTRUCTION_ID finder!");
+            if INSTRUCTION_ID == 2 {
+                println!("[AsmAstInstruction::new()] INSTRUCTION_ID finder!");
             }
         }
 
@@ -758,31 +758,6 @@ impl AsmAstReg {
                     }
                 }
             }
-            // AsmAstReg::EAX => {
-            //     // panic!("Unhandled: {}", self);
-            //     // append suffix for data type
-            //     match data_type {
-            //         AsmAstAssemblyType::Doubleword => {
-            //             string_buffer.push_str("eax");
-            //         }
-            //         _ => {
-            //             panic!("");
-            //         }
-            //     }
-            // }
-            // AsmAstReg::RAX => {
-            //     // // panic!("Unhandled: {}", self);
-            //     // // append suffix for data type
-            //     // match data_type_size {
-            //     //     AsmAstAssemblyType::Doubleword => {
-            //     //         string_buffer.push_str("rax");
-            //     //     }
-            //     //     _ => {
-            //     //         panic!("");
-            //     //     }
-            //     // }
-            //     string_buffer.push_str("rax");
-            // }
 
             AsmAstReg::BX => {
                 match data_type {
@@ -826,25 +801,6 @@ impl AsmAstReg {
                     }
                 }
             }
-            // AsmAstReg::CX | AsmAstReg::ECX | AsmAstReg::RCX => {
-            //     match data_type {
-            //         AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
-            //             string_buffer.push_str("cl");
-            //         }
-            //         AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
-            //             string_buffer.push_str("ecx");
-            //         }
-            //         AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
-            //             string_buffer.push_str("rcx");
-            //         }
-            //         _ => {
-            //             panic!("");
-            //         }
-            //     }
-            // }
-            // AsmAstReg::RCX => {
-            //     string_buffer.push_str("rcx");
-            // }
 
             AsmAstReg::DX | AsmAstReg::EDX | AsmAstReg::RDX => {
                 match data_type {
@@ -1548,3 +1504,49 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         }
     }
 }
+
+// AsmAstReg::CX | AsmAstReg::ECX | AsmAstReg::RCX => {
+            //     match data_type {
+            //         AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
+            //             string_buffer.push_str("cl");
+            //         }
+            //         AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
+            //             string_buffer.push_str("ecx");
+            //         }
+            //         AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
+            //             string_buffer.push_str("rcx");
+            //         }
+            //         _ => {
+            //             panic!("");
+            //         }
+            //     }
+            // }
+            // AsmAstReg::RCX => {
+            //     string_buffer.push_str("rcx");
+            // }
+
+            // AsmAstReg::EAX => {
+            //     // panic!("Unhandled: {}", self);
+            //     // append suffix for data type
+            //     match data_type {
+            //         AsmAstAssemblyType::Doubleword => {
+            //             string_buffer.push_str("eax");
+            //         }
+            //         _ => {
+            //             panic!("");
+            //         }
+            //     }
+            // }
+            // AsmAstReg::RAX => {
+            //     // // panic!("Unhandled: {}", self);
+            //     // // append suffix for data type
+            //     // match data_type_size {
+            //     //     AsmAstAssemblyType::Doubleword => {
+            //     //         string_buffer.push_str("rax");
+            //     //     }
+            //     //     _ => {
+            //     //         panic!("");
+            //     //     }
+            //     // }
+            //     string_buffer.push_str("rax");
+            // }
