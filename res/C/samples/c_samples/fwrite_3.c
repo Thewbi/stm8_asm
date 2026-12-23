@@ -2,6 +2,7 @@
 
 #pragma pack (1)
 
+#include <windows.h>
 #include <stdint.h>
 
 int CreateFileA(char* lpFileName,
@@ -19,11 +20,11 @@ int WriteFile(
     long lpNumberOfBytesWritten,
     long lpOverlapped);
 
-struct Date {
-    int year;
-    int month;
-    int day;
-};
+//struct Date {
+//    int year;
+//    int month;
+//    int day;
+//};
 
 // size: 14 byte
 struct BmpHeader {
@@ -60,14 +61,25 @@ int main() {
 
     int file_handle = 0;
 
+    //file_handle = CreateFileA(
+    //    "C:\\users\\lapto\\temp\\test.bmp",
+    //    0x10000000,     // dwDesiredAccess (GENERIC_READ: 0x80000000) (GENERIC_WRITE: 0x40000000)
+    //    0,              // dwShareMode (FILE_SHARE_READ: 0x00000001) (FILE_SHARE_WRITE: 0x00000002)
+    //    0,              // lpSecurityAttributes
+    //    0,              // dwCreationDisposition (OPEN_EXISTING: 3)
+    //    0x80,           // dwFlagsAndAttributes (FILE_ATTRIBUTE_READONLY: 1, FILE_ATTRIBUTE_NORMAL: 0x80)
+    //    4               // hTemplateFile
+    //);
+
     file_handle = CreateFileA(
         "C:\\users\\lapto\\temp\\test.bmp",
-        0x10000000,     // dwDesiredAccess (GENERIC_READ: 0x80000000) (GENERIC_WRITE: 0x40000000)
-        0,              // dwShareMode (FILE_SHARE_READ: 0x00000001) (FILE_SHARE_WRITE: 0x00000002)
-        0,              // lpSecurityAttributes
-        0,              // dwCreationDisposition (OPEN_EXISTING: 3)
-        0x80,           // dwFlagsAndAttributes (FILE_ATTRIBUTE_READONLY: 1, FILE_ATTRIBUTE_NORMAL: 0x80)
-        4               // hTemplateFile
+        GENERIC_WRITE,          // dwDesiredAccess
+        0,                      // dwShareMode
+        0,                      // lpSecurityAttributes
+        //CREATE_NEW,             // dwCreationDisposition
+        CREATE_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL,  // dwFlagsAndAttributes
+        0                       // hTemplateFile
     );
 
     struct BmpHeader bmp_header_1;

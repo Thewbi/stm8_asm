@@ -2212,7 +2212,7 @@ impl TackyVisitor {
                         data_type_as_string = lhs_rhs_node.string_val.clone();
 
                         let ts = self.type_system.borrow_mut();
-                        lhs_data_type = ts.get(data_type_as_string.to_lowercase().as_str()).unwrap().clone();
+                        lhs_data_type = ts.get(data_type_as_string.as_str()).unwrap().clone();
                     }
                 }
 

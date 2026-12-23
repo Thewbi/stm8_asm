@@ -1683,7 +1683,10 @@ impl<'a> Preprocessor<'a> {
                         // };
                         // #pragma pack(pop)
 
-                        println!("{:?} ", token);
+                        // DEBUG
+                        if self.debug {
+                            println!("[Preprocessor]: {:?} ", token);
+                        }
 
                         match preprocessor_pragma_operating_mode {
 

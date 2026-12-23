@@ -3013,10 +3013,19 @@ impl TypeCheckingVisitor {
 
             AstNodeType::StructureDeclaration => {
                 // DEBUG
-                if self.debug {
+                if !self.debug {
                     println!("{} {:?}", ast_node.id, ast_node);
                 }
-                return self.type_system.borrow_mut().get(&ast_node.string_val.to_lowercase()).unwrap().clone();
+
+                //let string_val = ast_node.string_val.to_lowercase();
+                let string_val = ast_node.string_val.clone();
+
+                //println!("string_val: {}", string_val);
+                //if self.type_system.borrow_mut().contains_key("Date") {
+                //    println!("test");
+                //}
+
+                return self.type_system.borrow_mut().get(&string_val).unwrap().clone();
             }
 
             AstNodeType::EnumDeclaration => {
