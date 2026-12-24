@@ -1,6 +1,7 @@
 // res\C\samples\opengl\glew_init.c
 
 #define GLEW_STATIC // Remove this line if linking dynamically against glew32.dll
+
 #include <glew.h>
 
 int main() {

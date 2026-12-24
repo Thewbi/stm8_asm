@@ -1188,7 +1188,7 @@ impl AsmAstMasmEmitterVisitor {
             AsmAstInstructionType::Mov => {
 
                 // DEBUG - output the asm_ast_instruction
-                if !self.debug {
+                if self.debug {
                     println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()]");
                     println!("---------------------------------------..................................");
                     println!("asm_ast_instruction: {:?}", asm_ast_instruction);
@@ -2051,7 +2051,7 @@ impl AsmAstMasmEmitterVisitor {
             }
 
             AsmAstInstructionType::Xor => {
-                println!("[AsmAstASEmitterVisitor] {:?}", asm_ast_instruction);
+                // println!("[AsmAstASEmitterVisitor] {:?}", asm_ast_instruction);
 
                 match asm_ast_instruction.assembly_type {
                     AsmAstAssemblyType::Float => {

@@ -716,7 +716,7 @@ impl AsmAstFixupVisitor {
     {
         // DEBUG
         if asm_ast_instruction.id == 2 {
-            println!("asm_ast_instruction: {:?}", asm_ast_instruction);
+            //println!("[AsmAstFixupVisitor] asm_ast_instruction: {:?}", asm_ast_instruction);
         }
 
         if asm_ast_instruction.prevent_fix {
@@ -742,14 +742,14 @@ impl AsmAstFixupVisitor {
 
             AsmAstInstructionType::Mov => {
                 // DEBUG
-                if !self.debug {
-                    println!("[AsmAstFixupVisitor:line 745] Mov {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
+                if self.debug {
+                    println!("[AsmAstFixupVisitor:line 746] Mov {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
                 }
 
                 // DEBUG
                 //if asm_ast_instruction.id == 5 {
                 if asm_ast_instruction.id == 6 {
-                    println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
+                    // println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
                 }
 
                 // replace pseudo operand by relative address on stack
@@ -757,8 +757,8 @@ impl AsmAstFixupVisitor {
                 asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
 
                 // DEBUG
-                if !self.debug {
-                    println!("[AsmAstFixupVisitor:line 745] Mov {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
+                if self.debug {
+                    println!("[AsmAstFixupVisitor:line 761] Mov {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
                 }
 
                 if self.replace_pseudo {

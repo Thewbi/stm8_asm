@@ -93,6 +93,44 @@ impl<'a> Preprocessor<'a> {
         }
     }
 
+    pub fn complete_empty_define(
+        expression_parser: &mut ExpressionParser,
+        defined_symbol_map: &mut HashMap<String, DefineSymbol>,
+        definition_string_buffer: &mut String,
+        writer: &mut BufWriter<File>) -> PreprocessorOperatingMode {
+
+        let mut defined_symbol = DefineSymbol::new();
+        defined_symbol.name = String::from("UNKNOWN");
+        defined_symbol.definition = String::from("0");
+        defined_symbol.has_defined_value = false;
+        if let Some(node) = expression_parser.arena.next() {
+            defined_symbol.name = node.data.text.clone();
+        }
+
+        //// DEBUG
+        //if self.debug {
+        //    println!("[Preprocessor] Inserting new define: {:?} ", defined_symbol);
+        //}
+
+        // insert the symbol into the symbol map
+        defined_symbol_map.insert(defined_symbol.name.clone(), defined_symbol);
+
+        // back to NORMAL mode because the define has been consumed
+        //preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
+
+        // reset
+        definition_string_buffer.clear();
+
+        // back to NORMAL mode
+        //preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
+
+        // output a space
+        write!(writer, "\n");
+
+        // back to NORMAL mode because the define has been consumed
+        return PreprocessorOperatingMode::Normal;
+    }
+
     pub fn process(&mut self,
         writer: &mut BufWriter<File>,
         defined_symbol_map: &mut HashMap<String, DefineSymbol>)
@@ -173,7 +211,7 @@ impl<'a> Preprocessor<'a> {
 
                 // DEBUG
                 if self.debug {
-                    println!("Token consumed: {}", token_text);
+                    println!("[Preprocessor] Token consumed: {}", token_text);
                 }
 
                 // PRE-PREPROCESSING: Handle single line comments
@@ -185,6 +223,20 @@ impl<'a> Preprocessor<'a> {
                     match token.token_id {
                         PP_SINGLELINE_COMMENT_START_TOKEN_ID => {
                             single_line_comment_mode = true;
+
+                            // example:
+                            // #define GLEW_STATIC // Remove this line if linking dynamically against glew32.dll
+                            // if a single line comment takes the place of an interface or definition,
+                            // the define processing will complete without interface or definition
+                            if preprocessor_operating_mode == PreprocessorOperatingMode::DefineIfcOrDefinition {
+                                preprocessor_operating_mode = Self::complete_empty_define(
+                                    &mut expression_parser,
+                                    defined_symbol_map,
+                                    &mut definition_string_buffer,
+                                    writer
+                                );
+                            }
+
                             // output a newline
                             //write!(writer, "2\n");
                             continue;
@@ -270,7 +322,7 @@ impl<'a> Preprocessor<'a> {
 
                 // DEBUG
                 if self.debug {
-                    println!("Current Token: '{}', preprocessor_operating_mode: {}", token, preprocessor_operating_mode);
+                    println!("[Preprocessor] Current Token: '{}', preprocessor_operating_mode: {}", token, preprocessor_operating_mode);
                 }
 
                 match preprocessor_operating_mode {
@@ -320,8 +372,8 @@ impl<'a> Preprocessor<'a> {
 
                                 let mut out_enable: bool = true;
 
-                                // the body of an if-PPI is only enabled if itself is enabled and
-                                // if all if-PPI below it on the stack are also enabled!
+                                // the body of an if-PPI is only enabled if it is itself is
+                                // enabled and if all if-PPI below it on the stack are also enabled!
                                 for frame in &pp_if_frame_stack {
                                     out_enable = frame.output_enabled;
                                     if !out_enable {
@@ -472,7 +524,7 @@ impl<'a> Preprocessor<'a> {
 
                                     // DEBUG
                                     if self.debug {
-                                        println!("OUT: '{}'", token.text);
+                                        println!("[Preprocessor] OUT: '{}'", token.text);
                                     }
 
                                     let mut output_text = String::new();
@@ -890,9 +942,7 @@ impl<'a> Preprocessor<'a> {
                                                                 //      1. insert token into string_buffer
                                                                 string_buffer.push_str(token.text.clone().as_str());
                                                                 //      2. back to (START)
-
                                                             }
-
 
                                                         } else {
                                                             // println!("done. string_buffer={}", string_buffer);
@@ -914,204 +964,7 @@ impl<'a> Preprocessor<'a> {
                                             }
 
                                             // }
-/*
-                                            if USE_PLAIN_TEXT_REPLACE {
 
-                                                output_text = token.text.clone();
-                                                if defined_symbol_map.contains_key(&output_text) {
-                                                    output_text = self.start_replace_loop(
-                                                        &mut preprocessor_lexer, &token, defined_symbol_map, &output_text);
-                                                }
-
-                                            } else {
-
-                                                let macro_name_token = token.clone();
-                                                output_text = token.text;
-                                                if defined_symbol_map.contains_key(&output_text) {
-
-                                                    // println!("plain text token recognized as symbol/macro: {}", output_text);
-
-                                                    let macro_symbol = defined_symbol_map.get(&output_text).unwrap();
-
-                                                    // DEBUG
-                                                    if self.debug {
-                                                        println!("plain text token '{}' recognized as symbol/macro: {:?}", output_text, macro_symbol);
-                                                    }
-
-                                                    let formal_parameter_count = macro_symbol.formal_parameter_map.len();
-
-                                                    // DEBUG
-                                                    if self.debug {
-                                                        println!("parameter_count: {}", formal_parameter_count);
-                                                    }
-
-                                                    // build a custom define_symbol for the macro/symbol
-                                                    let mut define_symbol: DefineSymbol = DefineSymbol::new();
-                                                    define_symbol.name = output_text.clone();
-
-                                                    // macro name
-                                                    define_symbol.expression_parser.process_token(macro_name_token);
-
-                                                    // println!("balanced: {}", define_symbol.expression_parser.is_tree_balanced());
-
-                                                    loop {
-
-                                                        if let Some(token) = preprocessor_lexer.next() {
-                                                            if token.text != "\\" {
-                                                                define_symbol.expression_parser.process_token(token);
-
-                                                                let balanced = define_symbol.expression_parser.is_tree_balanced();
-                                                                // println!("balanced: {}", balanced);
-
-                                                                if balanced {
-                                                                    break;
-                                                                }
-                                                            }
-                                                        } else {
-                                                            break;
-                                                        }
-                                                    }
-
-                                                    // DEBUG:
-                                                    if self.debug {
-                                                        define_symbol.expression_parser.print_dot();
-                                                    }
-
-                                                    /*
-                                                    let mut consumed_parameter = 0;
-                                                    if formal_parameter_count > 0 {
-
-                                                        // opening bracket
-                                                        let token_opening_bracket = preprocessor_lexer.next().unwrap();
-                                                        define_symbol.expression_parser.process_token(token_opening_bracket);
-
-                                                        // all actual parameters
-                                                        while formal_parameter_count > 0 {
-
-                                                            let token = preprocessor_lexer.next().unwrap();
-
-                                                            // DEBUG
-                                                            if self.debug {
-                                                                println!("{}", token.token_id);
-                                                            }
-
-                                                            match token.token_id {
-
-                                                                PP_NUMERIC_TOKEN_ID | PP_IDENTIFIER_TOKEN_ID => {
-                                                                    // put next actual parameter into the symbol
-                                                                    define_symbol.expression_parser.process_token(token);
-
-                                                                    consumed_parameter = consumed_parameter + 1;
-
-                                                                    formal_parameter_count = formal_parameter_count - 1;
-                                                                }
-
-                                                                _ => {
-                                                                    // ignore
-                                                                    println!("test");
-                                                                }
-                                                            }
-                                                        }
-
-                                                        // closing bracket
-                                                        let token_closing_bracket = preprocessor_lexer.next().unwrap();
-                                                        define_symbol.expression_parser.process_token(token_closing_bracket);
-                                                    }
-                                                    */
-
-                                                    let mut cycle_detection_set: Vec<String> = Vec::new();
-
-                                                    let mut cycle_breaker: usize = 0;
-
-                                                    // start a loop which keeps replacing symbols until
-                                                    // there are no more symbols to replace!
-                                                    // TODO: Edge Case: Brake cycles!
-                                                    let mut replaced: bool = true;
-                                                    while replaced {
-
-                                                        if cycle_breaker == 30 {
-                                                            panic!("[PREPROCESSOR] Cycle breaker broke the loop after {} cycles of symbol resolution! Either the preprocessor is buggy or there is a cycle in your set of macros!", cycle_breaker);
-                                                        }
-                                                        cycle_breaker = cycle_breaker + 1;
-
-                                                        // DEBUG - BEFORE: output AST before replacement
-                                                        if self.debug {
-                                                            // define_symbol.expression_parser.print_dot();
-                                                            let root_id = define_symbol.expression_parser.arena.find_root();
-                                                            print_arena_dot(&define_symbol.expression_parser.arena, root_id);
-                                                        }
-
-                                                        // if cycle_detection_set.contains(&define_symbol.name) {
-                                                        //     println!("[ERR][PREPROCESSOR] Cycle detected while replacing '{}'", &define_symbol.name);
-                                                        //     println!("[ERR][PREPROCESSOR] List of visited token is: {:?}", &cycle_detection_set);
-                                                        //     panic!("[ERR][PREPROCESSOR] Cycle detected! Already replaced token is: {}", &define_symbol.name);
-                                                        // }
-                                                        // cycle_detection_set.push(define_symbol.name.clone());
-
-                                                        replaced = self.replace_symbols(
-                                                            &mut define_symbol.expression_parser.arena,
-                                                            &define_symbol.expression_parser.ptr_node_id,
-                                                            defined_symbol_map,
-                                                            &self.preprocessor_dfa,
-                                                            &preprocessor_lexer,
-                                                            &mut cycle_detection_set,
-                                                            true,
-                                                            self.debug);
-
-                                                        // DEBUG - AFTER: output AST after replacement
-                                                        if self.debug {
-                                                            //define_symbol.expression_parser.print_dot();
-                                                            let root_id = define_symbol.expression_parser.arena.find_root();
-                                                            print_arena_dot(&define_symbol.expression_parser.arena, root_id);
-                                                        }
-                                                    }
-
-                                                    // DEBUG - AFTER: output AST after replacement
-                                                    if self.debug {
-                                                        define_symbol.expression_parser.print_dot();
-                                                    }
-
-                                                    fn output_prefix(data: &Token) -> String {
-                                                        return String::new();
-                                                    }
-                                                    fn output_infix(data: &Token) -> String {
-                                                        match data.token_id {
-                                                            PP_CLOSED_BRACKET_PAIR_TOKEN_ID => {
-                                                                return String::from("(");
-                                                            }
-                                                            _ => {
-                                                                // if data.text == "#" {
-                                                                //     return String::from(" hAsHtAg ");
-                                                                // }
-                                                                return String::from(&data.text);
-                                                            }
-                                                        }
-                                                    }
-                                                    fn output_postfix(data: &Token) -> String {
-                                                        match data.token_id {
-                                                            PP_CLOSED_BRACKET_PAIR_TOKEN_ID => {
-                                                                return String::from(")");
-                                                            }
-                                                            _ => {
-                                                                return String::new();
-                                                            }
-                                                        }
-                                                    }
-
-                                                    let mut string_buffer: String = String::new();
-                                                    define_symbol.expression_parser.arena.recurse_arena(
-                                                        &output_prefix,
-                                                        &output_infix,
-                                                        &output_postfix,
-                                                        &NodeId { index: define_symbol.expression_parser.arena.find_root() },
-                                                        &mut string_buffer
-                                                    );
-
-                                                    output_text = string_buffer;
-                                                }
-
-                                            }
- */
                                         }
                                     }
 
@@ -1157,33 +1010,12 @@ impl<'a> Preprocessor<'a> {
                                     // println!("Definition: '{}'", definition_string_buffer);
                                 }
 
-                                let mut defined_symbol = DefineSymbol::new();
-                                defined_symbol.name = String::from("UNKNOWN");
-                                defined_symbol.definition = String::from("0");
-                                defined_symbol.has_defined_value = false;
-                                if let Some(node) = expression_parser.arena.next() {
-                                    defined_symbol.name = node.data.text.clone();
-                                }
-
-                                // DEBUG
-                                if self.debug {
-                                    println!("[Preprocessor] Inserting new define: {:?} ", defined_symbol);
-                                }
-
-                                // insert the symbol into the symbol map
-                                defined_symbol_map.insert(defined_symbol.name.clone(), defined_symbol);
-
-                                // back to NORMAL mode because the define has been consumed
-                                preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
-
-                                // reset
-                                definition_string_buffer.clear();
-
-                                // back to NORMAL mode
-                                preprocessor_operating_mode = PreprocessorOperatingMode::Normal;
-
-                                // output a space
-                                write!(writer, "\n");
+                                preprocessor_operating_mode = Self::complete_empty_define(
+                                    &mut expression_parser,
+                                    defined_symbol_map,
+                                    &mut definition_string_buffer,
+                                    writer
+                                );
                             }
 
                             PP_OPENING_BRACKET_TOKEN_ID => {
@@ -2920,70 +2752,6 @@ impl<'a> Preprocessor<'a> {
 
                                 self.extract_actual_parameters(&arena_clone, right_node, &right_node_id, &mut replace_map, &define_symbol.formal_parameter_map_index_to_param, &mut actual_parameter_index);
 
-/*
-                                // walk the tree to fill the parameter replace map
-                                for token_node in arena_clone {
-
-                                    let token = token_node.data;
-
-                                    // the iterator over the tree nodes is implemented in a weird way.
-                                    // It will loop back to the left node once it has iterated over the
-                                    // actual parameters. To stop iterating after the formal parameters,
-                                    // the left node is identified here as a signal that all formal
-                                    // parameters have been processed.
-                                    //
-                                    // TODO: find a cleaner way to extract the formal parameters.
-                                    // They are the leaves of the subtree...
-                                    if token == end_token {
-                                        break;
-                                    }
-
-                                    // DEBUG
-                                    // if debug {
-                                        println!("{}", token.text);
-                                    // }
-
-                                    if token.text == "," {
-
-                                        // ignore comma (parameter separator)
-
-                                    }
-                                    else if token.text == "#" {
-
-                                        panic!("######");
-
-                                    }
-                                    else {
-
-                                        // fill formal and actual values into the replace_map
-                                        let key_option = define_symbol.formal_parameter_map.get(&actual_parameter_index);
-                                        let mut key = String::new();
-                                        if let Some(key_from_option) = key_option {
-                                            key = key_from_option.clone();
-                                        } else {
-                                            println!("\n\n---\n{:?}\n---\n\n", define_symbol);
-                                            panic!("File: {}, Line: {}", token.file, token.line);
-                                        }
-
-                                        // let value = token.text.clone();
-
-                                        // convert the entire subtree into a string
-                                        let value = "";
-                                        while
-
-                                        // DEBUG
-                                        println!("[Param-Replace-Map: Index: {}] key: '{}', value: '{}'", actual_parameter_index, key, value);
-
-                                        // insert formal parameter as key and
-                                        // actual parameter-value as value into the
-                                        // parameter replace map
-                                        replace_map.insert(key, value);
-
-                                        // increment index
-                                        actual_parameter_index = actual_parameter_index + 1;
-                                    }
-                                }
- */
                                 // DEBUG print parameter replace map
                                 if self.debug {
                                     println!("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^");
@@ -3052,8 +2820,6 @@ impl<'a> Preprocessor<'a> {
                                 // replace the original node of the macro by the AST that
                                 // represents it's definition
                                 //
-
-
 
                                 // if !at_root {
                                 //     panic!()
@@ -3556,3 +3322,272 @@ pub fn print_arena_dot_mark(arena: &Arena<Token>, node_id: usize, mark_node_id: 
     writer.flush().expect("flush failed!");
 }
 
+
+
+
+
+
+/*
+                                            if USE_PLAIN_TEXT_REPLACE {
+
+                                                output_text = token.text.clone();
+                                                if defined_symbol_map.contains_key(&output_text) {
+                                                    output_text = self.start_replace_loop(
+                                                        &mut preprocessor_lexer, &token, defined_symbol_map, &output_text);
+                                                }
+
+                                            } else {
+
+                                                let macro_name_token = token.clone();
+                                                output_text = token.text;
+                                                if defined_symbol_map.contains_key(&output_text) {
+
+                                                    // println!("plain text token recognized as symbol/macro: {}", output_text);
+
+                                                    let macro_symbol = defined_symbol_map.get(&output_text).unwrap();
+
+                                                    // DEBUG
+                                                    if self.debug {
+                                                        println!("plain text token '{}' recognized as symbol/macro: {:?}", output_text, macro_symbol);
+                                                    }
+
+                                                    let formal_parameter_count = macro_symbol.formal_parameter_map.len();
+
+                                                    // DEBUG
+                                                    if self.debug {
+                                                        println!("parameter_count: {}", formal_parameter_count);
+                                                    }
+
+                                                    // build a custom define_symbol for the macro/symbol
+                                                    let mut define_symbol: DefineSymbol = DefineSymbol::new();
+                                                    define_symbol.name = output_text.clone();
+
+                                                    // macro name
+                                                    define_symbol.expression_parser.process_token(macro_name_token);
+
+                                                    // println!("balanced: {}", define_symbol.expression_parser.is_tree_balanced());
+
+                                                    loop {
+
+                                                        if let Some(token) = preprocessor_lexer.next() {
+                                                            if token.text != "\\" {
+                                                                define_symbol.expression_parser.process_token(token);
+
+                                                                let balanced = define_symbol.expression_parser.is_tree_balanced();
+                                                                // println!("balanced: {}", balanced);
+
+                                                                if balanced {
+                                                                    break;
+                                                                }
+                                                            }
+                                                        } else {
+                                                            break;
+                                                        }
+                                                    }
+
+                                                    // DEBUG:
+                                                    if self.debug {
+                                                        define_symbol.expression_parser.print_dot();
+                                                    }
+
+                                                    /*
+                                                    let mut consumed_parameter = 0;
+                                                    if formal_parameter_count > 0 {
+
+                                                        // opening bracket
+                                                        let token_opening_bracket = preprocessor_lexer.next().unwrap();
+                                                        define_symbol.expression_parser.process_token(token_opening_bracket);
+
+                                                        // all actual parameters
+                                                        while formal_parameter_count > 0 {
+
+                                                            let token = preprocessor_lexer.next().unwrap();
+
+                                                            // DEBUG
+                                                            if self.debug {
+                                                                println!("{}", token.token_id);
+                                                            }
+
+                                                            match token.token_id {
+
+                                                                PP_NUMERIC_TOKEN_ID | PP_IDENTIFIER_TOKEN_ID => {
+                                                                    // put next actual parameter into the symbol
+                                                                    define_symbol.expression_parser.process_token(token);
+
+                                                                    consumed_parameter = consumed_parameter + 1;
+
+                                                                    formal_parameter_count = formal_parameter_count - 1;
+                                                                }
+
+                                                                _ => {
+                                                                    // ignore
+                                                                    println!("test");
+                                                                }
+                                                            }
+                                                        }
+
+                                                        // closing bracket
+                                                        let token_closing_bracket = preprocessor_lexer.next().unwrap();
+                                                        define_symbol.expression_parser.process_token(token_closing_bracket);
+                                                    }
+                                                    */
+
+                                                    let mut cycle_detection_set: Vec<String> = Vec::new();
+
+                                                    let mut cycle_breaker: usize = 0;
+
+                                                    // start a loop which keeps replacing symbols until
+                                                    // there are no more symbols to replace!
+                                                    // TODO: Edge Case: Brake cycles!
+                                                    let mut replaced: bool = true;
+                                                    while replaced {
+
+                                                        if cycle_breaker == 30 {
+                                                            panic!("[PREPROCESSOR] Cycle breaker broke the loop after {} cycles of symbol resolution! Either the preprocessor is buggy or there is a cycle in your set of macros!", cycle_breaker);
+                                                        }
+                                                        cycle_breaker = cycle_breaker + 1;
+
+                                                        // DEBUG - BEFORE: output AST before replacement
+                                                        if self.debug {
+                                                            // define_symbol.expression_parser.print_dot();
+                                                            let root_id = define_symbol.expression_parser.arena.find_root();
+                                                            print_arena_dot(&define_symbol.expression_parser.arena, root_id);
+                                                        }
+
+                                                        // if cycle_detection_set.contains(&define_symbol.name) {
+                                                        //     println!("[ERR][PREPROCESSOR] Cycle detected while replacing '{}'", &define_symbol.name);
+                                                        //     println!("[ERR][PREPROCESSOR] List of visited token is: {:?}", &cycle_detection_set);
+                                                        //     panic!("[ERR][PREPROCESSOR] Cycle detected! Already replaced token is: {}", &define_symbol.name);
+                                                        // }
+                                                        // cycle_detection_set.push(define_symbol.name.clone());
+
+                                                        replaced = self.replace_symbols(
+                                                            &mut define_symbol.expression_parser.arena,
+                                                            &define_symbol.expression_parser.ptr_node_id,
+                                                            defined_symbol_map,
+                                                            &self.preprocessor_dfa,
+                                                            &preprocessor_lexer,
+                                                            &mut cycle_detection_set,
+                                                            true,
+                                                            self.debug);
+
+                                                        // DEBUG - AFTER: output AST after replacement
+                                                        if self.debug {
+                                                            //define_symbol.expression_parser.print_dot();
+                                                            let root_id = define_symbol.expression_parser.arena.find_root();
+                                                            print_arena_dot(&define_symbol.expression_parser.arena, root_id);
+                                                        }
+                                                    }
+
+                                                    // DEBUG - AFTER: output AST after replacement
+                                                    if self.debug {
+                                                        define_symbol.expression_parser.print_dot();
+                                                    }
+
+                                                    fn output_prefix(data: &Token) -> String {
+                                                        return String::new();
+                                                    }
+                                                    fn output_infix(data: &Token) -> String {
+                                                        match data.token_id {
+                                                            PP_CLOSED_BRACKET_PAIR_TOKEN_ID => {
+                                                                return String::from("(");
+                                                            }
+                                                            _ => {
+                                                                // if data.text == "#" {
+                                                                //     return String::from(" hAsHtAg ");
+                                                                // }
+                                                                return String::from(&data.text);
+                                                            }
+                                                        }
+                                                    }
+                                                    fn output_postfix(data: &Token) -> String {
+                                                        match data.token_id {
+                                                            PP_CLOSED_BRACKET_PAIR_TOKEN_ID => {
+                                                                return String::from(")");
+                                                            }
+                                                            _ => {
+                                                                return String::new();
+                                                            }
+                                                        }
+                                                    }
+
+                                                    let mut string_buffer: String = String::new();
+                                                    define_symbol.expression_parser.arena.recurse_arena(
+                                                        &output_prefix,
+                                                        &output_infix,
+                                                        &output_postfix,
+                                                        &NodeId { index: define_symbol.expression_parser.arena.find_root() },
+                                                        &mut string_buffer
+                                                    );
+
+                                                    output_text = string_buffer;
+                                                }
+
+                                            }
+ */
+
+
+ /*
+                                // walk the tree to fill the parameter replace map
+                                for token_node in arena_clone {
+
+                                    let token = token_node.data;
+
+                                    // the iterator over the tree nodes is implemented in a weird way.
+                                    // It will loop back to the left node once it has iterated over the
+                                    // actual parameters. To stop iterating after the formal parameters,
+                                    // the left node is identified here as a signal that all formal
+                                    // parameters have been processed.
+                                    //
+                                    // TODO: find a cleaner way to extract the formal parameters.
+                                    // They are the leaves of the subtree...
+                                    if token == end_token {
+                                        break;
+                                    }
+
+                                    // DEBUG
+                                    // if debug {
+                                        println!("{}", token.text);
+                                    // }
+
+                                    if token.text == "," {
+
+                                        // ignore comma (parameter separator)
+
+                                    }
+                                    else if token.text == "#" {
+
+                                        panic!("######");
+
+                                    }
+                                    else {
+
+                                        // fill formal and actual values into the replace_map
+                                        let key_option = define_symbol.formal_parameter_map.get(&actual_parameter_index);
+                                        let mut key = String::new();
+                                        if let Some(key_from_option) = key_option {
+                                            key = key_from_option.clone();
+                                        } else {
+                                            println!("\n\n---\n{:?}\n---\n\n", define_symbol);
+                                            panic!("File: {}, Line: {}", token.file, token.line);
+                                        }
+
+                                        // let value = token.text.clone();
+
+                                        // convert the entire subtree into a string
+                                        let value = "";
+                                        while
+
+                                        // DEBUG
+                                        println!("[Param-Replace-Map: Index: {}] key: '{}', value: '{}'", actual_parameter_index, key, value);
+
+                                        // insert formal parameter as key and
+                                        // actual parameter-value as value into the
+                                        // parameter replace map
+                                        replace_map.insert(key, value);
+
+                                        // increment index
+                                        actual_parameter_index = actual_parameter_index + 1;
+                                    }
+                                }
+ */
