@@ -1376,7 +1376,9 @@ impl TypeCheckingVisitor {
                     "glTranslatef" |
 
                     "gluPerspective" |
-                    "gluLookAt"
+                    "gluLookAt" |
+
+                    "glewInit"
 
                     => {
                         new_symbol_table_entry.abi = ABI::WINAPI;

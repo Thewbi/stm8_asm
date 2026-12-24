@@ -6,6 +6,7 @@
 #include <wingdi.h>
 #include <gl.h>
 #include <glu.h>
+#include <glew.h>
 
 /**/
 LRESULT WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
@@ -272,6 +273,12 @@ int main() {
     hRC = wglCreateContext(hDC);
 
     wglMakeCurrent(hDC, hRC);
+
+    GLenum glew_init_result = glewInit();
+
+    if (glew_init_result == GLEW_OK) {
+        return 0;
+    }
 
     ShowWindow(hWnd, SW_SHOWNORMAL);
 

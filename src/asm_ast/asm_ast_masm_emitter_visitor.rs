@@ -867,6 +867,9 @@ impl AsmAstMasmEmitterVisitor {
         // glu
         self.string_buffer.push_str("extern gluPerspective:PROC\n");
         self.string_buffer.push_str("extern gluLookAt:PROC\n");
+
+        // glew
+        self.string_buffer.push_str("extern glewInit:PROC\n");
     }
 
     // non-util, implementation functions
