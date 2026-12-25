@@ -23,4 +23,6 @@
 //GLenum GLEWAPIENTRY glewInit (void);
 GLenum glewInit();
 
+void glGenTextures (GLsizei n, GLuint *textures);
+
 #endif // GLEW_H_

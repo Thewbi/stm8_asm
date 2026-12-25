@@ -740,7 +740,7 @@ impl AsmAstFixupVisitor {
                 new_body.push(Box::new(asm_ast_instruction));
             }
 
-            AsmAstInstructionType::Mov => {
+            AsmAstInstructionType::Mov | AsmAstInstructionType::ReturnMov => {
                 // DEBUG
                 if self.debug {
                     println!("[AsmAstFixupVisitor:line 746] Mov {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
@@ -781,7 +781,7 @@ impl AsmAstFixupVisitor {
                                 let mut xor_asm_ast_instruction: AsmAstInstruction = AsmAstInstruction::new();
                                 xor_asm_ast_instruction.instruction_type = AsmAstInstructionType::Xor;
                                 xor_asm_ast_instruction.assembly_type = AsmAstAssemblyType::Quadword;
-                                xor_asm_ast_instruction.comment = String::from(format!(" id = {}", xor_asm_ast_instruction.id).as_str());
+                                // xor_asm_ast_instruction.comment = String::from(format!(" id = {}", xor_asm_ast_instruction.id).as_str());
                                 xor_asm_ast_instruction.src.operand_type = AsmAstOperandType::Reg(register_name.clone());
                                 xor_asm_ast_instruction.dst.operand_type = AsmAstOperandType::Reg(register_name.clone());
 
@@ -812,13 +812,6 @@ impl AsmAstFixupVisitor {
                             }
                         }
                     }
-
-
-
-
-
-
-
 
                     // does this instruction require a fix?
                     let mut fix: bool = false;
@@ -883,9 +876,6 @@ impl AsmAstFixupVisitor {
                         }
 
                         new_body.push(Box::new(mov_1));
-
-
-
 
                         // in the original mov instruction, change the source parameter to the
                         // intermediate register (filled by the added instruction above)

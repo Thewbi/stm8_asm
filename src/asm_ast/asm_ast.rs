@@ -6,6 +6,7 @@ use std::str::FromStr;
 use crate::asm_ast::asm_ast::ProgramElement::AsmAstFunctionElement;
 use crate::asm_ast::asm_ast::ProgramElement::InlineAssemblyElement;
 use crate::common::data_type;
+use crate::common::struct_decl::StructDecl;
 use crate::tacky::tacky::ValueElement;
 use crate::tacky::tacky::UnaryOperator;
 use crate::tacky::tacky::BinaryOperator;
@@ -72,6 +73,8 @@ pub enum AsmAstAssemblyType {
     Float,                  // there is no unsigned float! only signed float, 32 bit, 4 byte
     Double,                 // there is no unsigned double! only signed double, 64 bit, 8 byte
 
+    Struct(StructDecl),         // struct_decl
+
     Unknown
 }
 
@@ -121,8 +124,7 @@ impl AsmAstAssemblyType {
             }
 
             DataType::DataTypeStruct(struct_decl) => {
-                // TODO: is this correct???
-                AsmAstAssemblyType::Unknown
+                AsmAstAssemblyType::Struct(struct_decl.clone())
             }
             DataType::DataTypeArray(array_inner_data_type, length_option) => {
                 // array parameters are the pointer (address, 8 byte on x64)
@@ -334,7 +336,6 @@ impl fmt::Display for AsmAstInstruction {
         match &self.instruction_type {
 
             AsmAstInstructionType::Break => {
-                //write!(f, "{}", format!("Break {:?}", self).as_str()).expect("Write failed!");
                 write!(f, "{}", format!("Break id:{}", self.id).as_str()).expect("Write failed!");
             }
 
@@ -344,6 +345,9 @@ impl fmt::Display for AsmAstInstruction {
 
             AsmAstInstructionType::Mov => {
                 write!(f, "{}", format!("Mov(id:{}, assembly_type:{:?}, src:{:?}, dst:{:?})", self.id, self.assembly_type, self.src, self.dst).as_str()).expect("Write failed!");
+            }
+            AsmAstInstructionType::ReturnMov => {
+                write!(f, "{}", format!("ReturnMov(id:{}, assembly_type:{:?}, src:{:?}, dst:{:?})", self.id, self.assembly_type, self.src, self.dst).as_str()).expect("Write failed!");
             }
 
             AsmAstInstructionType::Movsx => {
@@ -471,6 +475,7 @@ pub enum AsmAstInstructionType {
     Break,
     Ret,
     Mov,
+    ReturnMov,
     Movsx,
     Unary,
     Binary,
@@ -561,7 +566,9 @@ pub enum AsmAstOperandType {
 
     Label(String),
 
-    Unknown,
+    Struct(i32),
+
+    Unknown
 
 }
 
@@ -753,6 +760,12 @@ impl AsmAstReg {
                     AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                         string_buffer.push_str("rax");
                     }
+                    AsmAstAssemblyType::Struct(struct_decl) => {
+                        // an entire struct has been packed into the RAX register
+                        // if the Windows ABI detects a struct which is at most 8 byte
+                        // in size and fits into RAX
+                        string_buffer.push_str("rax");
+                    }
                     _ => {
                         panic!("Unhandled data_type: {:?} for register: {:?}", data_type, self);
                     }
@@ -926,6 +939,10 @@ impl AsmAstReg {
 
                     AsmAstAssemblyType::Float | AsmAstAssemblyType::Double => {
                         panic!("Cannot combine r10 with Float or Double types! Found: {:?}", data_type);
+                    }
+
+                    AsmAstAssemblyType::Struct(struc_decl_name) => {
+                        string_buffer.push_str(format!("struc_decl_name: '{:?}'", struc_decl_name).as_str());
                     }
 
                     AsmAstAssemblyType::Unknown => {
@@ -1320,7 +1337,15 @@ pub fn print_asm_ast_instruction(asm_ast_instruction: &AsmAstInstruction,
         }
 
         AsmAstInstructionType::Mov => {
-            string_buffer.push_str(format!("Mov(id:{}, {:?}, src:{:?}, dst:{:?}, offset:{:?})\n",
+            string_buffer.push_str(format!("Mov(id:{},\n\t\tassembly_type:{:?},\n\t\tsrc:{:?},\n\t\tdst:{:?},\n\t\toffset:{:?})\n",
+                asm_ast_instruction.id,
+                asm_ast_instruction.assembly_type,
+                asm_ast_instruction.src,
+                asm_ast_instruction.dst,
+                asm_ast_instruction.offset).as_str());
+        }
+        AsmAstInstructionType::ReturnMov => {
+            string_buffer.push_str(format!("ReturnMov(id:{},\n\t\tassembly_type:{:?},\n\t\tsrc:{:?},\n\t\tdst:{:?},\n\t\toffset:{:?})\n",
                 asm_ast_instruction.id,
                 asm_ast_instruction.assembly_type,
                 asm_ast_instruction.src,

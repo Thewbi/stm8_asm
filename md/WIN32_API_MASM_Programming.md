@@ -44,7 +44,7 @@ push rbp
 The old base pointer is pushed to the stack. push modifies rsp and since
 rbp i 8-byte, rsp jumps from off byte 8 byte to exactly 16-byte aligned.
 
-## Visual Studio System
+## Visual Studio (Sub)System
 
 In the linker settings, it is possible to select the system.
 I am not sure what the system setting really affects.
@@ -278,3 +278,44 @@ mov dword ptr [rbp-120], eax
 
 add rsp, 32 ; remove shadow space
 ```
+
+## Return Value
+
+https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-180
+
+### Returning Structures
+
+https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-180#return-values
+
+User-defined types can be returned by value from global functions and static member functions. To return a user-defined type by value in RAX, it must have a length of 1, 2, 4, 8, 16, 32, or 64 bits.
+
+Otherwise, the caller must allocate memory for the return value and pass a pointer to it as the first argument. The remaining arguments are then shifted one argument to the right. The same pointer must be returned by the callee in RAX.
+
+Example 3 - returned struct fits into RAX entirely and is returned via RAX.
+
+```
+struct Struct2 {
+   int j, k;    // Struct2 fits in 64 bits, and meets requirements for return by value.
+};
+Struct2 func4(int a, double b, int c, float d);
+// Caller passes a in RCX, b in XMM1, c in R8, and d in XMM3;
+// callee returns Struct2 result by value in RAX.
+```
+
+Example 4 - returned struct does not fit into RAX entirely and is returned
+allocated memory passed in via RCX. The pointer to the allocated memory has
+also have to be returned via RAX although it has been passed in via RCX.
+
+```
+struct Struct1 {
+   int j, k, l;    // Struct1 exceeds 64 bits.
+};
+
+Struct1 func3(int a, double b, int c, float d);
+
+// Caller allocates memory for Struct1 returned and passes pointer in RCX,
+// a in RDX, b in XMM2, c in R9, d passed on the stack;
+// callee returns pointer to Struct1 result in RAX.
+```
+
+

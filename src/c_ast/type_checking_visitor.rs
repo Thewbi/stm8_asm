@@ -1374,6 +1374,7 @@ impl TypeCheckingVisitor {
                     "glBegin" |
                     "glEnd" |
                     "glTranslatef" |
+                    "glGenTextures" |
 
                     "gluPerspective" |
                     "gluLookAt" |
@@ -1462,8 +1463,11 @@ impl TypeCheckingVisitor {
                 AstNodeType::Pointer => {
                     // OK
                 }
+                AstNodeType::StructureDeclaration => {
+                    // OK
+                }
                 _ => {
-                    panic!("Need a type!");
+                    todo!("Need a type! Handle: '{:?}'", right_node.node_type);
                 }
             }
 
@@ -3015,7 +3019,7 @@ impl TypeCheckingVisitor {
 
             AstNodeType::StructureDeclaration => {
                 // DEBUG
-                if !self.debug {
+                if self.debug {
                     println!("{} {:?}", ast_node.id, ast_node);
                 }
 

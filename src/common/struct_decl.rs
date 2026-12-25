@@ -8,7 +8,7 @@ use crate::common::data_type::DataType::{self, DataTypeArray};
 pub struct StructDecl {
     pub(crate) tag: String,
     pub(crate) members: Vec<StructDeclMember>,
-    pub(crate) size: usize,
+    pub(crate) size_in_byte: usize,
     debug: bool,
 }
 
@@ -18,7 +18,7 @@ impl StructDecl {
         StructDecl {
             tag: String::new(),
             members: Vec::<StructDeclMember>::new(),
-            size: 0usize,
+            size_in_byte: 0usize,
             debug: false,
         }
     }
@@ -235,9 +235,9 @@ impl StructDecl {
         wasted_bytes = wasted_bytes + (offset - old_offset);
 
         // set the size into the data type
-        self.size = offset;
+        self.size_in_byte = offset;
 
-        let mut waste_percentage: f32 = wasted_bytes as f32 / self.size as f32;
+        let mut waste_percentage: f32 = wasted_bytes as f32 / self.size_in_byte as f32;
         waste_percentage = waste_percentage * 100.0;
 
         // Tools for comparison:
@@ -255,7 +255,7 @@ impl StructDecl {
             println!("---------------------------------------------------");
             println!("StructDecl Tag: '{}'", self.tag);
             println!("---------------------------------------------------");
-            println!("Total Size: {} bytes", self.size);
+            println!("Total Size: {} bytes", self.size_in_byte);
             println!("Alignment: {}-byte", align);
             println!("Padding Waste: {} bytes ({}%)", wasted_bytes, waste_percentage);
             let len = self.members.len();

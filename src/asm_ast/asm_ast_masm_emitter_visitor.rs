@@ -80,94 +80,93 @@ impl AsmAstMasmEmitterVisitor {
 
     pub fn add_stack_variable(&self,
         assembly_type: &AsmAstAssemblyType,
-        stack_val: &i32,
+        stack_offset: &i32,
         register: &AsmAstReg) -> String
     {
         match assembly_type {
 
             AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
-                if *stack_val == 0 {
+                if *stack_offset == 0 {
                     // DEBUG
                     if self.print_to_console {
-                        print!("byte ptr [rbp+{}]", stack_val);
+                        print!("byte ptr [rbp+{}]", stack_offset);
                     }
                     format!("byte ptr [{}]", register.to_string())
                 } else {
                     // DEBUG
                     if self.print_to_console {
-                        print!("byte ptr [rbp{}]", stack_val);
+                        print!("byte ptr [rbp{}]", stack_offset);
                     }
-                    if *stack_val < 0 {
-                        format!("byte ptr [{}{}]", register.to_string(), stack_val)
+                    if *stack_offset < 0 {
+                        format!("byte ptr [{}{}]", register.to_string(), stack_offset)
                     } else {
-                        format!("byte ptr [{}+{}]", register.to_string(), stack_val)
+                        format!("byte ptr [{}+{}]", register.to_string(), stack_offset)
                     }
                 }
             }
 
             AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
-                if *stack_val == 0 {
+                if *stack_offset == 0 {
                     // DEBUG
                     if self.print_to_console {
-                        print!("word ptr [rbp+{}]", stack_val);
+                        print!("word ptr [rbp+{}]", stack_offset);
                     }
-                    format!("word ptr [{}+{}]", register.to_string(), stack_val)
+                    format!("word ptr [{}+{}]", register.to_string(), stack_offset)
                 } else {
                     // DEBUG
                     if self.print_to_console {
-                        print!("word ptr [rbp{}]", stack_val);
+                        print!("word ptr [rbp{}]", stack_offset);
                     }
-                    format!("word ptr [{}{}]", register.to_string(), stack_val)
+                    format!("word ptr [{}{}]", register.to_string(), stack_offset)
                 }
             }
 
-            //AsmAstAssemblyType::Float => {
-            //    panic!();
-            //}
             AsmAstAssemblyType::Float | AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
-                if *stack_val == 0 {
+                if *stack_offset == 0 {
                     // DEBUG
                     if self.print_to_console {
-                        print!("dword ptr [rbp+{}]", stack_val);
+                        print!("dword ptr [rbp+{}]", stack_offset);
                     }
-                    //format!("dword ptr [{}+{}]", register.to_string(), stack_val)
+                    //format!("dword ptr [{}+{}]", register.to_string(), stack_offset)
                     format!("dword ptr [{}]", register.to_string())
                 } else {
                     // DEBUG
                     if self.print_to_console {
-                        print!("dword ptr [rbp{}]", stack_val);
+                        print!("dword ptr [rbp{}]", stack_offset);
                     }
-                    if *stack_val < 0 {
-                        format!("dword ptr [{}{}]", register.to_string(), stack_val)
+                    if *stack_offset < 0 {
+                        format!("dword ptr [{}{}]", register.to_string(), stack_offset)
                     } else {
-                        format!("dword ptr [{}+{}]", register.to_string(), stack_val)
+                        format!("dword ptr [{}+{}]", register.to_string(), stack_offset)
                     }
                 }
             }
 
-            //AsmAstAssemblyType::Double => {
-            //    panic!();
-            //}
             AsmAstAssemblyType::Double | AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
-                if *stack_val == 0 {
+                if *stack_offset == 0 {
                     // DEBUG
                     if self.print_to_console {
-                        print!("qword ptr [rbp+{}]", stack_val);
+                        print!("qword ptr [rbp+{}]", stack_offset);
                     }
-                    //format!("qword ptr [{}+{}]", register.to_string(), stack_val)
+                    //format!("qword ptr [{}+{}]", register.to_string(), stack_offset)
                     format!("qword ptr [{}]", register.to_string())
                 } else {
                     // DEBUG
                     if self.print_to_console {
-                        print!("qword ptr [rbp{}]", stack_val);
+                        print!("qword ptr [rbp{}]", stack_offset);
                     }
-                    //format!("qword ptr [{}+{}]", register.to_string(), stack_val)
-                    if *stack_val < 0 {
-                        format!("qword ptr [{}{}]", register.to_string(), stack_val)
+                    //format!("qword ptr [{}+{}]", register.to_string(), stack_offset)
+                    if *stack_offset < 0 {
+                        format!("qword ptr [{}{}]", register.to_string(), stack_offset)
                     } else {
-                        format!("qword ptr [{}+{}]", register.to_string(), stack_val)
+                        format!("qword ptr [{}+{}]", register.to_string(), stack_offset)
                     }
                 }
+            }
+
+            AsmAstAssemblyType::Struct(struct_decl) => {
+                // for res\C\samples\c_samples\struct_return_0.c
+                format!("QWORD PTR [{}+{}]", register.to_string(), stack_offset)
             }
 
             _ => {
@@ -179,55 +178,55 @@ impl AsmAstMasmEmitterVisitor {
     pub fn add_stack_variable_with_register_offset(&self,
         data_type_size: &AsmAstAssemblyType,
         offset_register: &AsmAstReg,
-        stack_val: &i32,
+        stack_offset: &i32,
         register: &AsmAstReg) -> String
     {
         match data_type_size {
 
             AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
-                if *stack_val == 0 {
+                if *stack_offset == 0 {
                     // DEBUG
                     if self.print_to_console {
-                        print!("byte ptr [{}+{}]", register.to_string(), stack_val);
+                        print!("byte ptr [{}+{}]", register.to_string(), stack_offset);
                     }
-                    format!("byte ptr [{}+{}]", register.to_string(), stack_val)
+                    format!("byte ptr [{}+{}]", register.to_string(), stack_offset)
                 } else {
                     // DEBUG
                     if self.print_to_console {
-                        print!("byte ptr [rbp{}]", stack_val);
+                        print!("byte ptr [rbp{}]", stack_offset);
                     }
-                    //format!("byte ptr [{}{}]", register.to_string(), stack_val)
-                    //format!("byte ptr [{}-{}+{}*4]", register.to_string(), stack_val, offset_register)
+                    //format!("byte ptr [{}{}]", register.to_string(), stack_offset)
+                    //format!("byte ptr [{}-{}+{}*4]", register.to_string(), stack_offset, offset_register)
 
-                    // stack_val might be a negative value because the stack grows towards zero and
+                    // stack_offset might be a negative value because the stack grows towards zero and
                     // a new stack element is added by subtracting from the stack base pointer.
                     // If the value is negative, do not insert another minus operator!
-                    if *stack_val < 0i32 {
-                        format!("byte ptr [{}{}+{}*1]", register.to_string(), stack_val, offset_register)
+                    if *stack_offset < 0i32 {
+                        format!("byte ptr [{}{}+{}*1]", register.to_string(), stack_offset, offset_register)
                     } else {
-                        format!("byte ptr [{}-{}+{}*1]", register.to_string(), stack_val, offset_register)
+                        format!("byte ptr [{}-{}+{}*1]", register.to_string(), stack_offset, offset_register)
                     }
                 }
             }
 
             AsmAstAssemblyType::Word | AsmAstAssemblyType::UnsignedWord => {
-                if *stack_val == 0 {
+                if *stack_offset == 0 {
                     // DEBUG
                     if self.print_to_console {
-                        print!("word ptr [rbp+{}]", stack_val);
+                        print!("word ptr [rbp+{}]", stack_offset);
                     }
-                    format!("word ptr [{}+{}]", register.to_string(), stack_val)
+                    format!("word ptr [{}+{}]", register.to_string(), stack_offset)
                 } else {
                     // DEBUG
                     if self.print_to_console {
-                        print!("word ptr [rbp{}]", stack_val);
+                        print!("word ptr [rbp{}]", stack_offset);
                     }
-                    format!("word ptr [{}{}]", register.to_string(), stack_val)
+                    format!("word ptr [{}{}]", register.to_string(), stack_offset)
                 }
             }
 
             AsmAstAssemblyType::Doubleword | AsmAstAssemblyType::UnsignedDoubleword => {
-                // if *stack_val == 0 {
+                // if *stack_offset == 0 {
                 //     // DEBUG
                 //     if self.print_to_console {
                 //         print!("dword ptr [{}+{}]", register.to_string(), stack_val);
@@ -236,29 +235,29 @@ impl AsmAstMasmEmitterVisitor {
                 // } else {
                     // DEBUG
                     if self.print_to_console {
-                        print!("dword ptr [{}-{}+{}*4]", register.to_string(), stack_val, offset_register);
+                        print!("dword ptr [{}-{}+{}*4]", register.to_string(), stack_offset, offset_register);
                     }
-                    if *stack_val < 0i32 {
-                        format!("dword ptr [{}{}+{}*4]", register.to_string(), stack_val, offset_register)
+                    if *stack_offset < 0i32 {
+                        format!("dword ptr [{}{}+{}*4]", register.to_string(), stack_offset, offset_register)
                     } else {
-                        format!("dword ptr [{}{}+{}*4]", register.to_string(), stack_val, offset_register)
+                        format!("dword ptr [{}{}+{}*4]", register.to_string(), stack_offset, offset_register)
                     }
                 // }
             }
 
             AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
-                if *stack_val == 0 {
+                if *stack_offset == 0 {
                     // DEBUG
                     if self.print_to_console {
-                        print!("qword ptr [rbp+{}]", stack_val);
+                        print!("qword ptr [rbp+{}]", stack_offset);
                     }
-                    format!("qword ptr [{}+{}]", register.to_string(), stack_val)
+                    format!("qword ptr [{}+{}]", register.to_string(), stack_offset)
                 } else {
                     // DEBUG
                     if self.print_to_console {
-                        print!("qword ptr [{}-{}+{}*8]", register.to_string(), stack_val, offset_register);
+                        print!("qword ptr [{}-{}+{}*8]", register.to_string(), stack_offset, offset_register);
                     }
-                    format!("   qword ptr [{}-{}+{}*8]", register.to_string(), stack_val, offset_register)
+                    format!("   qword ptr [{}-{}+{}*8]", register.to_string(), stack_offset, offset_register)
                 }
             }
 
@@ -668,18 +667,6 @@ impl AsmAstMasmEmitterVisitor {
 
             AsmAstOperandType::DirectGetAddress(symbol_val) => {
 
-                //match assembly_type {
-                //    AsmAstAssemblyType::Float | AsmAstAssemblyType::Doubleword => {
-                //        self.string_buffer.push_str(" dword ptr ");
-                //    }
-                //    AsmAstAssemblyType::Double | AsmAstAssemblyType::Quadword => {
-                //        self.string_buffer.push_str(" qword ptr ");
-                //    }
-                //    _ => {
-                //        panic!();
-                //    }
-                //}
-
                 match data_type {
                     DataType::DataTypeFloat => {
                         self.string_buffer.push_str(" dword ptr ");
@@ -711,7 +698,7 @@ impl AsmAstMasmEmitterVisitor {
                 self.string_buffer.push_str("; Biene Mayo");
             }
 
-            AsmAstOperandType::Memory(register, stack_val) => {
+            AsmAstOperandType::Memory(register, stack_offset) => {
 
                 let value_as_string;
 
@@ -719,22 +706,28 @@ impl AsmAstMasmEmitterVisitor {
                     AsmAstOperandType::Reg(reg_name) => {
                         value_as_string =
                             self.add_stack_variable_with_register_offset(
-                                assembly_type, &reg_name, stack_val, register);
+                                assembly_type, &reg_name, stack_offset, register);
                     }
                     AsmAstOperandType::Imm(offset) => {
                         value_as_string =
                             self.add_stack_variable_with_immediate_offset(
-                                assembly_type, &offset, stack_val, register);
+                                assembly_type, &offset, stack_offset, register);
                     }
                     AsmAstOperandType::FloatImm(offset) => {
                         value_as_string =
                             self.add_stack_variable_with_immediate_offset_float(
-                                assembly_type, &offset, stack_val, register);
+                                assembly_type, &offset, stack_offset, register);
+                    }
+                    //AsmAstOperandType::Struct(struct_decl) => {
+                    AsmAstOperandType::Struct(offset) => {
+                         value_as_string =
+                            self.add_stack_variable(
+                                assembly_type, stack_offset, register);
                     }
                     AsmAstOperandType::Unknown => {
                         value_as_string =
                             self.add_stack_variable(
-                                assembly_type, stack_val, register);
+                                assembly_type, stack_offset, register);
                     }
                     _ => {
                         panic!("");
@@ -863,6 +856,7 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern glBegin:PROC\n");
         self.string_buffer.push_str("extern glEnd:PROC\n");
         self.string_buffer.push_str("extern glTranslatef:PROC\n");
+        self.string_buffer.push_str("extern glGenTextures:PROC\n");
 
         // glu
         self.string_buffer.push_str("extern gluPerspective:PROC\n");
@@ -979,8 +973,6 @@ impl AsmAstMasmEmitterVisitor {
                             todo!("[AsmAstASEmitterVisitor] handle: {:?}", asm_ast_operand_type);
                         }
                     }
-
-
                 }
 
                 _ => {
@@ -1112,7 +1104,7 @@ impl AsmAstMasmEmitterVisitor {
                 println!("[AsmAstASEmitterVisitor] instr: {:?}", asm_ast_instruction);
             }
 
-            self.visit_asm_ast_instruction(asm_ast_instruction,
+            self.visit_asm_ast_instruction(&mut asm_ast_instruction.clone(),
                 asm_ast_function.stack_frame_size);
         }
 
@@ -1145,8 +1137,8 @@ impl AsmAstMasmEmitterVisitor {
             self.string_buffer.push_str("    mov rsp, rbp\n");
             self.string_buffer.push_str("    pop rbp\n");
 
-            //
             // Add automatic ret in case the user forgot to add a return statement
+            //
             //
 
             //println!("    ret");
@@ -1159,10 +1151,109 @@ impl AsmAstMasmEmitterVisitor {
         self.stack_size = self.stack_size - 1;
     }
 
+    fn emit_mov_instruction(&mut self, asm_ast_instruction: &AsmAstInstruction) {
+
+        // DEBUG - output the asm_ast_instruction
+        if self.debug {
+            println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()]");
+            println!("---------------------------------------..................................");
+            println!("asm_ast_instruction: {:?}", asm_ast_instruction);
+        }
+
+        //// DEBUG - output asm_ast_instruction given fixed id
+        //if asm_ast_instruction.id == 999 {
+        //    println!("[ASM_AST_EMITTER_VISITOR] test");
+        //}
+
+        // ASSERT - need data types for generating instructions
+        assert_ne!(asm_ast_instruction.assembly_type,
+            AsmAstAssemblyType::Unknown,
+            "\n\n[ERROR] asm_ast_instruction.id: {}, {:?} has data type (assembly_type) unknown",
+            asm_ast_instruction.id,
+            asm_ast_instruction);
+
+        if self.debug {
+            println!("[AsmAstASEmitterVisitor] id: {}, src_data_type: {:?}, dst_data_type: {:?}",
+                asm_ast_instruction.id,
+                asm_ast_instruction.src_data_type, asm_ast_instruction.dst_data_type);
+        }
+
+        let mut need_sse2: bool = false;
+
+        match &asm_ast_instruction.dst.operand_type {
+            AsmAstOperandType::Reg(dst_register) => {
+                if dst_register.is_sse2() {
+                    need_sse2 = true;
+                }
+            }
+            _ => {
+                //todo!("handle: {:?}", asm_ast_instruction.dst.operand_type);
+                //self.string_buffer.push_str("    mov ");
+            }
+        }
+        match &asm_ast_instruction.src.operand_type {
+            AsmAstOperandType::Reg(src_register) => {
+                if src_register.is_sse2() {
+                    need_sse2 = true;
+                }
+            }
+            _ => {
+                //todo!("handle: {:?}", asm_ast_instruction.dst.operand_type);
+                //self.string_buffer.push_str("    mov ");
+            }
+        }
+
+        if need_sse2 {
+            if asm_ast_instruction.dst_data_type == DataType::DataTypeFloat {
+                self.string_buffer.push_str("    movss ");
+            } else if asm_ast_instruction.dst_data_type == DataType::DataTypeDouble {
+                self.string_buffer.push_str("    movsd ");
+            } else {
+                //self.string_buffer.push_str("    mov ");
+                println!("[AsmAstASEmitterVisitor] asm_ast_instruction: {:?}", asm_ast_instruction);
+                todo!("[AsmAstASEmitterVisitor] dst_data_type: {}", asm_ast_instruction.dst_data_type);
+            }
+        } else {
+            self.string_buffer.push_str("    mov ");
+        }
+
+        // DEBUG
+        if self.debug {
+            println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()] destination");
+        }
+
+        // destination
+        self.emit_asm_ast_operand(
+            &asm_ast_instruction.dst,
+            &asm_ast_instruction.offset,
+            &asm_ast_instruction.data_type,
+            &asm_ast_instruction.assembly_type);
+        self.string_buffer.push_str(", ");
+
+        // DEBUG
+        if self.debug {
+            println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()] source");
+        }
+
+        // source
+        self.emit_asm_ast_operand(
+            &asm_ast_instruction.src,
+            &asm_ast_instruction.offset,
+            &asm_ast_instruction.data_type,
+            &asm_ast_instruction.assembly_type); // use for stack space reservation
+
+        // comment
+        self.string_buffer.push_str(format!("    ; asm_ast_instruction.id: '{}'", asm_ast_instruction.id).as_str());
+        self.string_buffer.push_str(format!("{}", asm_ast_instruction.comment).as_str());
+
+        // newline
+        self.string_buffer.push_str("\n");
+    }
+
     #[allow(unreachable_code)] // still under development, so enums will be extended and the match should catch unhandled options so the catch-all case needs to stay even if it throws warnings
     #[allow(unreachable_patterns)] // still under development, so enums will be extended and the match should catch unhandled options so the catch-all case needs to stay even if it throws warnings
     pub fn visit_asm_ast_instruction(&mut self,
-        asm_ast_instruction: &AsmAstInstruction,
+        asm_ast_instruction: &mut AsmAstInstruction,
         stack_frame_size: i32)
     {
         // DEBUG
@@ -1186,135 +1277,53 @@ impl AsmAstMasmEmitterVisitor {
         match asm_ast_instruction.instruction_type {
 
             AsmAstInstructionType::Mov => {
+                self.emit_mov_instruction(asm_ast_instruction);
+            }
 
-                // DEBUG - output the asm_ast_instruction
-                if self.debug {
-                    println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()]");
-                    println!("---------------------------------------..................................");
-                    println!("asm_ast_instruction: {:?}", asm_ast_instruction);
-                }
+            AsmAstInstructionType::ReturnMov => {
+                let type_value = asm_ast_instruction.assembly_type.clone();
+                match &type_value {
+                    AsmAstAssemblyType::Struct(struct_decl) => {
+                        assert_ne!(struct_decl.size_in_byte, 0);
+                        if struct_decl.size_in_byte > 8 {
+                            // https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-180#return-values
+                            todo!("Implement struct return via allocated memory for large structs!");
+                        } else {
+                            // panic!();
+                            //self.emit_mov_instruction(asm_ast_instruction);
 
-                //// DEBUG - output asm_ast_instruction given fixed id
-                //if asm_ast_instruction.id == 999 {
-                //    println!("[ASM_AST_EMITTER_VISITOR] test");
-                //}
+                            // asdf
 
-                // ASSERT - need data types for generating instructions
-                assert_ne!(asm_ast_instruction.assembly_type,
-                    AsmAstAssemblyType::Unknown,
-                    "\n\n[ERROR] asm_ast_instruction.id: {}, {:?} has data type (assembly_type) unknown",
-                    asm_ast_instruction.id,
-                    asm_ast_instruction);
+                            self.string_buffer.push_str("    mov ");
+                            // destination
+                            self.emit_asm_ast_operand(
+                                &asm_ast_instruction.dst,
+                                &asm_ast_instruction.offset,
+                                &DataType::DataTypeLong,
+                                &AsmAstAssemblyType::Quadword);
+                            self.string_buffer.push_str(", ");
+                            // source
+                            let mut asm_ast_operand = AsmAstOperand::new();
+                            asm_ast_operand.operand_type = AsmAstOperandType::Struct(12);
+                            asm_ast_instruction.offset = asm_ast_operand;
+                            self.emit_asm_ast_operand(
+                                &asm_ast_instruction.src,
+                                &asm_ast_instruction.offset,
+                                &asm_ast_instruction.data_type,
+                                &asm_ast_instruction.assembly_type); // use for stack space reservation
 
-                //match ( &asm_ast_instruction.src_data_type, &asm_ast_instruction.dst_data_type ) {
-                //match &asm_ast_instruction.assembly_type {
-                //    AsmAstAssemblyType::Float => {
-                //        // res\C\samples\c_samples\float_3.c
-                //        //self.string_buffer.push_str("    movss ");
-                //        self.string_buffer.push_str("    mov ");
-                //    }
-                //    AsmAstAssemblyType::Double => {
-                //        panic!();
-                //    }
-                //    _ => {
-                //        self.string_buffer.push_str("    mov ");
-                //    }
-                //}
+                            // comment
+                            self.string_buffer.push_str(format!("    ; asm_ast_instruction.id: '{}'", asm_ast_instruction.id).as_str());
+                            self.string_buffer.push_str(format!("{}", asm_ast_instruction.comment).as_str());
 
-                if self.debug {
-                    println!("[AsmAstASEmitterVisitor] id: {}, src_data_type: {:?}, dst_data_type: {:?}",
-                        asm_ast_instruction.id,
-                        asm_ast_instruction.src_data_type, asm_ast_instruction.dst_data_type);
-                }
-
-                //assert_ne!(asm_ast_instruction.src_data_type, DataType::DataTypeUnknown);
-                //assert_ne!(asm_ast_instruction.dst_data_type, DataType::DataTypeUnknown);
-
-                //if asm_ast_instruction.src_data_type == DataType::DataTypeFloat
-                //    || asm_ast_instruction.dst_data_type == DataType::DataTypeFloat {
-                //        // using mov althoug the types are float because to load
-                //        // a float literal into a float variable, a hex value representation
-                //        // of the IEEE 754 float is loaded into memory which is a mov operation
-                //        // and not a movss operation because no SSE2 register is involved.
-                //        // e.g. mov dword ptr [rbp-4], 40490FD0h
-                //        self.string_buffer.push_str("    mov ");
-                //} else if asm_ast_instruction.src_data_type == DataType::DataTypeDouble
-                //    || asm_ast_instruction.dst_data_type == DataType::DataTypeDouble {
-                //        todo!();
-                //} else {
-                //     self.string_buffer.push_str("    mov ");
-                //}
-
-                let mut need_sse2: bool = false;
-
-                match &asm_ast_instruction.dst.operand_type {
-                    AsmAstOperandType::Reg(dst_register) => {
-                        if dst_register.is_sse2() {
-                            need_sse2 = true;
+                            // newline
+                            self.string_buffer.push_str("\n");
                         }
                     }
                     _ => {
-                        //todo!("handle: {:?}", asm_ast_instruction.dst.operand_type);
-                        //self.string_buffer.push_str("    mov ");
+                        self.emit_mov_instruction(asm_ast_instruction);
                     }
                 }
-                match &asm_ast_instruction.src.operand_type {
-                    AsmAstOperandType::Reg(src_register) => {
-                        if src_register.is_sse2() {
-                            need_sse2 = true;
-                        }
-                    }
-                    _ => {
-                        //todo!("handle: {:?}", asm_ast_instruction.dst.operand_type);
-                        //self.string_buffer.push_str("    mov ");
-                    }
-                }
-
-                if need_sse2 {
-                    if asm_ast_instruction.dst_data_type == DataType::DataTypeFloat {
-                        self.string_buffer.push_str("    movss ");
-                    } else if asm_ast_instruction.dst_data_type == DataType::DataTypeDouble {
-                        self.string_buffer.push_str("    movsd ");
-                    } else {
-                        //self.string_buffer.push_str("    mov ");
-                        println!("[AsmAstASEmitterVisitor] asm_ast_instruction: {:?}", asm_ast_instruction);
-                        todo!("[AsmAstASEmitterVisitor] dst_data_type: {}", asm_ast_instruction.dst_data_type);
-                    }
-                } else {
-                    self.string_buffer.push_str("    mov ");
-                }
-
-                // DEBUG
-                if self.debug {
-                    println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()] destination");
-                }
-
-                // destination
-                self.emit_asm_ast_operand(
-                    &asm_ast_instruction.dst,
-                    &asm_ast_instruction.offset,
-                    &asm_ast_instruction.data_type,
-                    &asm_ast_instruction.assembly_type);
-                self.string_buffer.push_str(", ");
-
-                // DEBUG
-                if self.debug {
-                    println!("[AsmAstMasmEmitterVisitor::visit_asm_ast_instruction()] source");
-                }
-
-                // source
-                self.emit_asm_ast_operand(
-                    &asm_ast_instruction.src,
-                    &asm_ast_instruction.offset,
-                    &asm_ast_instruction.data_type,
-                    &asm_ast_instruction.assembly_type); // use for stack space reservation
-
-                // comment
-                self.string_buffer.push_str(format!("    ; asm_ast_instruction.id: '{}'", asm_ast_instruction.id).as_str());
-                self.string_buffer.push_str(format!("{}", asm_ast_instruction.comment).as_str());
-
-                // newline
-                self.string_buffer.push_str("\n");
             }
 
             AsmAstInstructionType::Movsx => {
@@ -2139,3 +2148,48 @@ impl AsmAstMasmEmitterVisitor {
                         //    &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
                         //    &AsmAstAssemblyType::Byte
                         //);
+
+                        //match ( &asm_ast_instruction.src_data_type, &asm_ast_instruction.dst_data_type ) {
+                //match &asm_ast_instruction.assembly_type {
+                //    AsmAstAssemblyType::Float => {
+                //        // res\C\samples\c_samples\float_3.c
+                //        //self.string_buffer.push_str("    movss ");
+                //        self.string_buffer.push_str("    mov ");
+                //    }
+                //    AsmAstAssemblyType::Double => {
+                //        panic!();
+                //    }
+                //    _ => {
+                //        self.string_buffer.push_str("    mov ");
+                //    }
+                //}
+
+                //assert_ne!(asm_ast_instruction.src_data_type, DataType::DataTypeUnknown);
+                //assert_ne!(asm_ast_instruction.dst_data_type, DataType::DataTypeUnknown);
+
+                //if asm_ast_instruction.src_data_type == DataType::DataTypeFloat
+                //    || asm_ast_instruction.dst_data_type == DataType::DataTypeFloat {
+                //        // using mov althoug the types are float because to load
+                //        // a float literal into a float variable, a hex value representation
+                //        // of the IEEE 754 float is loaded into memory which is a mov operation
+                //        // and not a movss operation because no SSE2 register is involved.
+                //        // e.g. mov dword ptr [rbp-4], 40490FD0h
+                //        self.string_buffer.push_str("    mov ");
+                //} else if asm_ast_instruction.src_data_type == DataType::DataTypeDouble
+                //    || asm_ast_instruction.dst_data_type == DataType::DataTypeDouble {
+                //        todo!();
+                //} else {
+                //     self.string_buffer.push_str("    mov ");
+                //}
+
+                //match assembly_type {
+                //    AsmAstAssemblyType::Float | AsmAstAssemblyType::Doubleword => {
+                //        self.string_buffer.push_str(" dword ptr ");
+                //    }
+                //    AsmAstAssemblyType::Double | AsmAstAssemblyType::Quadword => {
+                //        self.string_buffer.push_str(" qword ptr ");
+                //    }
+                //    _ => {
+                //        panic!();
+                //    }
+                //}

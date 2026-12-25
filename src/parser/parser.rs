@@ -9965,6 +9965,7 @@ impl Parser<String> {
                                                 function_definition_ast_node.line = line;
 
                                                 // function name
+                                                //
                                                 let mut function_name: String = String::new();
 
                                                 // this loop iterates until a AstNodeType::TypeSpecifier or
@@ -9978,7 +9979,9 @@ impl Parser<String> {
                                                     }
 
                                                     // move all nodes that are currently on the AST stack
-                                                    // into the function body
+                                                    // into the function body until a AstNodeType::TypeSpecifier
+                                                    // is encountered, which is interpreted as the return value
+                                                    // of the declared function
                                                     let sub_ast_node_id = self.ast_stack_pop().unwrap();
                                                     let sub_ast_node = node_map.get(&sub_ast_node_id).unwrap();
 
@@ -9997,11 +10000,35 @@ impl Parser<String> {
                                                             // nop
                                                         }
 
+                                                        AstNodeType::StructureDeclaration => {
+                                                            //
+                                                            // Return Value
+                                                            //
+
+                                                            let type_name = sub_ast_node.string_val.clone();
+
+                                                            // DEBUG
+                                                            // println!("[Parser] type_name: '{}'", type_name);
+
+                                                            let ts = self.type_system.borrow_mut();
+                                                            let data_type = ts.get(&type_name).unwrap();
+
+                                                            function_definition_ast_node.set_analyzed_data_type(data_type.clone());
+
+                                                            // Assumption: return-value data-type of function
+                                                            // return-value data-type of function
+                                                            function_definition_ast_node.rhs = Some(sub_ast_node.id);
+
+                                                            // abort the loop here, since the function declaration is complete
+                                                            done = true;
+                                                        }
+
                                                         AstNodeType::TypeSpecifier(type_name) => {
                                                             //
                                                             // Return Value
                                                             //
 
+                                                            // DEBUG
                                                             // println!("type_name: '{}'", type_name);
 
                                                             let ts = self.type_system.borrow_mut();

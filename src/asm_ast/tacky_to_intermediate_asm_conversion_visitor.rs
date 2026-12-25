@@ -4070,7 +4070,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
                 // mov eax, src
                 let mut mov: AsmAstInstruction = AsmAstInstruction::new();
-                mov.instruction_type = AsmAstInstructionType::Mov;
+                mov.instruction_type = AsmAstInstructionType::ReturnMov;
 
                 // DEBUG
                 // println!("{:?}", tacky_node_return.data_type);

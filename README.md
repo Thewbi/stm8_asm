@@ -324,6 +324,270 @@ clear about how to layout structs.
 
 [FloatHandling](md/floating_point_handling.md)
 
+## How to Debug a Problem
+
+If the compiler will not correctly process a C language feature, here is a short rundown on how to figure out what the problem is.
+
+Image the problem is that the compiler cannot process structures as return values from functions:
+
+```
+struct SampleFramebuffer test_function() {
+
+    struct SampleFramebuffer frame_buffer;
+    frame_buffer.fbo = 1;
+    frame_buffer.colorTex = 2;
+
+    return frame_buffer;
+}
+```
+
+The first step is to check if the grammar (lexer and parser) is capable of processing the construct. To debug this, let the parser output the parse tree without building the AST. Set construct_ast to false in the parser:
+
+```
+// AST
+construct_ast: !true,
+```
+
+The advantage is that errors created by building the AST are removed and you can narrow down the problem to parsing the grammar.
+
+Run the compiler. The parser tree is output to ```dot\parse_tree.dot```. Paste the content of the dot file into ```https://dreampuf.github.io/GraphvizOnline/``` and check if the correct nodes are created. Roughly check if the terminals from the source code snippet appear as the leafs of the parse tree and they are reduced to symbols.
+
+If the grammar can process the input, the next step is the check if the AST construction can handle the language feature. For that, reactivate building the AST tree. Set construct_ast to true in the parser:
+
+```
+// AST
+construct_ast: true,
+```
+
+Now, you will test AST construction and you can narrow down the problem to AST construction. Run the compiler.
+
+If the AST construction fails, a good tool to investigate is to inspect the stack of AST nodes before entering the handler. To print the nodes on the AST node stack, call the function ```self.print_ast_stack(node_map);```
+
+```
+//
+// AST - function_definition -> declaration_specifiers declarator compound_statement
+//
+
+if self.construct_ast {
+
+    // DEBUG
+    if !debug {
+        self.print_ast_stack(node_map);
+    }
+```
+
+Given the nodes on the stack and the source code which combines the nodes from the AST stack, maybe you can piece together how the AST node is constructed. This can be very complicated especially since AST nodes are created in several non-related handlers.
+
+A fix in the case is to add the AstNodeType StructureDeclaration into the match and treat any StructureDeclaration as the return type of the function.
+
+```
+AstNodeType::StructureDeclaration => {
+    //
+    // Return Value
+    //
+
+    let type_name = sub_ast_node.string_val.clone();
+
+    // DEBUG
+    println!("type_name: '{}'", type_name);
+
+    let ts = self.type_system.borrow_mut();
+    let data_type = ts.get(&type_name).unwrap();
+
+    function_definition_ast_node.set_analyzed_data_type(data_type.clone());
+
+    // Assumption: return-value data-type of function
+    // return-value data-type of function
+    function_definition_ast_node.rhs = Some(sub_ast_node.id);
+
+    // abort the loop here, since the function declaration is complete
+    done = true;
+}
+```
+
+You can then disable printing the nodes on the AST node stack again.
+
+```
+//
+// AST - function_definition -> declaration_specifiers declarator compound_statement
+//
+
+if self.construct_ast {
+
+    // DEBUG
+    if debug {
+        self.print_ast_stack(node_map);
+    }
+```
+
+Now, check the AST. To check the AST, paste ```dot\abstract_syntax_tree.dot``` into ```https://dreampuf.github.io/GraphvizOnline/```. If the AST stack looks good, then the problem is narrowed down to type checking.
+
+The next problem might be that the ```type_checking_visitor``` fails. The ```type_checking_visitor``` might not be prepared to accept structure declarations as return values of functions.
+
+Currently the code inside ```type_checking_visitor``` looks like this:
+
+```
+match right_node.node_type {
+    AstNodeType::DataType => {
+        // OK
+    }
+    AstNodeType::TypeSpecifier(_) => {
+        // OK
+    }
+    AstNodeType::Pointer => {
+        // OK
+    }
+    _ => {
+        todo!("Need a type! Handle: '{:?}'", right_node.node_type);
+    }
+}
+```
+
+The error message printed is:
+
+```
+thread 'main' (30968) panicked at src\c_ast\type_checking_visitor.rs:1466:21:
+not yet implemented: Need a type! Handle: 'StructureDeclaration'
+```
+
+Try adding a match-branch for StructureDeclaration:
+
+```
+AstNodeType::StructureDeclaration => {
+    // OK
+}
+```
+
+If the type-checkr is satisfied, it will not throw any more errors.
+
+The next step is the ```tacky_visitor``` complaining! The job of the TackyVisitor is to convert
+the AST into the intermediate language TACKY. It will look at the function declaration AST node
+and try to construct a TACKY function declaration node.
+
+Inside the handler for function declarations (```TackyVisitor::function_declaration_handler```),
+the return type is set into the Tacky-Instruction. Currently the TackyVisitor has no idea that
+function declarations are allowed to be used as return values.
+
+Add a match branch to handle StructureDeclarations:
+
+```
+AstNodeType::StructureDeclaration => {
+    let ts = self.type_system.borrow_mut();
+    return_data_type = ts.get(&data_type_ast_node.string_val.clone()).unwrap().clone();
+
+    top_level_function.return_type = Some(return_data_type.clone());
+}
+```
+
+The ```TackyVisitor``` is satisfied. At this point, the ```TackyVisistor``` will emit TACKY code. You can check the output by opening the file ```build\tacky.tky```. Check if the TACKY makes sense and if all parameters are filled with values. One small note about TACKY, the TACKY code contained in the file is not enough to execute TACKY! The other part that's missing is the entire type system which is only kept in RAM and not output into the TACKY file! This means it is currently not possible to execute the TACKY code when read back from ```build\tacky.tky```. The only thing that ```build\tacky.tky``` is usefull for is visual inspection of what the compiler thinks about the application so far in terms of intermediate code generation.
+
+Looking at ```build\tacky.tky```, we see the declaration of ```Function("test_function", true)```. Inside the body, a struct variable is created, see instruction with id 2. Then this struct is returned, see instruction with id 11.
+
+TACKY is intermediate code and is as such platform/target neutral. TACKY does not know about any ABI and returning a struct directly is perfectly fine in TACKY although it might not be legal in the specific target ABI. Subsequent stages will take care of lowering the TACKY code to ABI compliant instructions.
+
+```
+// Function: test_function --------------------------------------------------------
+// -----------------------------------------------------------------------------------
+Function("test_function", true)
+
+    // [19]  STRUCT   SampleFramebuffer  SampleFramebuffer      userdef_struct.0 initial_string_val:frame_buffer
+    VariableDeclaration(id:2, label:"userdef_struct.0", data_type:"StructDecl: [struct SampleFramebuffer {\n    int fbo; // offset 0\n    int colorTex; // offset 4\n}\n]")
+    VariableDeclaration(id:4, label:"tmp.0", data_type:"unsigned long")
+
+    // Copy for expression/assignment
+    CopyToOffset(id:3, src:Constant(1), dst:Variable(userdef_struct.0), offset:0)
+    VariableDeclaration(id:7, label:"tmp.1", data_type:"unsigned long")
+
+    // Copy for expression/assignment
+    CopyToOffset(id:6, src:Constant(2), dst:Variable(userdef_struct.0), offset:4)
+
+    // Return instruction
+    VariableDeclaration(id:10, label:"tmp.2", data_type:"StructDecl: [struct SampleFramebuffer {\n    int fbo; // offset 0\n    int colorTex; // offset 4\n}\n]")
+    Return(id:11, src:Variable(userdef_struct.0))
+```
+
+Now the ```TackyToIntermediateAsmConversionVisitor``` starts to complain! The ```TackyToIntermediateAsmConversionVisitor``` task is to convert TACKY into intermediate assembly. This is another lowering step which brings the abstract code one step closer to assembly code.
+
+The issue is that the DataType for structures are not correctly resolved to AsmAstAssemblyType in ```asm_ast.rs```.
+
+```
+AsmAstAssemblyType::from_data_type()
+```
+
+```
+DataType::DataTypeStruct(struct_decl) => {
+    // TODO: is this correct???
+    AsmAstAssemblyType::Unknown
+}
+```
+
+This situation is change by adding a StructDeclaration type to the ```AsmAstAssemblyType``` enum
+
+```
+#[derive(Clone, Debug, PartialEq)]
+pub enum AsmAstAssemblyType {
+
+    // signed
+    Byte,                   // byte,   8 bit
+    Word,                   // short, 16 bit
+    Doubleword,             // dword, 32 bit
+    Quadword,               // qword, 64 bit
+
+    // unsigned
+    UnsignedByte,           // unsigned byte,   8 bit
+    UnsignedWord,           // unsigned short, 16 bit
+    UnsignedDoubleword,     // unsigned dword, 32 bit
+    UnsignedQuadword,       // unsigned qword, 64 bit
+
+    Float,                  // there is no unsigned float! only signed float, 32 bit, 4 byte
+    Double,                 // there is no unsigned double! only signed double, 64 bit, 8 byte
+
+    Struct(StructDecl),         // struct_decl
+
+    Unknown
+}
+```
+
+and converting the DataType into that ```AsmAstAssemblyType``` in order to return it.
+
+```
+DataType::DataTypeStruct(struct_decl) => {
+    AsmAstAssemblyType::Struct(struct_decl.clone())
+}
+```
+
+The next problem arrises in the ```AsmAstMASMEmitterVisitor```, when it handles mov instructions. The responsibility of the ```AsmAstMASMEmitterVisitor``` is to convert the intermediate ASM instructions such as mov into instructions of the target. In the case of MASM, mov has a mov equivalent.
+
+The mov handler receives a structure which should be moved into the RAX register for returning it according to the ABI!
+
+The ```AsmAstMASMEmitterVisitor``` currently does not know how to do it.
+
+We need to take care of two cases. Case 1 is where the entire struct fits into 64 bits which is the case where it is returned by valule in the RAX register according to the Windows ABI.
+
+The other case is when the returned struct is larger than 64 bit. According to the Windows ABI structs which do not fit into RAX are returned by copying them into resurved memory. The reserved memory is provided by the caller which passes a pointer to the memory via RCX!
+
+In order to distinguish between the two cases, lets introduce a new intermediate ASM instruction called ReturnMov to the ```AsmAstInstructionType``` enum
+
+```
+#[derive(Clone, Debug, PartialEq)]
+pub enum AsmAstInstructionType {
+    Break,
+    Ret,
+    Mov,
+    ReturnMov,
+    Movsx,
+    Unary,
+
+    ...
+```
+
+The ReturnMov instruction allows us to express that data is moved for a return operation from a function call. ReturnMov is created when a return statement is handled instead of a simple mov instruction.
+
+Given that extra bit of information, the emitter can now generate the appropriate instructions for the ABI used.
+
+The rest of the changes are contained in the commit: 25.12.2026 - 17:00.
+
+
 # The Preprocessor
 
 [Preprocessor](md/Preprocessor.md)

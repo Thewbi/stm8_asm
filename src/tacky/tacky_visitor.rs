@@ -1334,6 +1334,7 @@ impl TackyVisitor {
         top_level_function.global = true;
 
         // return type
+        //
         let mut return_data_type: DataType = DataType::DataTypeUnknown;
         if let Some(data_type_id) = ast_node.rhs {
 
@@ -1365,8 +1366,15 @@ impl TackyVisitor {
                     top_level_function.return_type = Some(DataType::DataTypePointer(Box::new(return_data_type.clone())));
                 }
 
+                AstNodeType::StructureDeclaration => {
+                    let ts = self.type_system.borrow_mut();
+                    return_data_type = ts.get(&data_type_ast_node.string_val.clone()).unwrap().clone();
+
+                    top_level_function.return_type = Some(return_data_type.clone());
+                }
+
                 _ => {
-                    panic!();
+                    panic!("Unknown Type! Cannot use '{:?}' as a return type!", data_type_ast_node.node_type.clone());
                 }
             }
         }

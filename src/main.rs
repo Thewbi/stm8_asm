@@ -1251,7 +1251,7 @@ fn main() {
                             println!("[Main] Compute_memory_layout() OK! key: {}", key);
                         }
 
-                        assert_ne!(struct_decl_var.size, 0);
+                        assert_ne!(struct_decl_var.size_in_byte, 0);
                     }
 
                     // println!("size: {}", struct_decl_var.size);

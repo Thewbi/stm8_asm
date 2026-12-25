@@ -275,7 +275,7 @@ impl DataType {
                 let dt = type_system_entry_option.unwrap().clone();
                 match dt {
                     DataType::DataTypeStruct(st_decl) => {
-                        return st_decl.size;
+                        return st_decl.size_in_byte;
                     }
                     _ => {
                         todo!()
