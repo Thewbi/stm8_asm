@@ -1,0 +1,1 @@
+res\C\samples\c_samples\deref_0.c

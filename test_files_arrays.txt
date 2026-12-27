@@ -1,0 +1,13 @@
+res\C\samples\c_samples\array_0.c
+res\C\samples\c_samples\array_1.c
+res\C\samples\c_samples\array_2.c
+res\C\samples\c_samples\array_3.c
+res\C\samples\c_samples\array_4.c
+res\C\samples\c_samples\array_5.c
+res\C\samples\c_samples\array_6.c
+res\C\samples\c_samples\array_7.c
+res\C\samples\c_samples\array_8.c
+res\C\samples\c_samples\array_9.c
+res\C\samples\c_samples\array_10.c
+res\C\samples\c_samples\array_declaration_with_size.c
+res\C\samples\c_samples\array_declaration_without_size.c

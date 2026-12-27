@@ -275,9 +275,8 @@ int main() {
     wglMakeCurrent(hDC, hRC);
 
     GLenum glew_init_result = glewInit();
-
-    if (glew_init_result == GLEW_OK) {
-        return 0;
+    if (glew_init_result != GLEW_OK) {
+        return 4;
     }
 
     ShowWindow(hWnd, SW_SHOWNORMAL);

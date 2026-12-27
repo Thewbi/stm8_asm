@@ -18,6 +18,9 @@ int strlen(char *s)
 int main() {
 
     int result = strlen("Hello World!");
+    if (result == 12) {
+        return 0;
+    }
 
     return result;
 }

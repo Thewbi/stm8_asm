@@ -1171,7 +1171,8 @@ impl AsmAstMasmEmitterVisitor {
         if self.debug {
             println!("[AsmAstASEmitterVisitor] id: {}, src_data_type: {:?}, dst_data_type: {:?}",
                 asm_ast_instruction.id,
-                asm_ast_instruction.src_data_type, asm_ast_instruction.dst_data_type);
+                asm_ast_instruction.src_data_type,
+                asm_ast_instruction.dst_data_type);
         }
 
         let mut need_sse2: bool = false;

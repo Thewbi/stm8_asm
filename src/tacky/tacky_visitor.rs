@@ -2991,7 +2991,7 @@ impl TackyVisitor {
                 AstNodeOperatorType::AddrOf => {
 
                     // DEBUG
-                    if !self.debug {
+                    if self.debug {
                         println!("{:?}", ast_node);
                         println!("{:?}", ast_node.lhs);
                         println!("{:?}", ast_node.rhs);

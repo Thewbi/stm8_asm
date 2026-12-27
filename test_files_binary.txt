@@ -1,0 +1,9 @@
+res\C\samples\c_samples\binary_0.c
+res\C\samples\c_samples\binary_1.c
+res\C\samples\c_samples\binary_and_0.c
+res\C\samples\c_samples\binary_array_comparison_0.c
+res\C\samples\c_samples\binary_array_comparison_1.c
+res\C\samples\c_samples\binary_left_shift_0.c
+res\C\samples\c_samples\binary_left_shift_1.c
+res\C\samples\c_samples\binary_or_0.c
+res\C\samples\c_samples\binary_right_shift_0.c

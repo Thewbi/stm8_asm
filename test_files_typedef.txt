@@ -1,0 +1,7 @@
+res\C\samples\c_samples\typedef_0.c
+res\C\samples\c_samples\typedef_1.c
+res\C\samples\c_samples\typedef_2.c
+res\C\samples\c_samples\typedef_3.c
+res\C\samples\c_samples\typedef_4.c
+#res\C\samples\c_samples\typedef_5.c
+#res\C\samples\c_samples\typedef_6.c

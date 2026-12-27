@@ -1,4 +1,4 @@
-// res\C\samples\c_samples\pointer_to_struct_member_0.c
+// res\C\samples\c_samples\pointer_to_struct_member_1.c
 
 struct SampleFramebuffer {
     int fbo;

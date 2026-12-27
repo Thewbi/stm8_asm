@@ -177,7 +177,7 @@
 #define PM_NOYIELD          0x0002
 
 int CreateFileA(char *lpFileName,
-    int dwDesiredAccess,
+    unsigned int dwDesiredAccess,
     int dwShareMode,
     int lpSecurityAttributes,
     int dwCreationDisposition,

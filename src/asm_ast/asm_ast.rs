@@ -251,8 +251,8 @@ impl AsmAstInstruction {
         // DEBUG
         unsafe {
             // DEBUG
-            if INSTRUCTION_ID == 2 {
-                // println!("[AsmAstInstruction::new()] INSTRUCTION_ID finder!");
+            if INSTRUCTION_ID == 6 {
+                //println!("[AsmAstInstruction::new()] INSTRUCTION_ID finder!");
             }
         }
 
@@ -809,6 +809,12 @@ impl AsmAstReg {
                     AsmAstAssemblyType::Quadword | AsmAstAssemblyType::UnsignedQuadword => {
                         string_buffer.push_str("rcx");
                     }
+                    //AsmAstAssemblyType::Float => {
+                    //    string_buffer.push_str("ecx");
+                    //}
+                    //AsmAstAssemblyType::Double => {
+                    //    string_buffer.push_str("ecx");
+                    //}
                     _ => {
                         panic!("Unhandled: {:?}", data_type);
                     }
@@ -881,6 +887,9 @@ impl AsmAstReg {
 
             AsmAstReg::RBP => {
                 string_buffer.push_str("rbp");
+            }
+            AsmAstReg::RSP => {
+                string_buffer.push_str("rsp");
             }
 
             AsmAstReg::R8 => {

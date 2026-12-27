@@ -1,0 +1,6 @@
+res\C\samples\c_samples\while_loop_0.c
+res\C\samples\c_samples\while_loop_1.c
+res\C\samples\c_samples\while_loop_2.c
+res\C\samples\c_samples\while_loop_3.c
+res\C\samples\c_samples\while_loop_4.c
+res\C\samples\c_samples\while_loop_5.c

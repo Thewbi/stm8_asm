@@ -167,7 +167,7 @@ impl Instruction {
 
         unsafe {
             // DEBUG
-            if TACKY_INSTRUCTION_ID == 3 {
+            if TACKY_INSTRUCTION_ID == 8 {
                 //println!("[Tacky.rs Instruction] temp!");
             }
         }

@@ -62,5 +62,8 @@ int strlen(char *s, char *b)
 int main() {
     int result = strlen("abc def", "Hello World!"); // 0x61 0x62 0x63 0x20 0x64 0x65 0x66
     //int result = strlen("abc def");
+    if (result == 12) {
+        return 0;
+    }
     return result;
 }

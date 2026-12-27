@@ -650,10 +650,64 @@ impl TypeCheckingVisitor {
         if matches!(&lhs_data_type, DataType::DataTypePointer(_))
             && matches!(&rhs_data_type, DataType::DataTypeFunctionPointer(function_name)) {
 
+            let addr_of_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
+            let mut addr_of_ast_node = AstNode::new(addr_of_ast_node_id);
+            addr_of_ast_node.node_type = AstNodeType::Expression;
+            addr_of_ast_node.operator_type = AstNodeOperatorType::AddrOf;
+
+            node_map.insert(addr_of_ast_node.id, addr_of_ast_node);
+
+            // insert AddrOf node into the AST!
+            let addrof_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
+
+            let mut addrof_ast_node = AstNode::new(addrof_ast_node_id);
+            addrof_ast_node.node_type = AstNodeType::Unary;
+            addrof_ast_node.operator_type = AstNodeOperatorType::AddrOf;
+            addrof_ast_node.lhs = Some(addr_of_ast_node_id);
+            addrof_ast_node.rhs = Some(ast_node.rhs.unwrap()); // RHS is the variable or literal (value element) which needs casting
+            addrof_ast_node.operator = None;
+            addrof_ast_node.set_analyzed_data_type(lhs_data_type.clone()); // analyzed_data_type is the type to cast into
+            // addrof_ast_node.parent_id = Some(ast_node.id);
+            addrof_ast_node.parent_id = None;
+            // TODO insert correct file and line
+            addrof_ast_node.file = String::from("test.c");
+            addrof_ast_node.line = 999;
+            addrof_ast_node.string_val = String::from(format!("{} -> {}", rhs_data_type, expected_return_data_type));
+            addrof_ast_node.src_data_type = rhs_data_type.clone();
+            addrof_ast_node.dst_data_type = expected_return_data_type.clone();
+
+            assert_ne!(addrof_ast_node.src_data_type, DataType::DataTypeUnknown);
+            assert_ne!(addrof_ast_node.src_data_type, DataType::DataTypeVoid);
+
+            assert_ne!(addrof_ast_node.dst_data_type, DataType::DataTypeUnknown);
+            assert_ne!(addrof_ast_node.dst_data_type, DataType::DataTypeVoid);
+
+            node_map.insert(addrof_ast_node_id, addrof_ast_node);
+
+            // the right node becomes child of the new middle node
+            right_node.parent_id = Some(addrof_ast_node_id);
+            // update right node
+            node_map.insert(right_node.id, right_node);
+
+            // // DEBUG
+            // if self.debug {
+            //     println!("{}", addrof_ast_node_id);
+            //     println!("{:?}", ast_node); // parent
+            //     println!("{:?}", addrof_ast_node); // new middle
+            //     println!("{:?}", left_node); // child
+            // }
+
+            // clone parent, insert new RHS, update parent in hashmap
+            let mut ast_node_clone = ast_node.clone();
+            ast_node_clone.rhs = Some(addrof_ast_node_id);
+            node_map.insert(ast_node_clone.id, ast_node_clone);
+
+            /*
                 let addr_of_ast_node_id = AST_NODE_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
                 let mut addr_of_ast_node = AstNode::new(addr_of_ast_node_id);
                 addr_of_ast_node.node_type = AstNodeType::Expression;
                 addr_of_ast_node.operator_type = AstNodeOperatorType::AddrOf;
+                addr_of_ast_node.lhs = ast_node.rhs.clone();
 
                 node_map.insert(addr_of_ast_node.id, addr_of_ast_node);
 
@@ -663,18 +717,18 @@ impl TypeCheckingVisitor {
                 let mut addrof_ast_node = AstNode::new(addrof_ast_node_id);
                 addrof_ast_node.node_type = AstNodeType::Unary;
                 addrof_ast_node.operator_type = AstNodeOperatorType::AddrOf;
+                // addrof_ast_node.lhs = Some(addr_of_ast_node_id);
+                //addrof_ast_node.rhs = Some(ast_node.rhs.unwrap()); // RHS is the variable or literal (value element) which needs casting
                 addrof_ast_node.lhs = Some(addr_of_ast_node_id);
-                addrof_ast_node.rhs = Some(ast_node.rhs.unwrap()); // RHS is the variable or literal (value element) which needs casting
+                addrof_ast_node.rhs = Some(addr_of_ast_node_id);
                 addrof_ast_node.operator = None;
                 addrof_ast_node.set_analyzed_data_type(lhs_data_type.clone()); // analyzed_data_type is the type to cast into
                 // addrof_ast_node.parent_id = Some(ast_node.id);
                 addrof_ast_node.parent_id = None;
-
                 // TODO insert correct file and line
                 addrof_ast_node.file = String::from("test.c");
                 addrof_ast_node.line = 999;
                 addrof_ast_node.string_val = String::from(format!("{} -> {}", rhs_data_type, expected_return_data_type));
-
                 addrof_ast_node.src_data_type = rhs_data_type.clone();
                 addrof_ast_node.dst_data_type = expected_return_data_type.clone();
 
@@ -699,10 +753,11 @@ impl TypeCheckingVisitor {
                 //     println!("{:?}", left_node); // child
                 // }
 
-                // clone parent, insert new LHS, update parent in hashmap
+                // clone parent, insert new RHS, update parent in hashmap
                 let mut ast_node_clone = ast_node.clone();
                 ast_node_clone.rhs = Some(addrof_ast_node_id);
                 node_map.insert(ast_node_clone.id, ast_node_clone);
+            */
 
         } else if ast_node.operator_type == AstNodeOperatorType::FunctionCall && ast_node.rhs.is_none() {
 

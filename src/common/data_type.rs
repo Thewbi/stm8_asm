@@ -4,6 +4,7 @@ use std::str::FromStr;
 
 use std::error::Error;
 
+use crate::asm_ast::asm_ast::AsmAstAssemblyType::{self, Struct};
 use crate::common::struct_decl::StructDecl;
 use crate::parser::parser::LOWER_CASE_TYPES;
 
@@ -438,4 +439,47 @@ pub fn get_common_type(lhs_data_type: &DataType, rhs_data_type: &DataType) -> Da
 
     panic!("[TCV::get_common_type()] Unhandled: LHS-DataType: {} and RHS-DataType: {}",
         lhs_data_type, rhs_data_type);
+}
+
+pub fn fromAsmAstDataType(asm_ast_assembly_type: &AsmAstAssemblyType) -> DataType {
+
+    match asm_ast_assembly_type {
+
+        AsmAstAssemblyType::Byte => {
+            DataType::DataTypeChar
+        }
+        AsmAstAssemblyType::Word => {
+            DataType::DataTypeShort
+        }
+        AsmAstAssemblyType::Doubleword => {
+            DataType::DataTypeInt
+        }
+        AsmAstAssemblyType::Quadword => {
+            DataType::DataTypeLong
+        }
+        AsmAstAssemblyType::UnsignedByte => {
+            DataType::DataTypeUnsignedChar
+        }
+        AsmAstAssemblyType::UnsignedWord => {
+            DataType::DataTypeUnsignedShort
+        }
+        AsmAstAssemblyType::UnsignedDoubleword => {
+            DataType::DataTypeUnsignedInt
+        }
+        AsmAstAssemblyType::UnsignedQuadword => {
+            DataType::DataTypeUnsignedLong
+        }
+        AsmAstAssemblyType::Float => {
+            DataType::DataTypeFloat
+        }
+        AsmAstAssemblyType::Double => {
+            DataType::DataTypeDouble
+        }
+        AsmAstAssemblyType::Struct(struct_decl) => {
+            DataType::DataTypeStruct(struct_decl.clone())
+        }
+        AsmAstAssemblyType::Unknown => {
+            DataType::DataTypeUnknown
+        }
+    }
 }

@@ -35,7 +35,7 @@
 
 struct point {
     unsigned int x;
-    signed int y;
+    int y;
     int z;
 };
 

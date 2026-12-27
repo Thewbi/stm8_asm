@@ -21,7 +21,7 @@ int print_string(char* s)
 }
 
 int CreateFileA(char *lpFileName,
-    int dwDesiredAccess,
+    unsigned int dwDesiredAccess,
     int dwShareMode,
     int lpSecurityAttributes,
     int dwCreationDisposition,

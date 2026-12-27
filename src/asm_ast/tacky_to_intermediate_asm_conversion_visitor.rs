@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use crate::asm_ast::asm_ast::AsmAstOperandType::Imm;
 use crate::common::abi::{ABI, WINABI_API_SHADOW_SPACE_SIZE_IN_BYTES};
+use crate::common::data_type::fromAsmAstDataType;
 use crate::common::string_handling::{rem_first_and_last, rem_first_and_last_matches, rem_last_matches};
 use crate::tacky::tacky::Program;
 use crate::tacky::tacky::TopLevel;
@@ -1323,7 +1324,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                     return AsmAstOperand { operand_type: AsmAstOperandType::Imm(const_val) };
                 }
                 DataType::DataTypeChar | DataType::DataTypeShort | DataType::DataTypeInt => {
-                    let const_val: i32 = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                    let const_val: i32 = i32::from_str_radix(&constant_value, 10).expect(format!("[TI2ASM] Cannot parse: {}", constant_value).as_str());
                     return AsmAstOperand { operand_type: AsmAstOperandType::Imm(const_val) };
                 }
                 DataType::DataTypeUnsignedChar | DataType::DataTypeUnsignedShort | DataType::DataTypeUnsignedInt => {
@@ -2154,6 +2155,7 @@ impl TackyToIntermediateAsmConversionVisitor {
         let mut src_data_type: DataType = DataType::DataTypeUnknown;
 
         match &tacky_node_copy_to_offset.src {
+
             ValueElement::Variable(var_name) => {
                 //println!("[T2IASM] var_name: '{}'", var_name);
                 let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
@@ -2167,6 +2169,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                         operand_type: AsmAstOperandType::Pseudo(var_name.clone())
                     };
             }
+
             ValueElement::Constant(constant_value) => {
                 src_data_type = DataType::DataTypeInt;
 
@@ -2182,7 +2185,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                 //};
             }
             _ => {
-                unimplemented!()
+                unimplemented!("{}", format!("{:?}", tacky_node_copy_to_offset.src).as_str())
             }
         }
 
@@ -2736,18 +2739,17 @@ impl TackyToIntermediateAsmConversionVisitor {
         assert_ne!(mov_1.assembly_type, AsmAstAssemblyType::Unknown);
         asm_ast_function.body.push(Box::new(mov_1));
 
-        //
         // 2. Mov = Mov(<dst_type>, Memory(AX, 0), dst)
         //
         // Perform register relative addressing relativ to the base address
         // stored inside the register A
         //
+        //
 
         let mut mov_2: AsmAstInstruction = AsmAstInstruction::new();
         mov_2.instruction_type = AsmAstInstructionType::Mov;
         mov_2.comment = String::from(format!("    ; mov 2 generated for TACKY Load()").to_string());
-        // onolulu
-        // mov_2.assembly_type = AsmAstAssemblyType::Doubleword;
+        mov_2.data_type = DataType::DataTypeLong;
         mov_2.assembly_type = AsmAstAssemblyType::Quadword;
         // changed to dst for array_4.c
         match &tacky_load_instruction.dst {
@@ -2778,7 +2780,6 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function: &mut AsmAstFunction,
         tacky_instruction_get_address: &Instruction)
     {
-        //
         // Nora Sandler, page 414
         //
         // TACKY GetAddress is converted to Lea() with either Pseudo
@@ -2808,43 +2809,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                 let symbol_table_entry_option = self.symbol_table.borrow_mut().get(var_name);
                 let symbol_table_entry = symbol_table_entry_option.expect(format!("No symbol for '{}' found in symbol table!\n", var_name).as_str());
 
-                /*
-                if symbol_table_entry.is_pointer {
-
-                    // if the GetAddress() operation is applied to a pointer
-                    // do not execute get address but merely copy the pointer
-
-                    let mut mov_2: AsmAstInstruction = AsmAstInstruction::new();
-                    mov_2.instruction_type = AsmAstInstructionType::Mov;
-                    mov_2.comment = String::from("    ; this");
-                    mov_2.assembly_type = AsmAstAssemblyType::Quadword;
-                    match &tacky_instruction_get_address.src {
-                        ValueElement::Variable(var_name) => {
-                            mov_2.src = AsmAstOperand {
-                                operand_type: AsmAstOperandType::Pseudo(var_name.clone())
-                            };
-                        }
-                        _ => {
-                            panic!("Need variable or Constant! Got {:?}", &tacky_instruction_get_address.dst);
-                        }
-                    }
-                    match &tacky_instruction_get_address.dst {
-                        ValueElement::Variable(var_name) => {
-                            mov_2.dst = AsmAstOperand {
-                                operand_type: AsmAstOperandType::Pseudo(var_name.clone())
-                            };
-                        }
-                        _ => {
-                            panic!("Need variable or Constant! Got {:?}", &tacky_instruction_get_address.dst);
-                        }
-                    }
-
-                    assert_ne!(mov_2.assembly_type, AsmAstAssemblyType::Unknown);
-                    asm_ast_function.body.push(Box::new(mov_2));
-
-                    return;
-
-                } else */ if symbol_table_entry.is_array {
+                if symbol_table_entry.is_array {
 
                     // use PseudoMem(), for array-aggregates
                     // The offset of zero denotes the whole aggregate-object!
@@ -2867,7 +2832,7 @@ impl TackyToIntermediateAsmConversionVisitor {
             ValueElement::Constant(const_val) => {
 
                 // DEBUG
-                if !self.debug {
+                if self.debug {
                     println!("[T2InterASM] const_val: '{}'", const_val);
                 }
 
@@ -2996,9 +2961,8 @@ impl TackyToIntermediateAsmConversionVisitor {
         // println!("stripped: {}", stripped);
         stripped = rem_last_matches(stripped, 'D');
 
-
         // DEBUG
-        if !self.debug {
+        if self.debug {
             println!("[T2InterASM] const_val: '{}'", const_val);
         }
 
@@ -3346,7 +3310,10 @@ impl TackyToIntermediateAsmConversionVisitor {
                                 //// asf
                                 ////let const_val: u64 = u64::from_str_radix(&constant_value, 10).expect("REASON");
 
-                                ////println!("[T2IASM] formal_param_data_type: {:?}", formal_param_data_type);
+                                // DEBUG
+                                if self.debug {
+                                    println!("[T2IASM] formal_param_data_type: {:?}", formal_param_data_type);
+                                }
 
                                 let const_val = self.parse_immediate_constant_to_type(constant_value, formal_param_data_type.clone());
 
@@ -3798,12 +3765,17 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function.body.push(Box::new(jump));
     }
 
+    /// Converts the String parameter constant_value into an immediate.
+    /// The conversion is based on the type stored in ???
     fn convert_numeric_literal(&mut self,
         tacky_instruction: &Instruction,
         constant_value: &String,
-        asm_ast_instruction: &mut AsmAstInstruction) -> AsmAstOperand
+        //asm_ast_instruction: &mut AsmAstInstruction
+        data_type: &DataType
+    ) -> AsmAstOperand
     {
-        match tacky_instruction.data_type {
+        //match tacky_instruction.data_type {
+        match data_type {
             DataType::DataTypeChar | DataType::DataTypeShort | DataType::DataTypeSignedShort | DataType::DataTypeInt | DataType::DataTypeSignedInt => {
                 let converted_value: i32
                     = i32::from_str_radix(&constant_value, 10)
@@ -3830,8 +3802,17 @@ impl TackyToIntermediateAsmConversionVisitor {
                     operand_type: AsmAstOperandType::UnsignedImm(converted_value)
                 }
             }
+            DataType::DataTypePointer(inner_data_type) => {
+                let converted_value: u64
+                    = u64::from_str_radix(&constant_value, 10)
+                        .expect(format!("[T2IASM] Cannot parse: {:?} into Requested target type: {:?}",
+                            constant_value, inner_data_type).as_str());
+                AsmAstOperand {
+                    operand_type: AsmAstOperandType::UnsignedImm(converted_value)
+                }
+            }
             _ => {
-                todo!("[T2IASM] Handle type: {}", tacky_instruction.data_type);
+                todo!("[T2IASM] Handle type: {}", data_type);
             }
         }
     }
@@ -3925,6 +3906,13 @@ impl TackyToIntermediateAsmConversionVisitor {
 
                     // convert the immediate into a value in the data section and used it from there
                     match tacky_node_copy.src_data_type {
+                        DataType::DataTypeBool => {
+                            // immediately load the constant into memory
+                            let asm_ast_operand: AsmAstOperand
+                                = self.parse_immediate_constant_to_type(constant_value, dest_data_type);
+                            mov.src = asm_ast_operand;
+                            mov.data_type = DataType::DataTypeBool;
+                        }
                         DataType::DataTypeChar => {
                             // immediately load the constant into memory
                             let asm_ast_operand: AsmAstOperand
@@ -3932,12 +3920,40 @@ impl TackyToIntermediateAsmConversionVisitor {
                             mov.src = asm_ast_operand;
                             mov.data_type = DataType::DataTypeChar;
                         }
+                        DataType::DataTypeUnsignedChar => {
+                            // immediately load the constant into memory
+                            let asm_ast_operand: AsmAstOperand
+                                = self.parse_immediate_constant_to_type(constant_value, dest_data_type);
+                            mov.src = asm_ast_operand;
+                            mov.data_type = DataType::DataTypeUnsignedChar;
+                        }
+                        DataType::DataTypeShort => {
+                            // immediately load the constant into memory
+                            let asm_ast_operand: AsmAstOperand
+                                = self.parse_immediate_constant_to_type(constant_value, dest_data_type);
+                            mov.src = asm_ast_operand;
+                            mov.data_type = DataType::DataTypeShort;
+                        }
+                        DataType::DataTypeUnsignedShort => {
+                            // immediately load the constant into memory
+                            let asm_ast_operand: AsmAstOperand
+                                = self.parse_immediate_constant_to_type(constant_value, dest_data_type);
+                            mov.src = asm_ast_operand;
+                            mov.data_type = DataType::DataTypeUnsignedShort;
+                        }
                         DataType::DataTypeInt => {
                             // immediately load the constant into memory
                             let asm_ast_operand: AsmAstOperand
                                 = self.parse_immediate_constant_to_type(constant_value, dest_data_type);
                             mov.src = asm_ast_operand;
                             mov.data_type = DataType::DataTypeInt;
+                        }
+                        DataType::DataTypeUnsignedInt => {
+                            // immediately load the constant into memory
+                            let asm_ast_operand: AsmAstOperand
+                                = self.parse_immediate_constant_to_type(constant_value, dest_data_type);
+                            mov.src = asm_ast_operand;
+                            mov.data_type = DataType::DataTypeUnsignedInt;
                         }
                         DataType::DataTypeLong => {
                             // immediately load the constant into memory
@@ -4629,6 +4645,8 @@ impl TackyToIntermediateAsmConversionVisitor {
         cmp.comment = String::from("    ; binary_relational (2)");
         let mut data_type_src = AsmAstAssemblyType::Unknown;
         let mut data_type_src_2 = AsmAstAssemblyType::Unknown;
+        let mut dt_src = DataType::DataTypeUnknown;
+        let mut dt_src_2 = DataType::DataTypeUnknown;
         match &tacky_node_binary.src {
             ValueElement::Constant(constant_value) => {
                 // DEBUG
@@ -4643,8 +4661,10 @@ impl TackyToIntermediateAsmConversionVisitor {
                         operand_type: AsmAstOperandType::Imm(converted_value)
                     };
                     data_type_src = AsmAstAssemblyType::from_data_type(&DataType::DataTypeUnknown, &self.type_system.borrow_mut());
+                    dt_src = DataType::DataTypeUnknown;
+
                 } else if constant_value.starts_with("\"") {
-                    data_type_src = AsmAstAssemblyType::from_data_type(&DataType::DataTypeUnknown, &self.type_system.borrow_mut());
+                    //data_type_src = AsmAstAssemblyType::from_data_type(&DataType::DataTypeUnknown, &self.type_system.borrow_mut());
                     // check for string constant
                     todo!();
                 } else {
@@ -4652,7 +4672,12 @@ impl TackyToIntermediateAsmConversionVisitor {
                     if self.debug {
                         println!("[T2IASM] Requested target type: {:?}", tacky_node_binary.data_type);
                     }
-                    cmp.dst = self.convert_numeric_literal(tacky_node_binary, constant_value, &mut cmp);
+                    cmp.dst = self.convert_numeric_literal(tacky_node_binary, constant_value,
+                        &tacky_node_binary.data_type
+                        //&cmp.dst_data_type
+                        //&cmp.src_data_type
+                    );
+
                     // // numeric constant
                     // let converted_value: i32
                     //     = i32::from_str_radix(&constant_value, 10).expect("REASON");
@@ -4661,6 +4686,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                     //     operand_type: AsmAstOperandType::Imm(converted_value)
                     // };
                     data_type_src = AsmAstAssemblyType::from_data_type(&DataType::DataTypeInt, &self.type_system.borrow_mut());
+                    dt_src = DataType::DataTypeInt;
                 }
             }
             ValueElement::Variable(variable_name) => {
@@ -4675,6 +4701,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                     println!("[T2IASM] symbol_table_entry_option: {:?}", symbol_table_entry_option);
                 }
                 data_type_src = AsmAstAssemblyType::from_data_type(&symbol_table_entry_option.data_type, &self.type_system.borrow_mut());
+                dt_src = symbol_table_entry_option.data_type.clone();
             }
             _ => {
                 panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_binary.src).as_str());
@@ -4699,6 +4726,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                 if self.debug {
                     println!("[T2IASM] symbol_table_entry_option: {:?}", symbol_table_entry_option);
                 }
+                dt_src_2 = symbol_table_entry_option.data_type.clone();
                 data_type_src_2 =
                     AsmAstAssemblyType::from_data_type(&symbol_table_entry_option.data_type, &self.type_system.borrow_mut());
             }
@@ -4717,6 +4745,7 @@ impl TackyToIntermediateAsmConversionVisitor {
             if data_type_src_2 == AsmAstAssemblyType::Unknown {
                 panic!("need data type");
             } else {
+                cmp.data_type = dt_src_2;
                 cmp.assembly_type = data_type_src_2;
             }
         } else {
@@ -4730,8 +4759,10 @@ impl TackyToIntermediateAsmConversionVisitor {
 
                     // res\C\samples\c_samples\array_10.c
                     cmp.assembly_type = self.get_smaller_ast_asm_type(&data_type_src, &data_type_src_2);
+                    cmp.data_type = fromAsmAstDataType(&cmp.assembly_type.clone());
                 } else {
-                    cmp.assembly_type = data_type_src;
+                    cmp.assembly_type = data_type_src.clone();
+                    cmp.data_type = fromAsmAstDataType(&cmp.assembly_type.clone());
                 }
             }
         }
@@ -5905,3 +5936,41 @@ impl TackyToIntermediateAsmConversionVisitor {
                     //    function_declaration_type_system_entry
                     //        = ts.get(&called_function_name).unwrap().clone();
                     //}
+
+                    /*
+                if symbol_table_entry.is_pointer {
+
+                    // if the GetAddress() operation is applied to a pointer
+                    // do not execute get address but merely copy the pointer
+
+                    let mut mov_2: AsmAstInstruction = AsmAstInstruction::new();
+                    mov_2.instruction_type = AsmAstInstructionType::Mov;
+                    mov_2.comment = String::from("    ; this");
+                    mov_2.assembly_type = AsmAstAssemblyType::Quadword;
+                    match &tacky_instruction_get_address.src {
+                        ValueElement::Variable(var_name) => {
+                            mov_2.src = AsmAstOperand {
+                                operand_type: AsmAstOperandType::Pseudo(var_name.clone())
+                            };
+                        }
+                        _ => {
+                            panic!("Need variable or Constant! Got {:?}", &tacky_instruction_get_address.dst);
+                        }
+                    }
+                    match &tacky_instruction_get_address.dst {
+                        ValueElement::Variable(var_name) => {
+                            mov_2.dst = AsmAstOperand {
+                                operand_type: AsmAstOperandType::Pseudo(var_name.clone())
+                            };
+                        }
+                        _ => {
+                            panic!("Need variable or Constant! Got {:?}", &tacky_instruction_get_address.dst);
+                        }
+                    }
+
+                    assert_ne!(mov_2.assembly_type, AsmAstAssemblyType::Unknown);
+                    asm_ast_function.body.push(Box::new(mov_2));
+
+                    return;
+
+                } else */

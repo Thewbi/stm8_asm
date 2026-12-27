@@ -1,4 +1,22 @@
 // res\C\samples\c_samples\strlen_0.c
+
+int strlen(char *s)
+{
+    int i = 0;
+    while (s[i] != 0) {
+        i++;
+    }
+    return i;
+}
+
+int main() {
+    int result = strlen("msg_const_val"); // 6D 73 67 5F 63 6F 6E 73 74 5F 76 61 6C
+    if (result == 13) {
+        return 0;
+    }
+    return result;
+}
+
 //
 // includelib kernel32.lib
 // includelib User32.lib
@@ -27,17 +45,3 @@
 //#include <stdio.h>
 
 //int putchar(int c);
-
-int strlen(char *s)
-{
-    int i = 0;
-    while (s[i] != 0) {
-        i++;
-    }
-    return i;
-}
-
-int main() {
-    int result = strlen("msg_const_val"); // 6D 73 67 5F 63 6F 6E 73 74 5F 76 61 6C
-    return result;
-}

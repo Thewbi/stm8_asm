@@ -1,0 +1,7 @@
+res\C\samples\c_samples\assign_add_assign_0.c
+res\C\samples\c_samples\assign_add_assign_1.c
+res\C\samples\c_samples\assign_equals_comparison_0.c
+res\C\samples\c_samples\assign_mul_assign_0.c
+res\C\samples\c_samples\assign_sub_assign_0.c
+res\C\samples\c_samples\assign_sub_assign_1.c
+res\C\samples\c_samples\assign_sub_assign_2.c

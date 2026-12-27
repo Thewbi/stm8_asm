@@ -1227,6 +1227,9 @@ impl AsmAstFixupVisitor {
             }
 
             AsmAstInstructionType::Cmp => {
+
+                // println!("[AsmAstFixupVisitor] Cmp asm_ast_instruction: {}", asm_ast_instruction);
+
                 // DEBUG
                 if self.debug {
                     println!("Cmp {:?} {:?} {:?}",
@@ -1250,12 +1253,34 @@ impl AsmAstFixupVisitor {
                         mov_1.comment.push_str(" - move for compare");
                         mov_1.instruction_type = AsmAstInstructionType::Mov;
                         mov_1.src = mov_1.src_2.clone();
-                        mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
+
+                        //mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
+                        if asm_ast_instruction.data_type == DataType::DataTypeFloat {
+                            asm_ast_instruction.dst = AsmAstOperand {
+                                operand_type: AsmAstOperandType::Reg(AsmAstReg::XMM0) };
+                        } else if asm_ast_instruction.data_type == DataType::DataTypeDouble {
+                            asm_ast_instruction.dst = AsmAstOperand {
+                                operand_type: AsmAstOperandType::Reg(AsmAstReg::XMM0) };
+                        } else {
+                            // in the original cmp, parameter 2 becomes the register R10
+                            asm_ast_instruction.dst = AsmAstOperand {
+                                operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
+                        }
+
                         new_body.push(Box::new(mov_1));
 
-                        // in the original cmp, parameter 2 becomes the register R10
-                        asm_ast_instruction.src_2 = AsmAstOperand {
-                            operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
+                        if asm_ast_instruction.data_type == DataType::DataTypeFloat {
+                            asm_ast_instruction.src_2 = AsmAstOperand {
+                                operand_type: AsmAstOperandType::Reg(AsmAstReg::XMM0) };
+                        } else if asm_ast_instruction.data_type == DataType::DataTypeDouble {
+                            asm_ast_instruction.src_2 = AsmAstOperand {
+                                operand_type: AsmAstOperandType::Reg(AsmAstReg::XMM0) };
+                        } else {
+                            // in the original cmp, parameter 2 becomes the register R10
+                            asm_ast_instruction.src_2 = AsmAstOperand {
+                                operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
+                        }
+
                         new_body.push(Box::new(asm_ast_instruction));
                     } else {
                         new_body.push(Box::new(asm_ast_instruction));
