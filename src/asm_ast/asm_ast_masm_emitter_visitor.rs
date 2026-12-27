@@ -91,16 +91,16 @@ impl AsmAstMasmEmitterVisitor {
                     if self.print_to_console {
                         print!("byte ptr [rbp+{}]", stack_offset);
                     }
-                    format!("byte ptr [{}]", register.to_string())
+                    format!("byte ptr [{}]", register.output_register_matching_datatype(&assembly_type))
                 } else {
                     // DEBUG
                     if self.print_to_console {
                         print!("byte ptr [rbp{}]", stack_offset);
                     }
                     if *stack_offset < 0 {
-                        format!("byte ptr [{}{}]", register.to_string(), stack_offset)
+                        format!("byte ptr [{}{}]", register.output_register_matching_datatype(&assembly_type), stack_offset)
                     } else {
-                        format!("byte ptr [{}+{}]", register.to_string(), stack_offset)
+                        format!("byte ptr [{}+{}]", register.output_register_matching_datatype(&assembly_type), stack_offset)
                     }
                 }
             }
@@ -111,13 +111,13 @@ impl AsmAstMasmEmitterVisitor {
                     if self.print_to_console {
                         print!("word ptr [rbp+{}]", stack_offset);
                     }
-                    format!("word ptr [{}+{}]", register.to_string(), stack_offset)
+                    format!("word ptr [{}+{}]", register.output_register_matching_datatype(&assembly_type), stack_offset)
                 } else {
                     // DEBUG
                     if self.print_to_console {
                         print!("word ptr [rbp{}]", stack_offset);
                     }
-                    format!("word ptr [{}{}]", register.to_string(), stack_offset)
+                    format!("word ptr [{}{}]", register.output_register_matching_datatype(&assembly_type), stack_offset)
                 }
             }
 
@@ -127,17 +127,16 @@ impl AsmAstMasmEmitterVisitor {
                     if self.print_to_console {
                         print!("dword ptr [rbp+{}]", stack_offset);
                     }
-                    //format!("dword ptr [{}+{}]", register.to_string(), stack_offset)
-                    format!("dword ptr [{}]", register.to_string())
+                    format!("dword ptr [{}]", register.output_register_matching_datatype(&assembly_type))
                 } else {
                     // DEBUG
                     if self.print_to_console {
                         print!("dword ptr [rbp{}]", stack_offset);
                     }
                     if *stack_offset < 0 {
-                        format!("dword ptr [{}{}]", register.to_string(), stack_offset)
+                        format!("dword ptr [{}{}]", register.output_register_matching_datatype(&assembly_type), stack_offset)
                     } else {
-                        format!("dword ptr [{}+{}]", register.to_string(), stack_offset)
+                        format!("dword ptr [{}+{}]", register.output_register_matching_datatype(&assembly_type), stack_offset)
                     }
                 }
             }
@@ -148,25 +147,23 @@ impl AsmAstMasmEmitterVisitor {
                     if self.print_to_console {
                         print!("qword ptr [rbp+{}]", stack_offset);
                     }
-                    //format!("qword ptr [{}+{}]", register.to_string(), stack_offset)
-                    format!("qword ptr [{}]", register.to_string())
+                    format!("qword ptr [{}]", register.output_register_matching_datatype(&assembly_type))
                 } else {
                     // DEBUG
                     if self.print_to_console {
                         print!("qword ptr [rbp{}]", stack_offset);
                     }
-                    //format!("qword ptr [{}+{}]", register.to_string(), stack_offset)
                     if *stack_offset < 0 {
-                        format!("qword ptr [{}{}]", register.to_string(), stack_offset)
+                        format!("qword ptr [{}{}]", register.output_register_matching_datatype(&assembly_type), stack_offset)
                     } else {
-                        format!("qword ptr [{}+{}]", register.to_string(), stack_offset)
+                        format!("qword ptr [{}+{}]", register.output_register_matching_datatype(&assembly_type), stack_offset)
                     }
                 }
             }
 
             AsmAstAssemblyType::Struct(struct_decl) => {
                 // for res\C\samples\c_samples\struct_return_0.c
-                format!("QWORD PTR [{}+{}]", register.to_string(), stack_offset)
+                format!("QWORD PTR [{}+{}]", register.output_register_matching_datatype(&assembly_type), stack_offset)
             }
 
             _ => {
@@ -718,7 +715,6 @@ impl AsmAstMasmEmitterVisitor {
                             self.add_stack_variable_with_immediate_offset_float(
                                 assembly_type, &offset, stack_offset, register);
                     }
-                    //AsmAstOperandType::Struct(struct_decl) => {
                     AsmAstOperandType::Struct(offset) => {
                          value_as_string =
                             self.add_stack_variable(
@@ -765,8 +761,8 @@ impl AsmAstMasmEmitterVisitor {
 
     pub fn visit_imports(&mut self) {
 
-        //
         // Libraries
+        //
         //
 
         self.string_buffer.push_str("includelib kernel32.lib\n");
@@ -1894,8 +1890,6 @@ impl AsmAstMasmEmitterVisitor {
                 //     &asm_ast_instruction.dst,
                 //     &AsmAstOperand { operand_type: AsmAstOperandType::Reg(EAX) },
                 //     &asm_ast_instruction.assembly_type);
-
-
 
                 self.string_buffer.push_str("\n");
             }

@@ -1621,24 +1621,22 @@ impl TackyVisitor {
                                         println!("[TackyVisitor] analyzed_data_type: {:?}", ast_node.get_analyzed_data_type());
                                     }
 
-                                    //copy_instruction.data_type = ast_node.get_analyzed_data_type();
                                     copy_instruction.data_type = destination_type;
 
                                     // ASSERT
                                     assert_ne!(copy_instruction.data_type, DataType::DataTypeUnknown);
-                                    // assert_ne!(copy_instruction.src_data_type, DataType::DataTypeUnknown);
-                                    // assert_ne!(copy_instruction.dst_data_type, DataType::DataTypeUnknown);
 
                                     let st = self.symbol_table.borrow_mut();
                                     let symbol_table_entry = st.get(&dst_name).unwrap();
 
                                     // DEBUG
                                     if self.debug {
-                                        println!("[TackyVisitor] symbol_table_entry: {:?}", symbol_table_entry);
+                                        println!("[TackyVisitor] symbol_table_entry: {:?}",
+                                            symbol_table_entry);
                                     }
 
-                                    // copy_instruction.data_type = ast_node.get_analyzed_data_type();
-                                    copy_instruction.data_type = symbol_table_entry.data_type;
+                                    copy_instruction.data_type = symbol_table_entry.data_type.clone();
+                                    copy_instruction.dst_data_type = symbol_table_entry.data_type.clone();
                                 }
                             }
 
@@ -1719,6 +1717,7 @@ impl TackyVisitor {
                                         let ( lhs_value_element, data_type )
                                             = self.visit(rhs_sub_id, node_map, &dst_name, &mut br_cnt, continue_label, final_end_label);
                                         copy_instruction.src = lhs_value_element;
+                                        copy_instruction.src_data_type = data_type.clone();
 
                                         let rhs_sub = node_map.get(&rhs_sub_id).unwrap();
 
@@ -2500,7 +2499,7 @@ impl TackyVisitor {
 
                         // DEBUG
                         if self.debug {
-                            print!("{:?}", left_node);
+                            print!("[TackyVisitor] {:?}", left_node);
                         }
 
                         // copy
@@ -2681,7 +2680,7 @@ impl TackyVisitor {
                 }
 
                 _ => {
-                    panic!("test");
+                    panic!("[TackyVisitor] test");
                 }
             }
         }
@@ -2984,14 +2983,15 @@ impl TackyVisitor {
         final_end_label: &str) -> ( ValueElement, DataType )
     {
         // LHS - the unary operator
-        if let Some(operator_id) = ast_node.lhs {
+        if let Some(operator_node_id) = ast_node.lhs {
 
-            let operator_ast_node = node_map.get(&operator_id).unwrap();
+            let operator_ast_node = node_map.get(&operator_node_id).unwrap();
             match operator_ast_node.operator_type {
 
                 AstNodeOperatorType::AddrOf => {
+
                     // DEBUG
-                    if self.debug {
+                    if !self.debug {
                         println!("{:?}", ast_node);
                         println!("{:?}", ast_node.lhs);
                         println!("{:?}", ast_node.rhs);
@@ -3157,10 +3157,38 @@ impl TackyVisitor {
                     // dst
                     //
                     //
+
+                    // insert dst into the symbol table
+                    let mut symbol_table_entry: SymbolTableEntry = SymbolTableEntry::new();
+                    symbol_table_entry.name = dst_name.to_string().clone();
+                    symbol_table_entry.initial_name = dst_name.to_string().clone();
+                    symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
+                    // pointers are 64-bit (long) on 64-bit systems always
+                    symbol_table_entry.data_type = DataType::DataTypePointer(Box::new(DataType::DataTypeLong));
+                    symbol_table_entry.parameter_count = 0usize;
+                    symbol_table_entry.has_body = false;
+                    symbol_table_entry.is_array = false;
+                    symbol_table_entry.is_pointer = false;
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[TackyVisitor] {:?}", symbol_table_entry);
+                    }
+
+                    assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
+                    self.symbol_table.borrow_mut().insert(dst_name.clone(), symbol_table_entry);
+
                     if let Some(lhs_id) = ast_node.lhs {
                         let mut br_cnt = 0;
                         let ( lhs_value_element, lhs_data_type )
-                            = self.visit(lhs_id, node_map, &String::new(), &mut br_cnt, &continue_label, &final_end_label);
+                            = self.visit(
+                                lhs_id,
+                                node_map,
+                                &dst_name, // destination variable name for copy instructions
+                                // &String::new(), // destination variable name for copy instructions
+                                &mut br_cnt,
+                                &continue_label,
+                                &final_end_label);
 
                         unary_instruction.dst = lhs_value_element;
                     }
@@ -4174,9 +4202,10 @@ impl TackyVisitor {
             AstNodeType::Dot => {
                 let ast_node = node_map.get(&ast_node_id).unwrap().clone();
 
-                // DEBUG
+                // DEBUG - print information about the visited AST node
                 if self.debug {
-                    println!("ast_node_id: {} file: {}, line: {}", ast_node_id, ast_node.file, ast_node.line);
+                    println!("ast_node_id: {} file: {}, line: {}",
+                        ast_node_id, ast_node.file, ast_node.line);
                 }
 
                 // retrieve the value of this expression, write it into
@@ -4189,16 +4218,17 @@ impl TackyVisitor {
                         node_map,
                         &mut copy_instruction);
                 copy_instruction.src = value_element;
+                assert!(dst_name.len() > 0, "Need a destination variable name!");
                 copy_instruction.dst = ValueElement::Variable(dst_name.clone());
 
-                // DEBUG
+                // DEBUG - output the generated intermediate instruction
                 if self.debug {
                     println!("{:?}", copy_instruction);
                 }
 
                 let current_data_type = copy_instruction.data_type.clone();
 
-                // DEBUG
+                // DEBUG - output current_data_type
                 if self.debug {
                     println!("{:?}", current_data_type);
                 }

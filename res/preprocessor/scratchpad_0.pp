@@ -1,17 +1,24 @@
-// res\C\samples\opengl\gl_gen_textures_0.c
-
-#include <windows.h>
-#include <glew.h>
+// res\C\samples\c_samples\pointer_to_struct_member_0.c
 
 struct SampleFramebuffer {
-    GLuint fbo;
-    GLuint colorTex;
+    int fbo;
+    int colorTex;
 };
 
+void test_function(int count, int* colorTexture) {
+    *colorTexture = 5;
+}
+
 int main() {
-    SampleFramebuffer result;
+    struct SampleFramebuffer result;
+    result.fbo = 1;
+    result.colorTex = 2;
 
-    glGenTextures(1, &result.colorTex);
+    test_function(1, &result.colorTex);
 
-    return 0;
+    if (result.colorTex == 5) {
+        return 0;
+    }
+
+    return result.colorTex;
 }

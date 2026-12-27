@@ -151,7 +151,8 @@ impl AsmAstFixupVisitor {
 
                 // DEBUG
                 if self.debug {
-                    println!("[ASM Fixup Visitor::replace_pseudo_operand] Pseudo: Pseudo-Name: '{}'", pseudo_name);
+                    println!("[ASM Fixup Visitor::replace_pseudo_operand] Pseudo: Pseudo-Name: '{}'",
+                        pseudo_name);
                 }
 
                 assert!(pseudo_name.len() != 0,
@@ -747,9 +748,8 @@ impl AsmAstFixupVisitor {
                 }
 
                 // DEBUG
-                //if asm_ast_instruction.id == 5 {
-                if asm_ast_instruction.id == 6 {
-                    // println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
+                if asm_ast_instruction.id == 1113 {
+                    //println!("[ASM_AST_FIXUP_VISITOR] {:?}", asm_ast_instruction);
                 }
 
                 // replace pseudo operand by relative address on stack

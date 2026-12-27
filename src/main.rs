@@ -1377,17 +1377,6 @@ fn main() {
                     print_ast(&program_ast_node_id, &node_map, "dot\\abstract_syntax_tree_post_identifier_resolution.dot");
                 }
 
-
-
-
-
-
-
-
-
-
-
-
                 /////////////////////////////////////////////////////////////////////////
                 // [Step 2] Type Checking Phase - Nora Sandler, page 178ff
                 //
@@ -1482,17 +1471,6 @@ fn main() {
                     }
                 }
                 */
-
-
-
-
-
-
-
-
-
-
-
 
                 /////////////////////////////////////////////////////////////////////////
                 // [Step 3] Generate TACKY (from AST)

@@ -879,6 +879,10 @@ impl AsmAstReg {
                 }
             }
 
+            AsmAstReg::RBP => {
+                string_buffer.push_str("rbp");
+            }
+
             AsmAstReg::R8 => {
                 string_buffer.push_str("r8");
 

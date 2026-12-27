@@ -73,6 +73,8 @@ cmd
 Enter
 ```
 
+Alternative: Open "x64 Native Tools Command Prompt".
+
 Change into the project folder.
 
 ```
@@ -328,7 +330,7 @@ clear about how to layout structs.
 
 If the compiler will not correctly process a C language feature, here is a short rundown on how to figure out what the problem is.
 
-Image the problem is that the compiler cannot process structures as return values from functions:
+Imagine that the compiler fails to process structures as return values from functions:
 
 ```
 struct SampleFramebuffer test_function() {
@@ -361,7 +363,7 @@ construct_ast: true,
 
 Now, you will test AST construction and you can narrow down the problem to AST construction. Run the compiler.
 
-If the AST construction fails, a good tool to investigate is to inspect the stack of AST nodes before entering the handler. To print the nodes on the AST node stack, call the function ```self.print_ast_stack(node_map);```
+If the AST construction fails, a good tool to investigate AST issues is to inspect the stack of AST nodes before the failing AST handler code is executed. To print the nodes on the AST node stack, call the function ```self.print_ast_stack(node_map);```
 
 ```
 //
@@ -976,7 +978,7 @@ In theory, for the parser, you could scrape the parse table from these online to
 
 ## Debugging the Parser
 
-Imagine you use code loaded from a sample file as input and you are sure that the code is valid C but the parser will not accpet the code! How do you find the issue!
+Imagine you use code loaded from a sample file as input and you are sure that the code is valid C but the parser will not accept the code! How do you find the issue!
 
 As a hot-fix, take a look at your sample file. If the file ends with empty lines containing whitespace characters, first remove those trailing whitespace characters so that only your source code is left! Currently the grammar is inflexible in that it will fail on trailing whitespace. If this fixes your issue, that is the simplest of all cases.
 

@@ -1720,7 +1720,7 @@ impl Parser<String> {
                                         }
 
                                         // postfix_expression -> postfix_expression INC_OP
-                                        // example: i++;
+                                        // example code: i++;
                                         14 => {
 
                                             // create new node id

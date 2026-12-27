@@ -398,6 +398,10 @@ impl AstNode {
 
     pub fn new(id_param: usize) -> Self {
 
+        if id_param == 70 {
+            //println!("[ast_node.rs] test");
+        }
+
         let ast_node = AstNode {
             id: id_param,
             node_type: AstNodeType::Unknown,

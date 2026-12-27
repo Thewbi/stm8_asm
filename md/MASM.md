@@ -160,7 +160,7 @@ The following example shows how to compile and link for the UCRT using MASM.
 ;
 ; Compiling:
 ;
-; Open x64 native tools command prompt
+; Open "x64 Native Tools Command Prompt"
 ; or
 ; Open normal cmd prompt (not powershell) and execute:
 ; "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvarsall.bat" x64

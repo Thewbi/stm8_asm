@@ -1,11 +1,11 @@
-@ECHO OFF
+REM @ECHO OFF
 
 REM https://stackoverflow.com/questions/3942265/errorlevel-in-a-for-loop-windows-batch
 setlocal EnableDelayedExpansion
 
 call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvarsall.bat" x64
 
-cls
+REM cls
 
 REM load the test files to compile from a list which is contained within the test_files.txt
 REM test_files.txt is contained in the same folder as the test_driver.bat (this file)
@@ -21,15 +21,23 @@ for /f "usebackq eol=# tokens=* delims=" %%L in ("%listfile%") do (
     REM echo "compiling ..."
     REM echo %%L
     call "target\debug\rust_pest_asm.exe" -i %%L
+    REM echo "compiling done."
 
+    REM echo "assembling ..."
     REM https://learn.microsoft.com/en-us/cpp/assembler/masm/ml-and-ml64-command-line-reference?view=msvc-170
     REM /c only assemble, no linking
     REM /Fl build\main.lst
     call ml64.exe /Fo build\main.obj /c build\main.asm >NUL 2>&1
+    REM echo "assembling done."
 
+    REM echo "linking ..."
     REM call link.exe /SUBSYSTEM:console /LARGEADDRESSAWARE:NO /ENTRY:main /OUT:build\main.exe build\main.obj >NUL 2>&1
-    call link.exe /SUBSYSTEM:console /LARGEADDRESSAWARE:NO /ENTRY:main /OUT:build\main.exe /SUBSYSTEM:CONSOLE kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ucrt.lib build\main.obj >NUL 2>&1
+    call link.exe /SUBSYSTEM:console /LARGEADDRESSAWARE:NO /ENTRY:main /OUT:build\main.exe /SUBSYSTEM:CONSOLE kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib ucrt.lib res\glew-2.3.1\lib\Release\x64\glew32s.lib build\main.obj >NUL 2>&1
+    REM echo "linking done."
+
+    REM echo "executing ..."
     call build\main.exe
+    REM echo "executing done."
 
     REM IF "!errorlevel!" == "0" ( echo [SUCCESS] %%L ) ELSE ( echo [FAILURE] %%L & EXIT /b )
     IF "!errorlevel!" == "0" ( echo [SUCCESS] %%L ) ELSE ( echo [FAILURE] %%L )
@@ -39,9 +47,9 @@ for /f "usebackq eol=# tokens=* delims=" %%L in ("%listfile%") do (
 
 
 
-if exist build\main.asm del build\main.asm
-if exist build\main.obj del build\main.obj
-if exist build\main.exe del build\main.exe
+REM if exist build\main.asm del build\main.asm
+REM if exist build\main.obj del build\main.obj
+REM if exist build\main.exe del build\main.exe
 
 echo [DONE]
 
