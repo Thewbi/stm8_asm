@@ -4387,7 +4387,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                             mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
                         }
                         _ => {
-                            panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_unary.src).as_str());
+                            panic!("{}", format!("Unhandled InstructionType src {:?}!\n", tacky_node_unary.src).as_str());
                         }
                     }
                     match &tacky_node_unary.dst {
@@ -4395,7 +4395,7 @@ impl TackyToIntermediateAsmConversionVisitor {
                             mov.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
                         }
                         _ => {
-                            panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_unary.dst).as_str());
+                            panic!("{}", format!("Unhandled InstructionType dst {:?}!\n", tacky_node_unary.dst).as_str());
                         }
                     }
 

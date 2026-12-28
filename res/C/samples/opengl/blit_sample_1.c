@@ -36,10 +36,13 @@ SampleFramebuffer createSample256FBO() {
 
     struct SampleFramebuffer result;
 
-    /*
+
     // Create and populate the 256x256 texture
     glGenTextures(1, &result.colorTex);
+
+    /*
     glBindTexture(GL_TEXTURE_2D, result.colorTex);
+
     glTexImage2D(
         GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
         GL_RGBA, GL_UNSIGNED_BYTE, pixels.data()

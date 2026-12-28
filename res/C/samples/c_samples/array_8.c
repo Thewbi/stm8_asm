@@ -2,8 +2,6 @@
 
 int main() {
     int arr[100];
-    //arr[0] = 0;
-    //arr[1] = 1;
 
     int i = 0;
     for (i = 0; i < 100; i++) {
