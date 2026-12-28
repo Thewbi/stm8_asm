@@ -5327,7 +5327,10 @@ impl TackyToIntermediateAsmConversionVisitor {
         instruction_binary: &Instruction,
         instruction_type: &AsmAstInstructionType) {
 
-        println!("[T2IASM] instruction_binary: {:?}", instruction_binary);
+        // DEBUG
+        if self.debug {
+            println!("[T2IASM] instruction_binary: {:?}", instruction_binary);
+        }
 
         let mut dst_data_type: DataType = DataType::DataTypeUnknown;
 

@@ -2870,10 +2870,18 @@ impl TackyVisitor {
                     copy_instruction.instruction_type = InstructionType::Copy;
                     copy_instruction.dst = ValueElement::Variable(dst_name.clone());
 
-                    let lhs_value_element_data_type
+                    //let lhs_value_element_data_type
+                    //    = self.visit(lhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
+                    //copy_instruction.src = lhs_value_element_data_type.0;
+                    //copy_instruction.data_type = lhs_value_element_data_type.1;
+
+                    let ( lhs_value_element, lhs_data_type )
                         = self.visit(lhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
-                    copy_instruction.src = lhs_value_element_data_type.0;
-                    copy_instruction.data_type = lhs_value_element_data_type.1;
+                    copy_instruction.src = lhs_value_element;
+                    copy_instruction.data_type = lhs_data_type.clone();
+
+                    copy_instruction.src_data_type = lhs_data_type.clone();
+                    copy_instruction.dst_data_type = lhs_data_type.clone();
 
                     // ASSERT
                     assert_ne!(copy_instruction.data_type, DataType::DataTypeUnknown);
@@ -2938,10 +2946,18 @@ impl TackyVisitor {
                     copy_instruction.instruction_type = InstructionType::Copy;
                     copy_instruction.dst = ValueElement::Variable(dst_name.clone());
 
-                    let rhs_value_element_data_type
+                    //let rhs_value_element_data_type
+                    //    = self.visit(rhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
+                    //copy_instruction.src = rhs_value_element_data_type.0;
+                    //copy_instruction.data_type = rhs_value_element_data_type.1;
+
+                    let ( rhs_value_element, rhs_data_type )
                         = self.visit(rhs_id, node_map, &stmt_result_var_name, branch_counter, &continue_label, &final_end_label);
-                    copy_instruction.src = rhs_value_element_data_type.0;
-                    copy_instruction.data_type = rhs_value_element_data_type.1;
+                    copy_instruction.src = rhs_value_element;
+                    copy_instruction.data_type = rhs_data_type.clone();
+
+                    copy_instruction.src_data_type = rhs_data_type.clone();
+                    copy_instruction.dst_data_type = rhs_data_type.clone();
 
                     // ASSERT
                     assert_ne!(copy_instruction.data_type, DataType::DataTypeUnknown);
