@@ -1848,7 +1848,6 @@ impl TackyVisitor {
                                     Box::new(ValueElement::Constant(
                                         String::from(parameter_ast_node.string_val.clone()))));
                             }
-
                             AstNodeType::Identifier => {
                                 // push a parameter into the function so that the
                                 // code for moving data into the registers or stack values
@@ -1857,7 +1856,7 @@ impl TackyVisitor {
                                     Box::new(ValueElement::Variable(
                                         String::from(parameter_ast_node.string_val.clone()))));
                             }
-                            AstNodeType::Expression => {
+                            AstNodeType::Dot | AstNodeType::Expression => {
 
                                 let data_type = DataType::DataTypeUnsignedLong;
 
@@ -1928,6 +1927,8 @@ impl TackyVisitor {
 
                                 function_call_instruction.parameters.push(Box::new(value_element));
                             }
+                            //AstNodeType::Dot => {
+                            //}
                             _ => {
                                 panic!("Please add node_type for: '{:?}'! ast_node: {:?}",
                                     parameter_ast_node.node_type,

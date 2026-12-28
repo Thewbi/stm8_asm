@@ -853,6 +853,8 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern glEnd:PROC\n");
         self.string_buffer.push_str("extern glTranslatef:PROC\n");
         self.string_buffer.push_str("extern glGenTextures:PROC\n");
+        self.string_buffer.push_str("extern glBindTexture:PROC\n");
+        self.string_buffer.push_str("extern glTexImage2D:PROC\n");
 
         // glu
         self.string_buffer.push_str("extern gluPerspective:PROC\n");

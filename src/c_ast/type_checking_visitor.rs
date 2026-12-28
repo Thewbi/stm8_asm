@@ -1430,6 +1430,8 @@ impl TypeCheckingVisitor {
                     "glEnd" |
                     "glTranslatef" |
                     "glGenTextures" |
+                    "glBindTexture" |
+                    "glTexImage2D" |
 
                     "gluPerspective" |
                     "gluLookAt" |
@@ -2181,6 +2183,9 @@ impl TypeCheckingVisitor {
 
                                 assert_ne!(actual_parameter_datatype, DataType::DataTypeUnknown, "[TCV] Need data type!");
                             }
+                            AstNodeType::Dot => {
+                                actual_parameter_datatype = self.visit(actual_parameter_ast_node.id, node_map, expected_return_data_type)
+                            }
                             _ => {
                                 let string_val = actual_parameter_ast_node.string_val.clone();
 
@@ -2312,6 +2317,20 @@ impl TypeCheckingVisitor {
                             both_are_pointers = true;
                         }
 
+                        match actual_parameter_datatype {
+                            DataType::DataTypeTypedeffed(actual_parameter_inner_type) => {
+                                let mut result_type: DataType = DataType::DataTypeUnknown;
+                                {
+                                    let ts = self.type_system.borrow_mut();
+                                    result_type = ts.get(&actual_parameter_inner_type).unwrap().clone();
+                                }
+                                actual_parameter_datatype = result_type;
+                            }
+                            _ => {
+
+                            }
+                        }
+
                         // add cast or addrOf-operator
                         if !both_are_pointers && actual_parameter_datatype != formal_parameter_datatype {
 
@@ -2372,7 +2391,6 @@ impl TypeCheckingVisitor {
                                             let mut addr_of_ast_node = AstNode::new(addr_of_ast_node_id);
                                             addr_of_ast_node.node_type = AstNodeType::Expression;
                                             addr_of_ast_node.operator_type = AstNodeOperatorType::AddrOf;
-
                                             addr_of_ast_node.string_val = String::from("msg_const_val");
                                             addr_of_ast_node.string_val.push_str("_");
                                             addr_of_ast_node.string_val.push_str(&addr_of_ast_node_id.to_string());
@@ -2435,11 +2453,20 @@ impl TypeCheckingVisitor {
 
                                                 // replace parameter
                                                 ast_node.parameters[param_count-1-i] = addr_of_ast_node_id;
-
-                                                // panic!();
                                             }
                                          }
                                      }
+                                }
+
+                                DataType::DataTypeTypedeffed(formal_inner_data_type) => {
+                                    let mut result_type: DataType = DataType::DataTypeUnknown;
+                                    {
+                                        let ts = self.type_system.borrow_mut();
+                                        result_type = ts.get(&formal_inner_data_type).unwrap().clone();
+                                    }
+                                    if result_type != actual_parameter_datatype {
+                                        panic!();
+                                    }
                                 }
 
                                 _ => {

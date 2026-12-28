@@ -37,17 +37,17 @@ SampleFramebuffer createSample256FBO() {
 
     struct SampleFramebuffer result;
 
-
     // Create and populate the 256x256 texture
     glGenTextures(1, &result.colorTex);
 
-    /*
+
     glBindTexture(GL_TEXTURE_2D, result.colorTex);
 
     glTexImage2D(
         GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
         GL_RGBA, GL_UNSIGNED_BYTE, pixels.data()
     );
+/*
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -340,6 +340,9 @@ int main() {
     if (glew_init_result != GLEW_OK) {
         return 4;
     }
+
+    // Initialization (call once before your render loop)
+    SampleFramebuffer src = createSample256FBO();
 
     ShowWindow(hWnd, SW_SHOWNORMAL);
 
