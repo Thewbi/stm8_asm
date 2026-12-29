@@ -8,6 +8,51 @@ use crate::asm_ast::asm_ast::AsmAstAssemblyType::{self, Struct};
 use crate::common::struct_decl::StructDecl;
 use crate::parser::parser::LOWER_CASE_TYPES;
 
+pub fn data_type_from_string(s: &str, ts: &HashMap<String, DataType>) -> DataType {
+
+    if s == "int" {
+        return DataType::DataTypeInt;
+    } else if s == "uint" {
+        return DataType::DataTypeUnsignedInt;
+    } else if s == "unsigned int" {
+        return DataType::DataTypeUnsignedInt;
+    } else if s == "char" {
+        return DataType::DataTypeChar;
+    } else if s == "unsigned char" {
+        return DataType::DataTypeUnsignedChar;
+    } else if s == "uchar" {
+        return DataType::DataTypeUnsignedChar;
+    } else if s == "short" {
+        return DataType::DataTypeShort;
+    } else if s == "ushort" {
+        return DataType::DataTypeUnsignedShort;
+    } else if s == "long" {
+        return DataType::DataTypeLong;
+    } else if s == "ulong" {
+        return DataType::DataTypeUnsignedLong;
+    } else if s == "unsigned long" {
+        return DataType::DataTypeUnsignedLong;
+    } else if s == "float" {
+        return DataType::DataTypeFloat;
+    } else if s == "double" {
+        return DataType::DataTypeDouble;
+    } else if s == "void" {
+        return DataType::DataTypeVoid;
+    } else if s == "struct" {
+        return DataType::DataTypeStruct(StructDecl::new());
+    } else if s == "enum" {
+        return DataType::DataTypeEnum(String::from("unknown"));
+    } else if s == "_Bool" {
+        return DataType::DataTypeBool;
+    }
+
+    if let Some(data_type) = ts.get(s) {
+        return data_type.clone();
+    } else {
+        panic!("[DataType::FromStr] Can not parse '{}' into type", s)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum DataType {
     DataTypeChar,
@@ -115,6 +160,11 @@ impl FromStr for DataType {
         }
     }
 }
+
+//Ref<'_, HashMap<String, DataType, RandomState, Global>>
+//Go to Ref | HashMap | String | DataType | RandomState | Global
+
+
 
 impl PartialEq for DataType {
     fn eq(&self, other: &DataType) -> bool {

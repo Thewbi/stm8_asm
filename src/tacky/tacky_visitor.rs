@@ -19,6 +19,7 @@ use crate::AstNodeType::FunctionDeclaration as ASTFunction;
 use crate::Instruction;
 
 use crate::common::data_type::DataType::DataTypePointer;
+use crate::common::data_type::data_type_from_string;
 use crate::common::data_type::get_common_type;
 use crate::common::struct_decl::StructDeclMember;
 use crate::common::symbol_table::SymbolTable;
@@ -1805,6 +1806,8 @@ impl TackyVisitor {
                     println!("[TackyVisitor AstNodeOperatorType::FunctionCall] {:?}", ast_node);
                 }
 
+                let mut function_name: String = String::new();
+
                 // FunCall
                 let mut function_call_instruction: Instruction = Instruction::new();
                 function_call_instruction.instruction_type = InstructionType::FunCall;
@@ -1813,7 +1816,8 @@ impl TackyVisitor {
 
                     // LHS - function call with function name and parameters
                     let lhs_ast_node = node_map.get(&lhs_ast_node_id).unwrap().clone();
-                    function_call_instruction.function_name = lhs_ast_node.string_val.clone();
+                    function_name = lhs_ast_node.string_val.clone();
+                    function_call_instruction.function_name = function_name.clone();
 
                     let param_count = lhs_ast_node.parameters.len();
 
@@ -1927,8 +1931,6 @@ impl TackyVisitor {
 
                                 function_call_instruction.parameters.push(Box::new(value_element));
                             }
-                            //AstNodeType::Dot => {
-                            //}
                             _ => {
                                 panic!("Please add node_type for: '{:?}'! ast_node: {:?}",
                                     parameter_ast_node.node_type,
@@ -1954,8 +1956,21 @@ impl TackyVisitor {
                 self.program.top_level[last].body.push(Box::new(function_call_instruction));
 
                 let result = ValueElement::Variable(dst_name.clone());
+                let mut result_data_type: DataType = DataType::DataTypeUnknown;
+                {
+                    let ts = self.type_system.borrow_mut();
+                    result_data_type = ts.get(&function_name).unwrap().clone();
+                    match result_data_type {
+                        DataType::DataTypeFunctionDeclaration(_, _, return_data_type) => {
+                            result_data_type = *return_data_type.unwrap().clone();
+                        }
+                        _ => {
+                            panic!();
+                        }
+                    }
+                }
 
-                return ( result, DataType::DataTypeUnknown );
+                return ( result, result_data_type );
             }
 
             AstNodeOperatorType::Cast => {
@@ -2252,13 +2267,16 @@ impl TackyVisitor {
                         // DEBUG
                         if self.debug {
                             println!("[TackyVisitor] Id: {}, {:?}", left_node_lhs.id, left_node_lhs);
-                            println!("{}", left_node_lhs.string_val);
+                            println!("[TackyVisitor] left_node_lhs.string_val: '{}'", left_node_lhs.string_val);
                         }
 
                         explicit_array_element_count = i32::from_str_radix(&left_node_lhs.string_val, 10).expect("REASON")
                     }
 
-                    lhs_data_type = DataType::from_str(&data_type_as_string).unwrap();
+                    //lhs_data_type = DataType::from_str(&data_type_as_string).unwrap();
+
+                    let ts = self.type_system.borrow();
+                    lhs_data_type = data_type_from_string(&data_type_as_string, &ts);
                 }
 
                 _ => {
@@ -3551,7 +3569,7 @@ impl TackyVisitor {
                 if let Some(lhs_id) = ast_node.lhs {
 
                     //// DEBUG
-                    //if lhs_id == 46 {
+                    //if lhs_id == 22 {
                     //    println!("[TackyVisitor] lhs_id: {}", lhs_id);
                     //}
 
@@ -3559,20 +3577,23 @@ impl TackyVisitor {
                     // TODO: is this variable really required?
                     let temp_var_name = self.variable_naming_source.borrow_mut().new_temp_var();
                     self.declare_temporary_variable(&temp_var_name, DataType::DataTypeInt);
-                    //self.declare_temporary_variable(&temp_var_name, DataType::DataTypeUnsignedChar);
 
                     // DEBUG
                     if self.debug {
                         println!("[TackyVisitor] LHS temp-var name: '{}'", temp_var_name);
                     }
 
-                    // let temp_var_name = String::new();
-
                     // store LHS into temporary variable
                     let mut br_cnt = 0;
                     let ( lhs_value_element, data_type)
                         = self.visit(lhs_id, node_map, &temp_var_name,
                             &mut br_cnt, &continue_label, &final_end_label);
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[TackyVisitor] lhs_value_element: {:?}", lhs_value_element);
+                        println!("[TackyVisitor] data_type: {:?}", data_type);
+                    }
 
                     lhs_data_type = data_type.clone();
 
@@ -3621,8 +3642,8 @@ impl TackyVisitor {
                     binary_instruction.src = rhs_value_element;
                 }
 
-                assert_ne!(lhs_data_type, DataType::DataTypeUnknown, "{}", format!("lhs_id {:?} needs a type!", ast_node.lhs).as_str());
-                assert_ne!(rhs_data_type, DataType::DataTypeUnknown, "{}", format!("rhs_id {:?} needs a type!", ast_node.rhs).as_str());
+                assert_ne!(lhs_data_type, DataType::DataTypeUnknown, "{}", format!("ast_node.id: {}, lhs_id {:?} needs a type!", ast_node.id, ast_node.lhs).as_str());
+                assert_ne!(rhs_data_type, DataType::DataTypeUnknown, "{}", format!("ast_node.id: {}, rhs_id {:?} needs a type!", ast_node.id, ast_node.rhs).as_str());
 
                 // operator
                 if let Some(operator_id) = ast_node.operator {

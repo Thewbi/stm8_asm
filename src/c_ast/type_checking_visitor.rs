@@ -17,6 +17,8 @@ use crate::common::abi::ABI;
 use crate::common::data_type::DataType;
 use crate::common::data_type::DataType::DataTypeChar;
 use crate::common::data_type::DataType::DataTypeString;
+use crate::common::data_type::DataType::DataTypeVoid;
+use crate::common::data_type::data_type_from_string;
 use crate::common::data_type::get_common_type;
 use crate::common::struct_decl::StructDecl;
 use crate::common::symbol_table::SymbolTableEntry;
@@ -108,9 +110,9 @@ impl TypeCheckingVisitor {
 
             AstNodeType::Unary => {
 
-                //
                 // Assumption: translate file pointers_5.c
                 // In pointers_5.c, the unary node contains a AddrOf() subnode
+                //
                 //
 
                 // RHS variable name
@@ -562,10 +564,6 @@ impl TypeCheckingVisitor {
                             // update changed, cloned node in node_map
                             node_map.insert(ast_node_clone.id, ast_node_clone);
 
-                            // // convert the expression node into an addrOf node
-                            // ast_node.operator_type = AstNodeOperatorType::AddrOf;
-                            // ast_node.set_analyzed_data_type(DataType::DataTypePointer(Box::new(DataType::DataTypeChar)));
-
                             // // update changed, cloned node in node_map
                             // node_map.insert(ast_node.id, ast_node);
 
@@ -613,7 +611,6 @@ impl TypeCheckingVisitor {
                     return right_node.get_analyzed_data_type();
                 }
                 AstNodeType::Identifier => {
-                    //return right_node.get_analyzed_data_type();
                 }
                 AstNodeType::Expression => {
                     return right_node.get_analyzed_data_type();
@@ -667,7 +664,6 @@ impl TypeCheckingVisitor {
             addrof_ast_node.rhs = Some(ast_node.rhs.unwrap()); // RHS is the variable or literal (value element) which needs casting
             addrof_ast_node.operator = None;
             addrof_ast_node.set_analyzed_data_type(lhs_data_type.clone()); // analyzed_data_type is the type to cast into
-            // addrof_ast_node.parent_id = Some(ast_node.id);
             addrof_ast_node.parent_id = None;
             // TODO insert correct file and line
             addrof_ast_node.file = String::from("test.c");
@@ -983,6 +979,8 @@ impl TypeCheckingVisitor {
         if self.debug {
             println!("[TCV] {:?}", ast_node);
         }
+
+        //self.symbol_table.borrow_mut().print_symbol_table();
 
         // first check if the symbol exists in the symbol table
         if !self.symbol_table.borrow_mut().contains(&ast_node.string_val) {
@@ -2049,7 +2047,27 @@ impl TypeCheckingVisitor {
 
                 // argument count must match
                 if ast_node.parameters.len() != existing_symbol_table_entry.parameter_count {
-                    panic!("[ERR] Symbol {} is called with incorrect amount of arguments! Arguments expected: {}. Found: {}.", &function_name, existing_symbol_table_entry.parameter_count, ast_node.parameters.len());
+                    // check the case where the function has void parameter type and
+                    // no actual parameter has been specified during the function call
+                    // e.g. test_function();
+                    if ast_node.parameters.len() == 0 && existing_symbol_table_entry.parameter_count == 1 {
+                        if existing_symbol_table_entry.parameter_data_types[0] == DataTypeVoid {
+                            // it is allowed to specify no actual parameters if the one and
+                            // only parameter is of type void
+                        } else {
+                            panic!("[ERR] Symbol {} is called with incorrect amount of arguments!
+                                Arguments expected: {}. Found: {}.",
+                                &function_name,
+                                existing_symbol_table_entry.parameter_count,
+                                ast_node.parameters.len());
+                        }
+                    } else {
+                        panic!("[ERR] Symbol {} is called with incorrect amount of arguments!
+                            Arguments expected: {}. Found: {}.",
+                            &function_name,
+                            existing_symbol_table_entry.parameter_count,
+                            ast_node.parameters.len());
+                    }
                 } else {
                     // DEBUG
                     if self.debug {
@@ -2573,12 +2591,27 @@ impl TypeCheckingVisitor {
             }
 
             AstNodeType::Array => {
-                let data_type_name = ast_node.string_val;
-                let mut inner_data_type: DataType = DataType::from_str(&data_type_name).unwrap();
+
+                let mut inner_data_type: DataType = DataType::DataTypeUnknown;
+
+                {
+                    let data_type_name = ast_node.string_val;
+                    let ts = self.type_system.borrow();
+                    inner_data_type = data_type_from_string(&data_type_name, &ts);
+                }
+
+                // let mut inner_data_type: DataType = DataType::from_str(&data_type_name).unwrap();
 
                 let mut array_element_count_option: Option<usize> = None;
                 // array element count
                 if let Some(left_node_id) = ast_node.lhs {
+
+                    let lhs_result = self.visit(left_node_id, node_map, &DataType::DataTypeUnknown);
+
+                    // DEBUG
+                    if self.debug {
+                        println!("lhs_result: {:?}", lhs_result);
+                    }
 
                     let lhs_ast_node = node_map.get(&left_node_id).unwrap();
 
@@ -2587,13 +2620,16 @@ impl TypeCheckingVisitor {
                         println!("[TCV] lhs_ast_node: {:?}", lhs_ast_node);
                     }
 
-                    let value_as_i32: i32 = i32::from_str_radix(&lhs_ast_node.string_val, 10).expect("REASON");
-                    let value_as_usize: usize = value_as_i32 as usize;
+                    match i32::from_str_radix(&lhs_ast_node.string_val, 10) {
+                        Ok(parsed_i32_value) => {
+                            let value_as_i32: i32 = i32::from_str_radix(&lhs_ast_node.string_val, 10).expect("REASON");
+                            let value_as_usize: usize = value_as_i32 as usize;
+                            array_element_count_option = Some(value_as_usize);
+                        }
+                        Err(error_message) => {
 
-                    array_element_count_option = Some(value_as_usize);
-
-                    // let lhs_result = self.visit(left_node_id, node_map, &DataType::DataTypeUnknown);
-                    // println!("lhs_result: {:?}", lhs_result);
+                        }
+                    }
                 }
 
                 let node_data_type_id_option = ast_node.data_type;
@@ -3135,7 +3171,10 @@ impl TypeCheckingVisitor {
                 let mut is_pointer: bool = false;
                 let analyzed_data_type = ast_node.get_analyzed_data_type();
 
-                // println!("analyzed_data_type: {:?}", analyzed_data_type);
+                // DEBUG
+                if self.debug {
+                    println!("analyzed_data_type: {:?}", analyzed_data_type);
+                }
 
                 match analyzed_data_type {
                     DataType::DataTypePointer(_) => {
@@ -3146,13 +3185,30 @@ impl TypeCheckingVisitor {
                     }
                 }
 
-                let param_name: String = ast_node.string_val.clone();
-                let initial_param_name: String = ast_node.initial_string_val.clone();
+                let mut param_name = String::new();
+                let mut initial_param_name = String::new();
+
+                // LHS
+                if let Some(left_node_id) = ast_node.lhs {
+
+                    // println!("[TCV] left_node_id: {}", left_node_id);
+
+                    let left_node = node_map.get(&left_node_id).unwrap().clone();
+
+                    // println!("[TCV] left_node: {:?}", left_node);
+
+                    param_name = left_node.string_val.clone();
+                    initial_param_name = left_node.initial_string_val.clone();
+                }
+
+                //let param_name: String = ast_node.string_val.clone();
+                //let initial_param_name: String = ast_node.initial_string_val.clone();
 
                 let mut data_type: DataType = DataType::DataTypeUnknown;
 
                 // RHS
                 if let Some(right_node_id) = ast_node.rhs {
+
                     let mut right_node = node_map.get(&right_node_id).unwrap().clone();
 
                     // DEBUG
@@ -3163,7 +3219,10 @@ impl TypeCheckingVisitor {
 
                     data_type = self.visit(right_node_id, node_map, expected_return_data_type);
 
-                    // println!("[TCV] data_type: {:?}", data_type);
+                    // DEBUG
+                    if self.debug {
+                        println!("[TCV] RHS data_type: {:?}", data_type);
+                    }
 
                     // Assert
                     assert_ne!(data_type, DataType::DataTypeUnknown);
@@ -3190,9 +3249,12 @@ impl TypeCheckingVisitor {
                     println!("[TCV::visit()::ParameterDeclaration] param.data_type: '{}'", data_type);
                 }
 
-                //
                 // SymbolTable entry
                 //
+                //
+
+                assert!(param_name.len() > 0, "Need param_name!");
+                assert!(initial_param_name.len() > 0, "Need initial_param_name!");
 
                 let mut symbol_table_entry = SymbolTableEntry::new();
                 symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
@@ -3232,7 +3294,6 @@ impl TypeCheckingVisitor {
                     }
                 }
 
-                //return analyzed_data_type.clone();
                 return data_type.clone();
             }
 

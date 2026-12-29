@@ -564,7 +564,8 @@ impl TackyToIntermediateAsmConversionVisitor {
 
             // exclude void
             if param.data_type == DataType::DataTypeVoid {
-                panic!();
+                //panic!();
+                continue;
             }
 
             let function_declaration_data_type: DataType;
@@ -590,33 +591,15 @@ impl TackyToIntermediateAsmConversionVisitor {
                 let mut dbg_int_register_index = 0;
 
                 for i in 0..index {
-
                     let formal_param_data_type = formal_function_parameter_data_types.get(i).unwrap();
                     match formal_param_data_type {
                         DataType::DataTypeFloat => {
-                            //mov.dst = AsmAstOperand {
-                            //    operand_type: AsmAstOperandType::Reg(FLOAT_REGISTER_ORDER[float_register_index].clone())
-                            //};
-
-                            // println!("[T2IASM] Parameter {:?}) {:?} is located in register {:?}",
-                                //  i, param, FLOAT_REGISTER_ORDER[dbg_float_register_index]);
-
                             dbg_float_register_index = dbg_float_register_index + 1;
                         }
                         _ => {
-                            //mov.dst = AsmAstOperand {
-                            //    operand_type: AsmAstOperandType::Reg(INT_REGISTER_ORDER[int_register_index].clone())
-                            //};
-
-                            //println!("[T2IASM] Parameter {:?}) {:?} is located in register {:?}",
-                            //     i, param, INTEGER_REGISTER_ORDER[dbg_int_register_index]);
-
                             dbg_int_register_index = dbg_int_register_index + 1;
-
-                            //todo!("formal_param_data_type: {}", formal_param_data_type);
                         }
                     }
-
                 }
 
                 // println!("Parameter {:?}) {:?} is located in register {:?}",

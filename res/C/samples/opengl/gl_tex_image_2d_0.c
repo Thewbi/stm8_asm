@@ -15,19 +15,24 @@
 //  const void *pixels
 // );
 
+// 100 * 100 * 4 = 40000
+#define ARRAY_ELEMENTS 40000
+
 int main() {
 
     GLsizei width = 100;
-    GLsizei width = 100;
+    GLsizei height = 100;
 
     // C-array for 100x100 pixels with 4 channels (R, G, B, A)
-    GLubyte pixels[width * height * 4];
+    GLubyte pixels[ARRAY_ELEMENTS];
 
     // Fill with a visible red and white checkerboard pattern
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
+    int y;
+    int x;
+    for (y = 0; y < height; ++y) {
+        for (x = 0; x < width; ++x) {
             int index = (y * width + x) * 4;
-            bool isWhite = ((x / 10) + (y / 10)) % 2 == 0;
+            int isWhite = ((x / 10) + (y / 10)) % 2 == 0;
 
             pixels[index + 0] = 255;                  // Red
             pixels[index + 1] = isWhite ? 255 : 0;    // Green

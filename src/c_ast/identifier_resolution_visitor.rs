@@ -19,7 +19,6 @@ use crate::common::variable_naming_source::VariableNamingSource;
 
 use crate::tacky::tacky::BinaryOperator;
 
-//
 // Nora Sandler, page 104, maps user-defined variable names to unique variable names
 //
 // * checks for undefined variables
@@ -386,8 +385,8 @@ impl IdentifierResolutionVisitor {
     {
         // DEBUG
         if self.debug {
-            println!("AstNodeType: {:?}", ast_node.node_type);
-            println!("AstNodeId: {:?}, AstNode: {:?}", ast_node.id, ast_node);
+            println!("[Identifier] AstNodeType: {:?}", ast_node.node_type);
+            println!("[Identifier] AstNodeId: {:?}, AstNode: {:?}", ast_node.id, ast_node);
         }
 
         let mut identifier_resolution_node = IdentifierResolutionNode::new();
@@ -445,7 +444,7 @@ impl IdentifierResolutionVisitor {
     {
         // DEBUG
         if self.debug {
-            println!("AstNodeId: {}, AstNodeType: {:?}", ast_node.id, ast_node.node_type);
+            println!("[Identifier] AstNodeId: {}, AstNodeType: {:?}", ast_node.id, ast_node.node_type);
         }
 
         // LHS - this part will replace the original LHS name by a unique name
@@ -740,16 +739,19 @@ impl IdentifierResolutionVisitor {
 
         // data type (LHS)
         if let Some(left_node_id) = ast_node.lhs {
+
             // DEBUG
             if self.debug {
-                println!("{:?}", left_node_id);
+                println!("[Identifier] left_node_id: {:?}", left_node_id);
             }
 
             let lhs_node = node_map.get(&left_node_id).unwrap();
             if self.debug {
-                println!("left_node_id: {}, lhs_node.string_val: '{}'", left_node_id, lhs_node.string_val);
+                println!("[Identifier] left_node_id: {}, lhs_node.string_val: '{}'", left_node_id, lhs_node.string_val);
             }
             is_struct = lhs_node.node_type == AstNodeType::Structure;
+
+            self.visit(left_node_id, node_map);
         }
 
         let mut replaced_varname = String::new();
@@ -796,6 +798,8 @@ impl IdentifierResolutionVisitor {
             // need a reinsert to update the node in the node_map because.
             // The updat is required since the node's name was changed
             node_map.insert(right_node.id, right_node);
+
+            //self.visit(right_node_id, node_map);
         }
 
         // initialization expression
@@ -902,24 +906,13 @@ impl IdentifierResolutionVisitor {
     {
         // DEBUG
         if self.debug {
-            println!("[AstNodeType::ParameterDeclaration] AstNode-Id: {}, ast_node: {:?}, AstNodeType: {:?}", ast_node.id, ast_node, ast_node.node_type);
-        }
-
-        // parameter's data type (RHS)
-        if let Some(right_node_id) = ast_node.rhs {
-
-            // data type
-            let right_node = node_map.get(&right_node_id).unwrap();
-            let data_type = right_node.string_val.clone();
-
-            // void parameters are not inserted into the name map
-            if data_type == "void" {
-                return IdentifierResolutionNode::new();
-            }
+            println!("[AstNodeType::ParameterDeclaration]
+                ast_node: {:?}, AstNodeType: {:?}, AstNode-Id: {}",
+                ast_node, ast_node.node_type, ast_node.id);
         }
 
         // parameter's identifier (LHS)
-        let mut param_name = String::from("");
+        // let mut param_name = String::from("");
         if let Some(left_node_id) = ast_node.lhs {
 
             // DEBUG
@@ -928,7 +921,7 @@ impl IdentifierResolutionVisitor {
             }
 
             let left_node = node_map.get(&left_node_id).unwrap();
-            param_name = left_node.string_val.clone();
+            let param_name = left_node.string_val.clone();
 
             // insert parameter into the current scope
             // (causing potential conflicts with local variables defined inside the function body)
@@ -950,6 +943,19 @@ impl IdentifierResolutionVisitor {
             identifier_resolution_node.initial_string_val = param_name;
 
             return identifier_resolution_node;
+        }
+
+        // parameter's data type (RHS)
+        if let Some(right_node_id) = ast_node.rhs {
+
+            // data type
+            let right_node = node_map.get(&right_node_id).unwrap();
+            let data_type = right_node.string_val.clone();
+
+            // void parameters are not inserted into the name map
+            if data_type == "void" {
+                return IdentifierResolutionNode::new();
+            }
         }
         return IdentifierResolutionNode::new();
     }
@@ -1405,8 +1411,13 @@ impl IdentifierResolutionVisitor {
             AstNodeType::Array => {
                 // DEBUG
                 if self.debug {
-                    println!("AstNodeType: {:?}", ast_node.node_type);
+                    println!("[Identifier] AstNodeType: {:?}", ast_node.node_type);
                 }
+                // LHS
+                if let Some(left_node_id) = ast_node.lhs {
+                    self.visit(left_node_id, node_map);
+                }
+
                 return IdentifierResolutionNode::new();
             }
 
