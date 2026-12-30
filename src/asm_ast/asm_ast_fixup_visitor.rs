@@ -10,6 +10,7 @@ use crate::asm_ast::asm_ast::ProgramElement::AsmAstFunctionElement;
 use crate::asm_ast::asm_ast::ProgramElement::InlineAssemblyElement;
 use crate::asm_ast::asm_ast::retrieve_base_register;
 use crate::asm_ast::tacky_to_intermediate_asm_conversion_visitor::REGISTER_COUNT;
+use crate::common::abi::ABI;
 use crate::common::data_type::DataType;
 use crate::common::data_type::DataType::DataTypeUnknown;
 use crate::common::symbol_table::SymbolTable;
@@ -53,14 +54,14 @@ pub struct AsmAstFixupVisitor {
     pub stack_offset_map: HashMap::<String, i32>,
     pub stack_offset_to_symbol_map: HashMap::<String, SymbolTableEntry>,
     // chapter 15 - talks about a new backend symbol table that is create from the symbol table after TACKY generation
-    pub backend_symbol_table: Rc<RefCell<SymbolTable>>, // https://www.youtube.com/watch?v=8O0Nt9qY_vo
+    pub symbol_table: Rc<RefCell<SymbolTable>>, // https://www.youtube.com/watch?v=8O0Nt9qY_vo
     pub type_system: Rc<RefCell<HashMap::<String, DataType>>>,
     pub debug: bool,
 }
 
 impl AsmAstFixupVisitor {
 
-    pub fn new(backend_symbol_table_param: Rc<RefCell<SymbolTable>>,
+    pub fn new(symbol_table_param: Rc<RefCell<SymbolTable>>,
         type_system_param: Rc<RefCell<HashMap::<String, DataType>>>) -> AsmAstFixupVisitor
     {
         AsmAstFixupVisitor {
@@ -69,7 +70,7 @@ impl AsmAstFixupVisitor {
             stack_offset: 0,
             stack_offset_map: HashMap::<String, i32>::new(),
             stack_offset_to_symbol_map: HashMap::<String, SymbolTableEntry>::new(),
-            backend_symbol_table: backend_symbol_table_param,
+            symbol_table: symbol_table_param,
             type_system: type_system_param,
             debug: false,
         }
@@ -82,7 +83,8 @@ impl AsmAstFixupVisitor {
     #[allow(unreachable_code)] // still under development, so enums will be extended and the match should catch unhandled options so the catch-all case needs to stay even if it throws warnings
     #[allow(unreachable_patterns)] // still under development, so enums will be extended and the match should catch unhandled options so the catch-all case needs to stay even if it throws warnings
     pub fn replace_pseudo_operand(&mut self,
-        asm_ast_operand: &AsmAstOperand) -> AsmAstOperand
+        asm_ast_operand: &AsmAstOperand,
+        abi: &ABI) -> AsmAstOperand
     {
         // DESCRIPTION:
         //
@@ -171,14 +173,14 @@ impl AsmAstFixupVisitor {
                     } else {
 
                         // retrieve type
-                        if self.backend_symbol_table.borrow().contains(&pseudo_name) {
+                        if self.symbol_table.borrow().contains(&pseudo_name) {
 
                             // first, determine the data type.
                             // This is needed in order to determine
                             // the correct amount of bytes to increment
                             // the stack pointer with
 
-                            let st = self.backend_symbol_table.borrow();
+                            let st = self.symbol_table.borrow();
                             let symbol_table_entry = st.retrieve(&pseudo_name);
 
                             // pointer or not a pointer?
@@ -202,8 +204,11 @@ impl AsmAstFixupVisitor {
 
                                 let data_type = symbol_table_entry.data_type.clone();
 
-                                let ts = &self.type_system.borrow();
-                                let data_type_size = data_type.get_size(&ts) as i32;
+                                let data_type_size:i32;
+                                {
+                                    let ts = &self.type_system.borrow();
+                                    data_type_size = data_type.get_size(&ts) as i32;
+                                }
 
                                 // DEBUG
                                 if self.debug {
@@ -231,23 +236,66 @@ impl AsmAstFixupVisitor {
 
                                     // update stack offset_value
 
-                                    // this code is run after a call instruction.
+                                    // this code is run after a call instruction inside the called function.
                                     // In x86 64-bit, the call instruction implicitly pushed the
                                     // return address onto the stack. The return address is 8 byte
-                                    // in x64. To make the stack pointer 16 byte aligned, another
-                                    // 8 byte are added.
+                                    // in x64. Warning: at this point the stack pointer (rsp) is not
+                                    // 16 byte aligned, another 8 byte are required for 16 byte alignment.
                                     //
                                     // In order to access a spilled parameter, the 16 byte return
-                                    // (address and alignement) need to be added to the current
+                                    // (address and alignment) need to be added to the current
                                     // stackpointer to retrieve the address of the parameter!
-                                    let aligned_return_address_offset = 16i32;
-                                    let data_type_size = 4i32; // TODO: check size of parameter
+                                    //
+                                    // On top of that, the prelude pushes rbp as first step inside
+                                    // the function body. It uses 8 byte of stack space because rbp
+                                    // is a 8 byte register.
+                                    let return_address_offset = 8i32;
+                                    let old_rbp_stack_space = 8i32;
+
+                                    // HINT: Spilled parameters are implemented in
+                                    // TackyToIntermediateAsmConversionVisitor::visit_tacky_fun_call()
+                                    // search for "FunctionCall - Allocate space for parameters that need to go onto the stack according to the ABI"
+
+                                    // in WIN ABI, every spilled parameter uses 8 byte on the
+                                    // stack, no matter it's size!
+
+                                    let mut data_type_size = 0i32;
+
+                                    match symbol_table_entry.abi {
+                                        ABI::WINAPI => {
+                                            data_type_size = 8i32;
+                                        }
+                                        _ => {
+                                            {
+                                                let ts = self.type_system.borrow_mut();
+                                                data_type_size = DataType::get_size(&symbol_table_entry.data_type, &ts) as i32;
+                                            }
+                                        }
+                                    }
+
+                                    // compute the stack offset for the parameter at symbol_table_entry.parameter_index
+                                    // rbp is used as a base for parameter access.
+                                    // example: mov eax, dword ptr [rbp+20]
+                                    //
+                                    // rbp is a copy of rsp (because the prelude copies rsp into rbp)
+                                    // rsp is decremented by the functions 8 byte return address
+                                    // and by another 8 byte for the push of the old base pointer
+                                    // this means rsp is now -16 off of the stack location of the spilled
+                                    // parameters. Since rbp == rsp at this point, same goes for rbp.
+                                    //
+                                    // the 1st parameter is: rbp/rsp + return_address + old_rbp + 0
+                                    // the 2nd parameter is: rbp/rsp + return_address + old_rbp + sizeof(datatype(2nd_param))
+                                    // the 3rd parameter is: rbp/rsp + return_address + old_rbp + sizeof(datatype(3rd_param))
+                                    // the 4th parameter is: rbp/rsp + return_address + old_rbp + sizeof(datatype(4th_param))
+                                    // the 5th parameter is: rbp/rsp + return_address + old_rbp + sizeof(datatype(5th_param))
+                                    // ...
                                     stack_offset_value =
-                                        aligned_return_address_offset
+                                        return_address_offset
+                                        + old_rbp_stack_space
                                         // TODO: need to compute the offset of further parameters differently!
                                         // We cannot assume that all parameters are 4 byte each!
                                         // Each parameter may be of different type!
-                                        - (symbol_table_entry.parameter_index as i32 - REGISTER_COUNT as i32) * data_type_size;
+                                        + (symbol_table_entry.parameter_index as i32 - REGISTER_COUNT as i32) * data_type_size;
 
                                 } else {
 
@@ -269,13 +317,13 @@ impl AsmAstFixupVisitor {
 
                         } else {
 
-                            println!("[AsmAstFixupVisitor][ERR] Cannot find symbol '{}' in backend_symbol_table", &pseudo_name);
+                            println!("[AsmAstFixupVisitor][ERR] Cannot find symbol '{}' in symbol_table", &pseudo_name);
                             println!("[AsmAstFixupVisitor][ERR] Printing symbol table for debugging ...");
                             // DEBUG
                             if self.debug {
-                                self.backend_symbol_table.borrow().print_symbol_table();
+                                self.symbol_table.borrow().print_symbol_table();
                             }
-                            panic!("Cannot find symbol '{}' in backend_symbol_table", &pseudo_name);
+                            panic!("Cannot find symbol '{}' in symbol_table", &pseudo_name);
 
                         }
                     }
@@ -315,12 +363,12 @@ impl AsmAstFixupVisitor {
                     } else {
 
                         // retrieve type
-                        if self.backend_symbol_table.borrow().contains(&pseudo_name) {
+                        if self.symbol_table.borrow().contains(&pseudo_name) {
 
                             // first, determine the data type. This is needed in order to determine
                             // the correct amount of bytes to increment the stack pointer with
                             let symbol_table_entry =
-                                self.backend_symbol_table.borrow().retrieve(&pseudo_name);
+                                self.symbol_table.borrow().retrieve(&pseudo_name);
 
                             // DEBUG
                             if self.debug {
@@ -388,7 +436,7 @@ impl AsmAstFixupVisitor {
                             // stack_offset_value = self.stack_offset;
 
                         } else {
-                            panic!("Cannot find symbol '{}' in backend_symbol_table", &pseudo_name);
+                            panic!("Cannot find symbol '{}' in symbol_table", &pseudo_name);
                         }
                     }
                 }
@@ -589,13 +637,23 @@ impl AsmAstFixupVisitor {
 
     // will iterate over all instructions in the function's body and visit them
     pub fn visit_asm_ast_function(&mut self,
-        asm_ast_function: &mut AsmAstFunction)
+        asm_ast_function: &mut AsmAstFunction
+    )
     {
         // DEBUG
         if self.debug {
             println!("[FixupAsmAstVisitor::visit_asm_ast_function()]");
             println!("  name = {}", asm_ast_function.name);
             println!("  body.len() = {}", asm_ast_function.body.len());
+        }
+
+        let abi: ABI;
+
+        {
+            // ABI is inserted into the symbol table by the type_checking_visitor
+            let st = self.symbol_table.borrow_mut();
+            let symbol_table_entry = st.get(&asm_ast_function.name).unwrap();
+            abi = symbol_table_entry.abi;
         }
 
         // reset stack offset to get rid of the stale value from the last function definition
@@ -630,7 +688,7 @@ impl AsmAstFixupVisitor {
             }
 
             let instruction = asm_ast_function.body[i].as_ref().clone();
-            self.visit_asm_ast_instruction(&mut new_body, instruction);
+            self.visit_asm_ast_instruction(&mut new_body, instruction, &abi);
         }
 
         // if this is not the call which is used to print but the call which is used to compute
@@ -713,7 +771,9 @@ impl AsmAstFixupVisitor {
     #[allow(unreachable_patterns)] // still under development, so enums will be extended and the match should catch unhandled options so the catch-all case needs to stay even if it throws warnings
     pub fn visit_asm_ast_instruction(&mut self,
         new_body: &mut Vec::<Box<AsmAstInstruction>>,
-        mut asm_ast_instruction: AsmAstInstruction)
+        mut asm_ast_instruction: AsmAstInstruction,
+        abi: &ABI
+    )
     {
         //// DEBUG
         //if asm_ast_instruction.id == 12 {
@@ -753,8 +813,8 @@ impl AsmAstFixupVisitor {
                 //}
 
                 // replace pseudo operand by relative address on stack
-                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
-                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src, abi);
+                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                 // DEBUG
                 if self.debug {
@@ -984,11 +1044,11 @@ impl AsmAstFixupVisitor {
                 // let original_dst = asm_ast_instruction.dst.clone();
 
                 // println!("original_dst: {:?}", original_dst);
-                let original_dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                let original_dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
                 //println!("original_dst: {:?}", original_dst);
 
                 asm_ast_instruction.assembly_type = AsmAstAssemblyType::Word;
-                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
+                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src, abi);
                 asm_ast_instruction.src_data_type = asm_ast_instruction.src_data_type.clone();
                 asm_ast_instruction.dst = asm_ast_operand.clone();
                 asm_ast_instruction.dst_data_type = asm_ast_instruction.dst_data_type.clone();
@@ -1044,10 +1104,7 @@ impl AsmAstFixupVisitor {
                     mov_1.src = asm_ast_instruction.src.clone();
                     mov_1.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
 
-                    //mov_1.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
-                    mov_1.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
-
-                    // println!("{:?}", &mov_1);
+                    mov_1.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src, abi);
 
                     new_body.push(Box::new(mov_1));
 
@@ -1056,7 +1113,7 @@ impl AsmAstFixupVisitor {
                     // Adds the destination operand (first operand) and the source operand (second operand)
                     // and then stores the result in the destination operand.
                     asm_ast_instruction.src = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::R10) };
-                    asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                    asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                     // DEBUG
                     if self.debug {
@@ -1072,10 +1129,10 @@ impl AsmAstFixupVisitor {
 
                 } else {
 
-                    asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                    asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                     if asm_ast_instruction.src.operand_type != AsmAstOperandType::Unknown {
-                        asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
+                        asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src, abi);
                     }
 
                     // DEBUG
@@ -1092,8 +1149,8 @@ impl AsmAstFixupVisitor {
                         asm_ast_instruction.binary_operator, asm_ast_instruction.src_2, asm_ast_instruction.dst);
                 }
 
-                asm_ast_instruction.src_2 = self.replace_pseudo_operand(&mut asm_ast_instruction.src_2);
-                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                asm_ast_instruction.src_2 = self.replace_pseudo_operand(&mut asm_ast_instruction.src_2, abi);
+                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                 let mut intermediate_register = AsmAstReg::R10;
                 match asm_ast_instruction.data_type {
@@ -1204,7 +1261,7 @@ impl AsmAstFixupVisitor {
                     println!("Div {:?}", asm_ast_instruction.dst);
                 }
 
-                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                 new_body.push(Box::new(asm_ast_instruction));
             }
@@ -1215,7 +1272,7 @@ impl AsmAstFixupVisitor {
                     println!("Mod {:?}", asm_ast_instruction.dst);
                 }
 
-                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                 new_body.push(Box::new(asm_ast_instruction));
             }
@@ -1226,7 +1283,7 @@ impl AsmAstFixupVisitor {
                     println!("Mul {:?}", asm_ast_instruction.dst);
                 }
 
-                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
+                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src, abi);
 
                 new_body.push(Box::new(asm_ast_instruction));
             }
@@ -1243,8 +1300,8 @@ impl AsmAstFixupVisitor {
                         asm_ast_instruction.dst);
                 }
 
-                asm_ast_instruction.src_2 = self.replace_pseudo_operand(&mut asm_ast_instruction.src_2);
-                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                asm_ast_instruction.src_2 = self.replace_pseudo_operand(&mut asm_ast_instruction.src_2, abi);
+                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                 // x86 cmp cannot compare memory (stack or other memory) to memory directly!
                 if matches!(asm_ast_instruction.src_2.operand_type, AsmAstOperandType::Memory(_, _)) {
@@ -1344,7 +1401,7 @@ impl AsmAstFixupVisitor {
                     println!("SetCC {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
                 }
 
-                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                 new_body.push(Box::new(asm_ast_instruction));
             }
@@ -1355,8 +1412,8 @@ impl AsmAstFixupVisitor {
                     println!("Lea {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
                 }
 
-                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
-                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src, abi);
+                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                 new_body.push(Box::new(asm_ast_instruction));
             }
@@ -1367,8 +1424,8 @@ impl AsmAstFixupVisitor {
                     println!("Xor {:?} {:?}", asm_ast_instruction.src, asm_ast_instruction.dst);
                 }
 
-                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src);
-                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst);
+                asm_ast_instruction.src = self.replace_pseudo_operand(&mut asm_ast_instruction.src, abi);
+                asm_ast_instruction.dst = self.replace_pseudo_operand(&mut asm_ast_instruction.dst, abi);
 
                 new_body.push(Box::new(asm_ast_instruction));
             }

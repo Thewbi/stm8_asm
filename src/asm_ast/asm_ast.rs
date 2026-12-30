@@ -41,7 +41,7 @@ pub struct AsmAstFunction {
     pub name: String,
     pub body: Vec::<Box<AsmAstInstruction>>,
     pub stack_frame_size: i32,
-    pub return_type: Option<DataType>,
+    pub return_type: Option<DataType>
 }
 
 impl AsmAstFunction {
@@ -50,7 +50,7 @@ impl AsmAstFunction {
             name: String::from(""),
             body: Vec::<Box<AsmAstInstruction>>::new(),
             stack_frame_size: 0i32,
-            return_type: Option::None,
+            return_type: Option::None
         }
     }
 }

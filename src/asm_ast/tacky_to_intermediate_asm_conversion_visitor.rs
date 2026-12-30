@@ -505,6 +505,7 @@ impl TackyToIntermediateAsmConversionVisitor {
             asm_ast_function.return_type =
                 Some(tacky_node_top_level_function.return_type.clone().expect("REASON"));
         }
+        //asm_ast_function.abi = tacky_node_top_level_function.abi;
 
         // ALLOCATE_STACK instruction
         //
@@ -3370,7 +3371,6 @@ impl TackyToIntermediateAsmConversionVisitor {
                 }
             }
 
-/**/
             let mut formal_param_data_type = DataType::DataTypeUnknown;
             match abi {
                 ABI::WINAPI => {
@@ -5892,71 +5892,3 @@ impl TackyToIntermediateAsmConversionVisitor {
         asm_ast_function.body.push(Box::new(binary));
     }
 }
-
-// let mut mov: AsmAstInstruction = AsmAstInstruction::new();
-        // mov.instruction_type = AsmAstInstructionType::Mov;
-        // mov.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_instruction.data_type);
-        // mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Imm(i32::from_str_radix(&constant_value, 10).expect("REASON")) };
-        // mov.dst = AsmAstOperand { operand_type: AsmAstOperandType::Reg(AsmAstReg::AX) };
-
-        // assert_ne!(mov.assembly_type, AsmAstAssemblyType::Unknown);
-
-        // asm_ast_function.body.push(Box::new(mov));
-
-        // mul.instruction_type = AsmAstInstructionType::Binary;
-        // mul.binary_operator = AsmAstBinaryOperator::Multiply;
-
-        // mul.dst = AsmAstOperand { operand_type: () }
-        // mul.dst
-
-        //operand_type
-
-        // // TODO
-        // mul.src
-        // mov.dst
-
-//// retrieve the type system entry for the called function
-                    //let mut function_declaration_type_system_entry: DataType = DataType::DataTypeUnknown;
-                    //{
-                    //    let ts = self.type_system.borrow_mut();
-                    //    function_declaration_type_system_entry
-                    //        = ts.get(&called_function_name).unwrap().clone();
-                    //}
-
-                    /*
-                if symbol_table_entry.is_pointer {
-
-                    // if the GetAddress() operation is applied to a pointer
-                    // do not execute get address but merely copy the pointer
-
-                    let mut mov_2: AsmAstInstruction = AsmAstInstruction::new();
-                    mov_2.instruction_type = AsmAstInstructionType::Mov;
-                    mov_2.comment = String::from("    ; this");
-                    mov_2.assembly_type = AsmAstAssemblyType::Quadword;
-                    match &tacky_instruction_get_address.src {
-                        ValueElement::Variable(var_name) => {
-                            mov_2.src = AsmAstOperand {
-                                operand_type: AsmAstOperandType::Pseudo(var_name.clone())
-                            };
-                        }
-                        _ => {
-                            panic!("Need variable or Constant! Got {:?}", &tacky_instruction_get_address.dst);
-                        }
-                    }
-                    match &tacky_instruction_get_address.dst {
-                        ValueElement::Variable(var_name) => {
-                            mov_2.dst = AsmAstOperand {
-                                operand_type: AsmAstOperandType::Pseudo(var_name.clone())
-                            };
-                        }
-                        _ => {
-                            panic!("Need variable or Constant! Got {:?}", &tacky_instruction_get_address.dst);
-                        }
-                    }
-
-                    assert_ne!(mov_2.assembly_type, AsmAstAssemblyType::Unknown);
-                    asm_ast_function.body.push(Box::new(mov_2));
-
-                    return;
-
-                } else */

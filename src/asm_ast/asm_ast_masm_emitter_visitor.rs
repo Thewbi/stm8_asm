@@ -30,7 +30,6 @@ use crate::asm_ast::asm_ast::AsmAstUnaryOperator;
 use crate::asm_ast::asm_ast::AsmAstBinaryOperator;
 use crate::asm_ast::asm_ast_masm_emitter_visitor::AsmAstOperandType::ComparisonType;
 
-//
 // Output MASM assembly
 //
 // 1. src\c_ast\IdentifierResolutionVisitor - checks for duplicate or undeclared variable names
@@ -2130,63 +2129,3 @@ impl AsmAstMasmEmitterVisitor {
         }
     }
 }
-
-
-//mnemonic = "neg".to_string();
-                        //self.string_buffer.push_str(format!("    {} ", mnemonic).as_str());
-
-                        // // use dst as source
-                        // self.emit_asm_ast_operand(&asm_ast_instruction.dst,
-                        //     &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                        //     // &asm_ast_instruction.assembly_type
-                        //     &AsmAstAssemblyType::Byte
-                        // );
-                        //self.emit_asm_ast_operand(&asm_ast_instruction.dst,
-                        //    &AsmAstOperand { operand_type: AsmAstOperandType::Unknown },
-                        //    &AsmAstAssemblyType::Byte
-                        //);
-
-                        //match ( &asm_ast_instruction.src_data_type, &asm_ast_instruction.dst_data_type ) {
-                //match &asm_ast_instruction.assembly_type {
-                //    AsmAstAssemblyType::Float => {
-                //        // res\C\samples\c_samples\float_3.c
-                //        //self.string_buffer.push_str("    movss ");
-                //        self.string_buffer.push_str("    mov ");
-                //    }
-                //    AsmAstAssemblyType::Double => {
-                //        panic!();
-                //    }
-                //    _ => {
-                //        self.string_buffer.push_str("    mov ");
-                //    }
-                //}
-
-                //assert_ne!(asm_ast_instruction.src_data_type, DataType::DataTypeUnknown);
-                //assert_ne!(asm_ast_instruction.dst_data_type, DataType::DataTypeUnknown);
-
-                //if asm_ast_instruction.src_data_type == DataType::DataTypeFloat
-                //    || asm_ast_instruction.dst_data_type == DataType::DataTypeFloat {
-                //        // using mov althoug the types are float because to load
-                //        // a float literal into a float variable, a hex value representation
-                //        // of the IEEE 754 float is loaded into memory which is a mov operation
-                //        // and not a movss operation because no SSE2 register is involved.
-                //        // e.g. mov dword ptr [rbp-4], 40490FD0h
-                //        self.string_buffer.push_str("    mov ");
-                //} else if asm_ast_instruction.src_data_type == DataType::DataTypeDouble
-                //    || asm_ast_instruction.dst_data_type == DataType::DataTypeDouble {
-                //        todo!();
-                //} else {
-                //     self.string_buffer.push_str("    mov ");
-                //}
-
-                //match assembly_type {
-                //    AsmAstAssemblyType::Float | AsmAstAssemblyType::Doubleword => {
-                //        self.string_buffer.push_str(" dword ptr ");
-                //    }
-                //    AsmAstAssemblyType::Double | AsmAstAssemblyType::Quadword => {
-                //        self.string_buffer.push_str(" qword ptr ");
-                //    }
-                //    _ => {
-                //        panic!();
-                //    }
-                //}

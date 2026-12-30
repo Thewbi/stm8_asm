@@ -107,7 +107,7 @@ pub struct TopLevel {
     pub init: String,
     pub arguments: Vec::<Box<Argument>>,
     pub body: Vec<Box<Instruction>>,
-    pub return_type: Option<DataType>,
+    pub return_type: Option<DataType>
 }
 
 impl TopLevel {
@@ -120,7 +120,7 @@ impl TopLevel {
             init: String::from("init"),
             arguments: Vec::<Box<Argument>>::new(),
             body: Vec::<Box<Instruction>>::new(),
-            return_type: Option::None,
+            return_type: Option::None
         }
     }
 }
