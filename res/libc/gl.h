@@ -311,6 +311,19 @@ typedef void GLvoid;
 #define GL_QUAD_STRIP                     0x0008
 #define GL_POLYGON                        0x0009
 
+#define GL_NEAREST 0x2600
+#define GL_LINEAR 0x2601
+#define GL_NEAREST_MIPMAP_NEAREST 0x2700
+#define GL_LINEAR_MIPMAP_NEAREST 0x2701
+#define GL_NEAREST_MIPMAP_LINEAR 0x2702
+#define GL_LINEAR_MIPMAP_LINEAR 0x2703
+#define GL_TEXTURE_MAG_FILTER 0x2800
+#define GL_TEXTURE_MIN_FILTER 0x2801
+#define GL_TEXTURE_WRAP_S 0x2802
+#define GL_TEXTURE_WRAP_T 0x2803
+#define GL_CLAMP 0x2900
+#define GL_REPEAT 0x2901
+
 // https://learn.microsoft.com/en-us/windows/win32/opengl/glviewport
 //
 //void WINAPI glViewport(
@@ -357,5 +370,10 @@ void glBegin (GLenum mode);
 void glEnd ();
 
 void glTranslatef (GLfloat x, GLfloat y, GLfloat z);
+void glColor3f (GLfloat red, GLfloat green, GLfloat blue);
+void glTexCoord2f (GLfloat s, GLfloat t);
+void glDisable (GLenum cap);
+void glFlush (void);
+void glTexParameteri (GLenum target, GLenum pname, GLint param);
 
 #endif

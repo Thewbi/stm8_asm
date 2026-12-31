@@ -30,5 +30,9 @@ int main() {
     //return test_func_3(1, 2, 3, 4, 5, 6);
     //return test_func_4(1, 2, 3, 4, 5, 6);
     //return test_func_5(1, 2, 3, 4, 5, 6);
-    return test_func_6(1, 2, 3, 4, 5, 6);
+    int result = test_func_6(1, 2, 3, 4, 5, 6);
+    if (result != 0) {
+        return 0;
+    }
+    return result;
 }

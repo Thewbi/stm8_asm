@@ -366,12 +366,11 @@ impl TackyVisitor {
         continue_label: &str,
         final_end_label: &str) -> ( ValueElement, DataType )
     {
-        // println!("{:?}", ast_node);
-        // println!("End Cast");
+        println!("[TackyVisitor::cast_handler] ast_node: {:?}", ast_node);
 
         // DEBUG
         if self.debug {
-            println!("[tacky_visitor][AstNodeType::Cast] id: {}, {:?}", ast_node.id, ast_node);
+            println!("[tacky_visitor::cast_handler][AstNodeType::Cast] id: {}, ast_node: {:?}", ast_node.id, ast_node);
         }
 
         let left_node_id = ast_node.lhs.unwrap();
@@ -411,45 +410,42 @@ impl TackyVisitor {
             ValueElement::Variable(ref variable_name) => {
 
                 // DEBUG
-                if self.debug {
-                    println!("[TackyVisitor] variable_name: '{}'", variable_name);
+                if !self.debug {
+                    println!("[TackyVisitor::cast_handler] variable_name: '{}'", variable_name);
                 }
 
-                assert!(variable_name.len() > 0, "[TackyVisitor] Need a variable name!");
+                assert!(variable_name.len() > 0, "[TackyVisitor::cast_handler] Need a variable name!");
 
                 // determine the type of the variable which is cast
                 let symbol_table_entry: SymbolTableEntry =
                     self.symbol_table.borrow_mut().get(variable_name).unwrap();
 
-                // // source type
-                // let source_type = symbol_table_entry.data_type;
+                // source type
                 let mut source_type_size = 0;
 
-                // // destination type
-                // let target_type = ast_node.get_analyzed_data_type();
+                // destination type
                 let mut target_type_size = 0;
 
                 let source_type = ast_node.src_data_type.clone();
                 let target_type = ast_node.dst_data_type.clone();
 
                 // DEBUG
-                if self.debug {
-                    println!("[TackyVisitor] source_type: {}", source_type);
-                    println!("[TackyVisitor] target_type: {}", target_type);
+                if !self.debug {
+                    println!("[TackyVisitor::cast_handler] source_type: {}", source_type);
+                    println!("[TackyVisitor::cast_handler] target_type: {}", target_type);
                 }
 
                 {
                     let ts = self.type_system.borrow_mut();
 
-                    //source_type_size = source_type.get_size(&ts);
-                    //target_type_size = target_type.get_size(&ts);
-
                     source_type_size = source_type.get_size(&ts);
                     target_type_size = target_type.get_size(&ts);
 
                     // DEBUG
-                    if self.debug {
-                        println!("[TackyVisitor] Casting ValueElement:{:?} of SourceType:{:?} (Size:{}) into DataType:{:?} (Size:{})",
+                    if !self.debug {
+                        println!("[TackyVisitor::cast_handler]
+                            Casting ValueElement:{:?} of SourceType:{:?} (Size:{})
+                            into DataType:{:?} (Size:{})",
                             &src_value_element,
                             source_type, source_type_size,
                             target_type, target_type_size);
@@ -463,13 +459,12 @@ impl TackyVisitor {
                 // create temporary variable to cast into
                 let mut dest_var_declaration: Instruction = Instruction::new();
                 dest_var_declaration.instruction_type = InstructionType::VariableDeclaration;
-                //dest_var_declaration.data_type = target_type.clone();
                 dest_var_declaration.data_type = DataType::DataTypeInt;
                 dest_var_declaration.label = dest_var_name.clone();
 
                 // DEBUG
-                if self.debug {
-                    println!("[TV] dest_var_declaration: {:?}", dest_var_declaration);
+                if !self.debug {
+                    println!("[TackyVisitor::cast_handler] dest_var_declaration: {:?}", dest_var_declaration);
                 }
 
                 // append instruction to latest top-level element of the program
@@ -478,17 +473,18 @@ impl TackyVisitor {
 
                 if source_type == target_type {
 
-                    println!("[TackyVisitor] source_type_size: {}", source_type_size);
-                    println!("[TackyVisitor] target_type_size: {}", target_type_size);
+                    println!("[TackyVisitor::cast_handler] source_type_size: {}", source_type_size);
+                    println!("[TackyVisitor::cast_handler] target_type_size: {}", target_type_size);
 
-                    panic!("[TackyVisitor] No need to cast between integer types of same size!");
-                    //println!("[TackyVisitor] No need to cast between integer types of same size!");
+                    panic!("[TackyVisitor::cast_handler] No need to cast between types of same size!");
 
                 } else {
 
                     if source_type_size > target_type_size {
 
-                        // println!("[TackyVisitor] Truncate");
+                        println!("[TackyVisitor::cast_handler] Truncate");
+                        println!("[TackyVisitor::cast_handler] Truncate. source_type_size: {}", source_type_size);
+                        println!("[TackyVisitor::cast_handler] Truncate. target_type_size: {}", target_type_size);
 
                         let dst_value_element: ValueElement
                             = ValueElement::Variable(dest_var_name.clone());
@@ -574,7 +570,7 @@ impl TackyVisitor {
 
                                 let mut sign_extend: Instruction = Instruction::new();
                                 sign_extend.instruction_type = InstructionType::SignExtend;
-                                sign_extend.comment = String::from("    ; [TackyVisitor::cast_handler()] - sign_extend");
+                                sign_extend.comment = String::from("    ; [TackyVisitor::cast_handler] - sign_extend");
                                 sign_extend.data_type = target_type.clone();
                                 sign_extend.src = src_value_element;
                                 sign_extend.dst = dst_value_element;

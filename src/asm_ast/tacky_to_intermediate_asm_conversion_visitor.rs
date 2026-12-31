@@ -2429,6 +2429,7 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         let mut mov: AsmAstInstruction = AsmAstInstruction::new();
         mov.instruction_type = AsmAstInstructionType::Mov;
+        mov.data_type = DataType::DataTypeInt;
         mov.assembly_type = AsmAstAssemblyType::Doubleword;
 
         match &tacky_node.src {

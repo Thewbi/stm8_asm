@@ -84,6 +84,8 @@ pub enum DataType {
     DataTypeFunctionPointer(String)
 }
 
+// whenever println!("{}", data_type) is used then this function is called!
+// If println!("{:?}", data_type) is used, this function is not called!
 impl fmt::Display for DataType {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
@@ -101,7 +103,10 @@ impl fmt::Display for DataType {
             DataType::DataTypeDouble => write!(f, "double"),
             DataType::DataTypeVoid => write!(f, "void"),
             DataType::DataTypeUnknown => write!(f, "unknown"),
-            DataType::DataTypePointer(data_type) => write!(f, "Pointer-To-[{}]", data_type),
+            DataType::DataTypePointer(inner_data_type) => {
+                //write!(f, "Pointer-To-[{}]", inner_data_type)
+                write!(f, "{:?}", inner_data_type)
+            },
             DataType::DataTypeStruct(data_type) => write!(f, "StructDecl: [{:?}]", data_type),
             DataType::DataTypeArray(data_type, size) => write!(f, "Array-Of-[{}]-Size-[{:?}]", data_type, size),
             DataType::DataTypeTypedeffed(data_type) => write!(f, "Typedeffed-[{}]", data_type),
@@ -160,11 +165,6 @@ impl FromStr for DataType {
         }
     }
 }
-
-//Ref<'_, HashMap<String, DataType, RandomState, Global>>
-//Go to Ref | HashMap | String | DataType | RandomState | Global
-
-
 
 impl PartialEq for DataType {
     fn eq(&self, other: &DataType) -> bool {

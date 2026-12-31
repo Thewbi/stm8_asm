@@ -600,7 +600,7 @@ impl AsmAstMasmEmitterVisitor {
                 let mut string_buffer: String = String::new();
 
                 match assembly_type {
-                    AsmAstAssemblyType::Byte => {
+                    AsmAstAssemblyType::Byte | AsmAstAssemblyType::UnsignedByte => {
                         string_buffer.push_str("byte ptr[");
                     }
                     AsmAstAssemblyType::Doubleword => {
@@ -854,6 +854,11 @@ impl AsmAstMasmEmitterVisitor {
         self.string_buffer.push_str("extern glGenTextures:PROC\n");
         self.string_buffer.push_str("extern glBindTexture:PROC\n");
         self.string_buffer.push_str("extern glTexImage2D:PROC\n");
+        self.string_buffer.push_str("extern glColor3f:PROC\n");
+        self.string_buffer.push_str("extern glTexCoord2f:PROC\n");
+        self.string_buffer.push_str("extern glDisable:PROC\n");
+        self.string_buffer.push_str("extern glFlush:PROC\n");
+        self.string_buffer.push_str("extern glTexParameteri:PROC\n");
 
         // glu
         self.string_buffer.push_str("extern gluPerspective:PROC\n");
@@ -1599,6 +1604,14 @@ impl AsmAstMasmEmitterVisitor {
                     }
                     AsmAstBinaryOperator::Or => {
                         instruction = String::from("or");
+                        self.string_buffer.push_str(format!("    {} ", instruction).as_str());
+                        self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.data_type, &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str(", ");
+                        self.emit_asm_ast_operand(&asm_ast_instruction.src_2, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.data_type, &asm_ast_instruction.assembly_type);
+                        self.string_buffer.push_str("\n");
+                    }
+                    AsmAstBinaryOperator::Xor => {
+                        instruction = String::from("xor");
                         self.string_buffer.push_str(format!("    {} ", instruction).as_str());
                         self.emit_asm_ast_operand(&asm_ast_instruction.dst, &AsmAstOperand { operand_type: AsmAstOperandType::Unknown }, &asm_ast_instruction.data_type, &asm_ast_instruction.assembly_type);
                         self.string_buffer.push_str(", ");

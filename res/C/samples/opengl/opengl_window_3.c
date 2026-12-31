@@ -43,10 +43,10 @@ SampleFramebuffer createSample256FBO() {
 
     glBindTexture(GL_TEXTURE_2D, result.colorTex);
 
-    glTexImage2D(
-        GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
-        GL_RGBA, GL_UNSIGNED_BYTE, pixels.data()
-    );
+    //glTexImage2D(
+    //    GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
+    //    GL_RGBA, GL_UNSIGNED_BYTE, pixels.data()
+    //);
 /*
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);

@@ -1240,6 +1240,26 @@ impl AsmAstFixupVisitor {
                         new_body.push(Box::new(asm_ast_instruction));
                     }
 
+                    AsmAstBinaryOperator::Xor => {
+                        if self.replace_pseudo {
+                            match asm_ast_instruction.data_type {
+                                DataType::DataTypeFloat | DataType::DataTypeDouble => {
+                                    panic!();
+                                }
+                                _ => {
+
+                                }
+                            }
+                            // if the shift amount is not an immediate value,
+                            // shift left is only able to use the CL register!
+                            // None of the other registers are allowed!
+                            self.untangle_mem_mem_src2(&mut asm_ast_instruction, new_body,
+                                AsmAstReg::CX);
+                        } else {
+                            new_body.push(Box::new(asm_ast_instruction));
+                        }
+                    }
+
                     _ => {
                         panic!("Unhandled Instruction: {:?}", asm_ast_instruction);
                     }

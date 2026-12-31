@@ -399,8 +399,8 @@ impl AstNode {
     pub fn new(id_param: usize) -> Self {
 
         // DEBUG
-        if id_param == 70 {
-            //println!("[ast_node.rs::new()] test");
+        if id_param == 37 {
+            println!("[ast_node.rs::new()] test");
         }
 
         let ast_node = AstNode {
@@ -440,6 +440,9 @@ impl AstNode {
     }
 
     pub fn set_analyzed_data_type(&mut self, data_type: DataType) {
+        if self.id == 37 {
+            println!("[set_analyzed_data_type] test");
+        }
         if self.debug {
             println!("[set_analyzed_data_type] {} {}", self.id, data_type);
         }
@@ -487,7 +490,6 @@ impl AstNode {
         lhs_string.push_str(" ");
         lhs_string.push_str(&self.string_val);
 
-        // println!("{}", self.initial_string_val);
         if !self.initial_string_val.is_empty() {
             lhs_string.push_str(" initial_string_val:");
             lhs_string.push_str(&self.initial_string_val);
@@ -1238,11 +1240,11 @@ impl AstNode {
         // connect parent and child
 
         // LHS - parameter / variable name
-        string_buffer.push_str(format!("{} -> {} [label=\"LHS-ParamVarName\"];\n", ast_node_id, lhs_ast_node_id).as_str());
+        string_buffer.push_str(format!("{} -> {} [label=\"LHS-DataType\"];\n", ast_node_id, lhs_ast_node_id).as_str());
 
         // RHS - Data Type
         if rhs_ast_node_id != 0 {
-            string_buffer.push_str(format!("{} -> {} [label=\"RHS-DataType\"];\n", ast_node_id, rhs_ast_node_id).as_str());
+            string_buffer.push_str(format!("{} -> {} [label=\"RHS-ParamOrVarName\"];\n", ast_node_id, rhs_ast_node_id).as_str());
         }
 
         if expression_ast_node_id != 0 {
@@ -1664,9 +1666,9 @@ impl AstNode {
 
         // println!("{} [label=\"{} Conditional: {}\"]\n", ast_node_id, ast_node_id, self.string_val);
         if self.print_file_line {
-            string_buffer.push_str(format!("{} [label=\"{} Pointer: {} [File:{}, Line:{}]\"]\n", ast_node_id, ast_node_id, self.string_val, self.file, self.line).as_str());
+            string_buffer.push_str(format!("{} [label=\"{} <POINTER>: {} [File:{}, Line:{}]\"]\n", ast_node_id, ast_node_id, self.string_val, self.file, self.line).as_str());
         } else {
-            string_buffer.push_str(format!("{} [label=\"{} Pointer: {}\"]\n", ast_node_id, ast_node_id, self.string_val).as_str());
+            string_buffer.push_str(format!("{} [label=\"{} <POINTER>: {}\"]\n", ast_node_id, ast_node_id, self.string_val).as_str());
         }
 
         ast_node_id
@@ -1872,7 +1874,10 @@ impl AstNode {
         if self.print_file_line {
             string_buffer.push_str(format!("{} [label=\"{} Subscript: {} [{}] [File:{}, Line:{}]\"]\n", ast_node_id, ast_node_id, self.string_val, self.analyzed_data_type, self.file, self.line).as_str());
         } else {
-            string_buffer.push_str(format!("{} [label=\"{} Subscript: {} [{}]\"]\n", ast_node_id, ast_node_id, self.string_val, self.analyzed_data_type).as_str());
+            //string_buffer.push_str(format!("{} [label=\"{} Subscript: {} [{}]\"]\n", ast_node_id,
+            //    ast_node_id, self.string_val, self.analyzed_data_type).as_str());
+            string_buffer.push_str(format!("{} [label=\"{} Subscript: [{}]\"]\n", ast_node_id,
+                ast_node_id, self.analyzed_data_type).as_str());
         }
 
         // lhs - pointer
