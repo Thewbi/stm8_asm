@@ -366,10 +366,9 @@ impl TackyVisitor {
         continue_label: &str,
         final_end_label: &str) -> ( ValueElement, DataType )
     {
-        println!("[TackyVisitor::cast_handler] ast_node: {:?}", ast_node);
-
         // DEBUG
         if self.debug {
+            println!("[TackyVisitor::cast_handler] ast_node: {:?}", ast_node);
             println!("[tacky_visitor::cast_handler][AstNodeType::Cast] id: {}, ast_node: {:?}", ast_node.id, ast_node);
         }
 
@@ -410,7 +409,7 @@ impl TackyVisitor {
             ValueElement::Variable(ref variable_name) => {
 
                 // DEBUG
-                if !self.debug {
+                if self.debug {
                     println!("[TackyVisitor::cast_handler] variable_name: '{}'", variable_name);
                 }
 
@@ -430,7 +429,7 @@ impl TackyVisitor {
                 let target_type = ast_node.dst_data_type.clone();
 
                 // DEBUG
-                if !self.debug {
+                if self.debug {
                     println!("[TackyVisitor::cast_handler] source_type: {}", source_type);
                     println!("[TackyVisitor::cast_handler] target_type: {}", target_type);
                 }
@@ -442,7 +441,7 @@ impl TackyVisitor {
                     target_type_size = target_type.get_size(&ts);
 
                     // DEBUG
-                    if !self.debug {
+                    if self.debug {
                         println!("[TackyVisitor::cast_handler]
                             Casting ValueElement:{:?} of SourceType:{:?} (Size:{})
                             into DataType:{:?} (Size:{})",
@@ -463,7 +462,7 @@ impl TackyVisitor {
                 dest_var_declaration.label = dest_var_name.clone();
 
                 // DEBUG
-                if !self.debug {
+                if self.debug {
                     println!("[TackyVisitor::cast_handler] dest_var_declaration: {:?}", dest_var_declaration);
                 }
 
@@ -574,7 +573,6 @@ impl TackyVisitor {
                                 sign_extend.data_type = target_type.clone();
                                 sign_extend.src = src_value_element;
                                 sign_extend.dst = dst_value_element;
-
                                 sign_extend.src_data_type = source_type.clone();
                                 sign_extend.dst_data_type = target_type.clone();
 

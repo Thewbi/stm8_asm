@@ -135,7 +135,7 @@ impl SymbolTable {
         // }
 
         // DEBUG
-        if !self.debug {
+        if self.debug {
             println!("[SymbolTable::insert()] Inserting: '{}' with type: '{}'", varname, symbol_table_entry.data_type);
         }
         self.identifier_type_map.insert(varname, symbol_table_entry);

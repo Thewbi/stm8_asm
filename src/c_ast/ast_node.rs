@@ -398,10 +398,10 @@ impl AstNode {
 
     pub fn new(id_param: usize) -> Self {
 
-        // DEBUG
-        if id_param == 37 {
-            println!("[ast_node.rs::new()] test");
-        }
+        //// DEBUG
+        //if id_param == 37 {
+        //    println!("[ast_node.rs::new()] test");
+        //}
 
         let ast_node = AstNode {
             id: id_param,
@@ -440,12 +440,12 @@ impl AstNode {
     }
 
     pub fn set_analyzed_data_type(&mut self, data_type: DataType) {
-        if self.id == 37 {
-            println!("[set_analyzed_data_type] test");
-        }
-        if self.debug {
-            println!("[set_analyzed_data_type] {} {}", self.id, data_type);
-        }
+        //if self.id == 37 {
+        //    println!("[set_analyzed_data_type] test");
+        //}
+        //if self.debug {
+        //    println!("[set_analyzed_data_type] {} {}", self.id, data_type);
+        //}
         self.analyzed_data_type = data_type;
     }
 

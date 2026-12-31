@@ -444,7 +444,7 @@ impl TypeCheckingVisitor {
 
         //// DEBUG
         //if ast_node.id == 29 {
-        //    println!("[TCV] test test");
+        //    println!("[TCV::expression_handler] test");
         //}
 
         // DEBUG
@@ -470,9 +470,9 @@ impl TypeCheckingVisitor {
         let mut left_node = AstNode::new(0);
         if let Some(left_node_id) = ast_node.lhs {
 
-            if left_node_id == 37 {
-                println!("test");
-            }
+            //if left_node_id == 37 {
+            //    println!("[TCV] test");
+            //}
 
             // visit the left side - This might change the AST by inserting cast() nodes
             lhs_data_type = self.visit(left_node_id, node_map, expected_return_data_type);
@@ -481,7 +481,7 @@ impl TypeCheckingVisitor {
             left_node = node_map.get(&left_node_id).unwrap().clone();
 
             // DEBUG
-            if !self.debug {
+            if self.debug {
                 println!("[TCV] left node: {:?}", left_node);
                 println!("[TCV] lhs_data_type: {:?}", lhs_data_type);
             }
@@ -527,7 +527,7 @@ impl TypeCheckingVisitor {
             right_node = node_map.get(&right_node_id).unwrap().clone();
 
             // DEBUG
-            if !self.debug {
+            if self.debug {
                 println!("[TCV] right node: {:?}", right_node);
                 println!("[TCV] rhs_data_type: {:?}", rhs_data_type);
             }
@@ -650,7 +650,7 @@ impl TypeCheckingVisitor {
         }
 
         // DEBUG
-        if !self.debug {
+        if self.debug {
             println!("[TCV][AstNodeType::Expression] lhs_data_type: {:?}", lhs_data_type);
             println!("[TCV][AstNodeType::Expression] rhs_data_type: {:?}", rhs_data_type);
         }
@@ -773,13 +773,13 @@ impl TypeCheckingVisitor {
             // only if there are nodes on both sides
 
             // DEBUG
-            if !self.debug {
+            if self.debug {
                 println!("[TCV] ------------------------------------------------");
                 println!("{} {:?}", ast_node.id, ast_node);
             }
 
             // DEBUG
-            if !self.debug {
+            if self.debug {
                 println!("[TCV] .1 lhs_type: {}, rhs_type: {}", lhs_data_type, rhs_data_type);
                 println!("[TCV] .2 lhs_type: {:?}, rhs_type: {:?}", lhs_data_type, rhs_data_type);
             }
@@ -1248,7 +1248,7 @@ impl TypeCheckingVisitor {
                 = self.visit(left_node_id, node_map, expected_return_data_type);
 
             // DEBUG
-            if !self.debug {
+            if self.debug {
                 println!("[TCV-0.1] visit_data_type: {}", visit_data_type);
                 println!("[TCV-0.2] visit_data_type: {:?}", visit_data_type);
             }
@@ -1256,13 +1256,13 @@ impl TypeCheckingVisitor {
             match visit_data_type {
                 DataType::DataTypeArray(inner_data_type, array_element_count) => {
                     lhs_data_type = *inner_data_type.clone();
-                    println!("[TCV-1.1] {}", lhs_data_type.clone());
-                    println!("[TCV-1.2] {:?}", lhs_data_type.clone());
+                    //println!("[TCV-1.1] {}", lhs_data_type.clone());
+                    //println!("[TCV-1.2] {:?}", lhs_data_type.clone());
                 }
                 _ => {
                     lhs_data_type = visit_data_type;
-                    println!("[TCV-2.1] {}", lhs_data_type.clone());
-                    println!("[TCV-2.2] {:?}", lhs_data_type.clone());
+                    //println!("[TCV-2.1] {}", lhs_data_type.clone());
+                    //println!("[TCV-2.2] {:?}", lhs_data_type.clone());
                 }
             }
         }
@@ -1282,8 +1282,11 @@ impl TypeCheckingVisitor {
             rhs_data_type = self.retrieve_data_type_from_node_type(&right_node, node_map);
         }
 
-        println!("[TCV-3.1] {}", lhs_data_type.clone());
-        println!("[TCV-3.2] {:?}", lhs_data_type.clone());
+        // DEBUG
+        if self.debug {
+            println!("[TCV-3.1] {}", lhs_data_type.clone());
+            println!("[TCV-3.2] {:?}", lhs_data_type.clone());
+        }
 
         ast_node.set_analyzed_data_type(lhs_data_type.clone());
 
