@@ -866,6 +866,16 @@ impl AsmAstMasmEmitterVisitor {
 
         // glew
         self.string_buffer.push_str("extern glewInit:PROC\n");
+
+        //self.string_buffer.push_str("extern glGenFramebuffers:PROC\n");
+        //self.string_buffer.push_str("extern glBindFramebuffer:PROC\n");
+        //self.string_buffer.push_str("extern glFramebufferTexture2D:PROC\n");
+        //self.string_buffer.push_str("extern glCheckFramebufferStatus:PROC\n");
+
+        self.string_buffer.push_str("extern __glewGenFramebuffersEXT:PROC\n");
+        self.string_buffer.push_str("extern __glewBindFramebufferEXT:PROC\n");
+        self.string_buffer.push_str("extern __glewFramebufferTexture2DEXT:PROC\n");
+        self.string_buffer.push_str("extern __glewCheckFramebufferStatusEXT:PROC\n");
     }
 
     // non-util, implementation functions

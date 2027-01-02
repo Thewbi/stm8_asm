@@ -728,6 +728,9 @@ impl Parser<String> {
                                 println!("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^");
                             }
 
+                            println!("file: {}", file);
+                            println!("line: {}", line);
+
                             // if a StateId is encountered and this match branch is entered,
                             // the input does not comply with the grammar!
                             // The grammar used is: https://www.lysator.liu.se/c/ANSI-C-grammar-y.html

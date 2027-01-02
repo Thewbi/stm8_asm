@@ -804,8 +804,9 @@ impl TypeCheckingVisitor {
 
                             let dt = (*inner_inner_data_type.as_ref()).clone();
 
-                            println!("[TCV.1] lhs_type: {}", dt);
-                            println!("[TCV.2] lhs_type: {:?}", dt);
+                            //println!("[TCV.1] lhs_type: {}", dt);
+                            //println!("[TCV.2] lhs_type: {:?}", dt);
+
                             pointer_match = dt == rhs_data_type;
                         }
                         _ => {
@@ -813,8 +814,9 @@ impl TypeCheckingVisitor {
                         }
                     }
 
-                    println!("[TCV.1] lhs_type: {}, rhs_type: {}", **inner_data_type, rhs_data_type);
-                    println!("[TCV.2] lhs_type: {:?}, rhs_type: {:?}", **inner_data_type, rhs_data_type);
+                    //println!("[TCV.1] lhs_type: {}, rhs_type: {}", **inner_data_type, rhs_data_type);
+                    //println!("[TCV.2] lhs_type: {:?}, rhs_type: {:?}", **inner_data_type, rhs_data_type);
+
                     pointer_match = **inner_data_type == rhs_data_type;
                 }
                 _ => {
@@ -1434,7 +1436,17 @@ impl TypeCheckingVisitor {
                     "gluPerspective" |
                     "gluLookAt" |
 
-                    "glewInit"
+                    "glewInit" |
+
+                    //"glGenFramebuffers" |
+                    //"glBindFramebuffers" |
+                    //"glFramebufferTexture2D" |
+                    //"glCheckFramebufferStatus"
+
+                    "__glewGenFramebuffersEXT" |
+                    "__glewBindFramebuffersEXT" |
+                    "__glewFramebufferTexture2DEXT" |
+                    "__glewCheckFramebufferStatusEXT"
 
                     => {
                         new_symbol_table_entry.abi = ABI::WINAPI;
