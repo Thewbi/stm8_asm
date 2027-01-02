@@ -4162,7 +4162,8 @@ impl TackyToIntermediateAsmConversionVisitor {
 
         // DEBUG
         if self.debug {
-            println!("[T2IASM][AsmAstConversionVisitor::visit_tacky_unary()]");
+            println!("[T2IASM][AsmAstConversionVisitor::visit_tacky_unary()]
+                tacky_node_unary: {:?}", tacky_node_unary);
         }
 
         match &tacky_node_unary.unary_operator {
@@ -4387,6 +4388,48 @@ impl TackyToIntermediateAsmConversionVisitor {
                     asm_ast_function.body.push(Box::new(mov));
                 }
             }
+
+            UnaryOperator::Complement => {
+
+                // DEBUG
+                //println!("[T2IASM::visit_tacky_unary::Complement] tacky_node_unary: {:?}", tacky_node_unary);
+
+                let mut mov: AsmAstInstruction = AsmAstInstruction::new();
+                mov.instruction_type = AsmAstInstructionType::Mov;
+                mov.data_type = tacky_node_unary.data_type.clone();
+                mov.assembly_type = AsmAstAssemblyType::from_data_type(&tacky_node_unary.data_type, &self.type_system.borrow_mut());
+                match &tacky_node_unary.src {
+                    ValueElement::Constant(constant_value) => {
+
+                        let mut const_val = i32::from_str_radix(&constant_value, 10).expect("REASON");
+                        const_val = !const_val;
+
+                        mov.src = AsmAstOperand {
+                            operand_type: AsmAstOperandType::Imm(const_val)
+                        };
+                    }
+                    //ValueElement::Variable(variable_name) => {
+                    //    mov.src = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
+                    //}
+                    _ => {
+                        panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_unary.src).as_str());
+                    }
+                }
+                match &tacky_node_unary.dst {
+                    ValueElement::Variable(variable_name) => {
+                        mov.dst = AsmAstOperand { operand_type: AsmAstOperandType::Pseudo(variable_name.clone()) };
+                    }
+                    _ => {
+                        panic!("{}", format!("Unhandled InstructionType {:?}!\n", tacky_node_unary.dst).as_str());
+                    }
+                }
+
+                assert_ne!(mov.assembly_type, AsmAstAssemblyType::Unknown);
+
+                asm_ast_function.body.push(Box::new(mov));
+
+            }
+
             _ => {
 
                 // MOV

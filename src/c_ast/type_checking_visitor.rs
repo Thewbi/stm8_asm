@@ -2777,13 +2777,16 @@ impl TypeCheckingVisitor {
 
                     rhs_data_type = self.visit(right_node_id, node_map, expected_return_data_type);
 
+                    // println!("[TCV::Unary] rhs_data_type: {}", rhs_data_type);
+
                     let right_node = node_map.get(&right_node_id).unwrap();
 
-                    // Nora Sandler, page 254. Not is always creating integer values 1 (= true), (0 = false)
+                    // Nora Sandler, page 254.
+                    // Not is always creating integer values 1 (= true), (0 = false)
                     match ast_node.operator_type {
 
-                        AstNodeOperatorType::Not => {
-                            let analyzed_data_type = DataType::from_str("int").unwrap();
+                        AstNodeOperatorType::Complement | AstNodeOperatorType::Not => {
+                            let analyzed_data_type = rhs_data_type.clone();
                             ast_node.set_analyzed_data_type(analyzed_data_type.clone());
                             data_type = analyzed_data_type.clone();
 
@@ -2861,6 +2864,9 @@ impl TypeCheckingVisitor {
                                 }
                                 AstNodeOperatorType::Not => {
                                     return left_node.get_analyzed_data_type();
+                                }
+                                AstNodeOperatorType::Complement => {
+                                    return rhs_data_type.clone();
                                 }
                                 AstNodeOperatorType::Dereference => {
                                     return DataType::DataTypePointer(Box::new(data_type));

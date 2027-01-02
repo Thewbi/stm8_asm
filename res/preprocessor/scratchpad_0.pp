@@ -8,6 +8,8 @@
 #include <glu.h>
 #include <glew.h>
 
+#include <stdbool.h>
+
 struct SampleFramebuffer {
     GLuint fbo;
     GLuint colorTex;
@@ -138,19 +140,17 @@ int InitGL()                                            // All Setup For OpenGL 
 }
 
 // Allocate 12,288 bytes (64 width * 64 height * 3 RGB channels)
-void createCheckerboardData(unsigned char* buffer, int width, int height) {
+void createCheckerboardData_original(unsigned char* buffer, int width, int height) {
     int y;
     for (y = 0; y < height; ++y) {
         int x;
         for (x = 0; x < width; ++x) {
             int index = (y * width + x) * 3;
 
-    //        // Create 8x8 pixel checker squares
-    //        //bool isWhite = ((x / 8) % 2) ^ ((y / 8) % 2);
+            // Create 8x8 pixel checker squares
+            //bool isWhite = ((x / 8) % 2) ^ ((y / 8) % 2);
             //int isWhite = 0;
             //unsigned char color = isWhite ? 255 : 0;
-
-            unsigned char color = 0;
 
             //buffer[index + 0] = color; // Red
             //buffer[index + 1] = color; // Green
@@ -197,36 +197,26 @@ GLuint initTexture() {
     }
 */
 
-/**/
     int y;
     for (y = 0; y < height; y++) {
 
         int x;
         for (x = 0; x < width; x++) {
 
-            int test = y * width + x;
+            //int test = y * width + x;
+            //int index = test * 3;
 
-            //int test = y;
-            int index = test * 3;
+            int index = (y * width + x) * 3;
 
-            //int index = 0;
-
-    //        // Create 8x8 pixel checker squares
+            // Create 8x8 pixel checker squares
             int isWhite = ((x / 8) % 2) ^ ((y / 8) % 2);
-            //int isWhite = 0;
             unsigned char color = isWhite ? 255 : 0;
 
-            //unsigned char color = 255;
-
-            int j = index;
-            imageData[j] = color; // Red
-            j++;
-            imageData[j] = color; // Green
-            j++;
-            imageData[j] = color; // Blue
+            imageData[index + 0] = color; // Red
+            imageData[index + 1] = color; // Green
+            imageData[index + 2] = color; // Blue
         }
     }
-
 
     // Upload the image data to the GPU
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, imageData);

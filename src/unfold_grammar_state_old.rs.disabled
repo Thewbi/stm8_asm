@@ -4130,3 +4130,86 @@ match asm_ast_instruction.binary_operator {
                 //        panic!();
                 //    }
                 //}
+
+
+
+
+
+
+/*
+                AstNodeOperatorType::Dereference => {
+
+                    // Nora Sandler, page 371, Listing 14-19
+                    //
+                    // The C dereference operation is implemented as a TACKY LOAD instruction
+
+                    // println!("{:?}", ast_node);
+
+                    // // DEBUG
+                    // println!("{:?}", ast_node.lhs);
+                    // println!("{:?}", ast_node.rhs);
+
+                    // add a comment
+                    let mut comment: Instruction = Instruction::new();
+                    comment.instruction_type = InstructionType::Comment;
+                    comment.label = "dereference".to_string();
+
+                    // append comment to latest top-level element of the program
+                    let last = self.program.top_level.len() - 1;
+                    self.program.top_level[last].body.push(Box::new(comment));
+
+                    // the dereference operation generates a LOAD instruction
+                    // LOAD referres to memory-load. The address stored in the src
+                    // variable is used to access memory and load a value from that
+                    // address into the destination variable
+                    let mut load_instruction: Instruction = Instruction::new();
+                    load_instruction.instruction_type = InstructionType::Load;
+                    if let Some(rhs_node_id) = ast_node.rhs {
+                        let rhs_node = node_map.get(&rhs_node_id).unwrap();
+                        load_instruction.src = ValueElement::Variable(rhs_node.string_val.clone());
+                    }
+                    load_instruction.dst = ValueElement::Variable(dst_name.to_string());
+
+                    // insert dst into the symbol table
+                    let mut symbol_table_entry: SymbolTableEntry = SymbolTableEntry::new();
+                    symbol_table_entry.name = dst_name.to_string().clone();
+                    symbol_table_entry.initial_name = dst_name.to_string().clone();
+                    symbol_table_entry.symbol_table_entry_type = SymbolTableEntryType::Variable;
+                    // pointers are 64-bit (long) on 64-bit systems always
+                    symbol_table_entry.data_type = DataType::DataTypePointer(Box::new(DataType::DataTypeLong));
+                    symbol_table_entry.parameter_count = 0usize;
+                    symbol_table_entry.has_body = false;
+                    symbol_table_entry.is_array = false;
+                    symbol_table_entry.is_pointer = false;
+
+                    // DEBUG
+                    if self.debug {
+                        println!("[TackyVisitor] {:?}", symbol_table_entry);
+                    }
+
+                    assert_ne!(symbol_table_entry.data_type, DataType::DataTypeUnknown);
+                    self.symbol_table.borrow_mut().insert(dst_name.clone(), symbol_table_entry);
+
+                    // append instruction to latest top-level element of the program
+                    let last = self.program.top_level.len() - 1;
+                    self.program.top_level[last].body.push(Box::new(load_instruction));
+
+                    return ( ValueElement::Variable(String::from(dst_name.to_string())), DataType::DataTypeUnknown );
+                }
+                 */
+
+    /*
+                AstNodeOperatorType::AddrOf => {
+                    // DEBUG
+                    if self.debug {
+                        println!("AddrOf {:?}", ast_node);
+                    }
+
+                    // unary_instruction.unary_operator = UnaryOperator::AddrOf;
+
+                    unary_instruction.unary_operator = UnaryOperator::AddrOf;
+                    unary_instruction.dst = ValueElement::Variable(dst_name.to_string());
+
+                    //todo!("The addrof operator is turned into TACKY: GetAddress()");
+                }
+                 */
